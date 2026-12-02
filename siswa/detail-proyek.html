@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 ﻿<!doctype html>
+=======
+<!doctype html>
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
@@ -10,17 +14,21 @@
     />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../assets/css/style.css" />
+<<<<<<< HEAD
       <!-- === ARDU-LABS Animation Libraries === -->
     <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/motion@11.11.7/dist/motion.js"></script>
     <!-- === End Animation Libraries === -->
+=======
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
   </head>
   <body>
     <div class="flex min-h-screen">
       <div id="sidebar" data-active="proyek"></div>
       <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+<<<<<<< HEAD
         <div id="detail-proyek-container"></div>
       </main>
     </div>
@@ -33,3 +41,121 @@
 </html>
 
 
+=======
+        <a href="proyek.html" class="text-gray-500 hover:text-blue-600 text-sm"
+          >← Kembali ke daftar proyek</a
+        >
+        <div
+          class="bg-white rounded-2xl shadow-sm border border-blue-100 p-6 my-4"
+        >
+          <div class="flex gap-2 mb-2">
+            <span
+              class="bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full"
+              >Project-Based Learning</span
+            ><span
+              class="bg-yellow-100 text-yellow-700 text-xs font-bold px-3 py-1 rounded-full"
+              >Batas waktu: 25 Des 2026</span
+            >
+          </div>
+          <h1 class="text-3xl font-bold text-gray-800">
+            Smart Home Controller
+          </h1>
+          <p class="text-gray-600 mt-2 max-w-2xl">
+            Rancang sistem kendali lampu otomatis menggunakan sensor dan relay
+            berbasis Arduino Uno. Alat: Arduino Uno, sensor, relay, LED.
+          </p>
+          <p class="text-sm mt-3">
+            Status: <b id="status" class="text-yellow-700">Belum dikumpulkan</b>
+          </p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div class="lg:col-span-2 space-y-4">
+            <h2 class="text-xl font-bold">Tahapan proyek</h2>
+            <div class="bg-white p-5 rounded-xl border shadow-sm">
+              <h3 class="font-bold">1. Orientasi masalah</h3>
+              <p class="text-sm text-gray-500 mb-2">
+                Pelajari konsep sensor dan relay.
+              </p>
+              <a href="modul.html" class="text-blue-600 text-sm">Buka materi</a>
+            </div>
+            <div class="bg-white p-5 rounded-xl border shadow-sm">
+              <h3 class="font-bold">2. Perencanaan proyek</h3>
+              <p class="text-sm text-gray-500">
+                Susun rencana rangkaian dan pembagian tugas kelompok.
+              </p>
+            </div>
+            <div
+              class="bg-white p-5 rounded-xl border-l-4 border-blue-600 shadow-md"
+            >
+              <h3 class="font-bold text-blue-800">3. Pelaksanaan proyek</h3>
+              <p class="text-sm text-gray-600 my-2">
+                Rakit rangkaian, tulis program menggunakan Arduino IDE, lalu
+                unggah ke Arduino Uno.
+              </p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border shadow-sm">
+              <h3 class="font-bold">4. Monitoring proyek</h3>
+              <p class="text-sm text-gray-500">
+                Guru memantau progres dan memberi umpan balik.
+              </p>
+            </div>
+            <div class="bg-white p-5 rounded-xl border shadow-sm">
+              <h3 class="font-bold">5. Presentasi dan evaluasi</h3>
+              <p class="text-sm text-gray-500">
+                Kumpulkan hasil proyek melalui formulir di samping.
+              </p>
+            </div>
+          </div>
+          <div
+            class="bg-white rounded-2xl shadow-lg p-6 border border-indigo-100 h-fit"
+          >
+            <h2 class="font-bold mb-4">Pengumpulan proyek</h2>
+            <form onsubmit="handleSubmit(event)" class="space-y-4 text-sm">
+              <div>
+                <label class="block text-xs font-bold text-gray-500 mb-1"
+                  >Tautan video demonstrasi (opsional)</label
+                ><input
+                  type="url"
+                  placeholder="https://youtube.com/..."
+                  class="field"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-500 mb-1"
+                  >Laporan, source code, dokumentasi</label
+                ><input type="file" required multiple class="w-full text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-500 mb-1"
+                  >Anggota kelompok</label
+                ><textarea
+                  required
+                  rows="3"
+                  placeholder="1. Aryawangi (Ketua)"
+                  class="field"
+                ></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-500 mb-1"
+                  >Catatan</label
+                ><textarea rows="2" class="field"></textarea>
+              </div>
+              <button
+                type="submit"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl"
+              >
+                Kirim tugas
+              </button>
+            </form>
+            <p class="mt-4 p-3 bg-yellow-50 rounded-lg text-xs text-yellow-700">
+              Jika menyertakan tautan video, pastikan guru dapat membukanya.
+              Pengumpulan setelah batas waktu berstatus Terlambat.
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script src="../assets/js/script.js"></script>
+  </body>
+</html>
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72

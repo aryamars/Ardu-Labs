@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /* ===== Helper Escaping Global ===== */
 function escapeHTMLGlobal(str) {
   return String(str ?? "").replace(/[&<>"']/g, (char) => ({
@@ -40,11 +41,15 @@ function getLoggedInUser() {
 }
 
 /* ===== Sidebar per peran dengan Data Profil Real ===== */
+=======
+/* ===== Sidebar per peran ===== */
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 function renderSidebar() {
   const el = document.getElementById("sidebar");
   if (!el) return;
   const a = el.dataset.active,
     d = "dashboard",
+<<<<<<< HEAD
     t = ["tentang", "info", "Tentang Aplikasi"];
 
   const user = getLoggedInUser();
@@ -484,6 +489,86 @@ async function handleLogin(e) {
   }
 }
 
+=======
+    t = ["tentang", "ℹ️", "Tentang Aplikasi"];
+  let R = {
+    siswa: [
+      "Aryawangi",
+      "Siswa X TKJ 2",
+      "👨‍🎓",
+      [
+        [d, "📊", "Dashboard"],
+        ["materi", "📖", "Materi"],
+        ["proyek", "📋", "Proyek"],
+        ["nilai", "🏆", "Nilai"],
+        t,
+      ],
+    ],
+    guru: [
+      "Bapak Wahyu",
+      "Guru DPK TKJ",
+      "👨‍🏫",
+      [
+        [d, "📊", "Dashboard"],
+        ["materi", "📖", "Materi"],
+        ["proyek", "📋", "Proyek"],
+        ["penilaian", "✅", "Penilaian"],
+        t,
+      ],
+    ],
+    admin: [
+      "Administrator",
+      "Pengelola sistem",
+      "🛠️",
+      [
+        [d, "📊", "Dashboard"],
+        ["guru", "👨‍🏫", "Data Guru"],
+        ["kelas", "🏫", "Data Kelas"],
+        ["siswa", "👨‍🎓", "Data Siswa"],
+        ["materi", "📖", "Materi"],
+        ["proyek", "📋", "Proyek"],
+        t,
+      ],
+    ],
+  }[el.dataset.role || "siswa"];
+  if (!el.dataset.role && sessionStorage.getItem("kelompok") === "kontrol")
+    R = [
+      "Dewi Lestari",
+      "Siswa X TKJ 1 · Kontrol",
+      "👨‍🎓",
+      [["tes", "📝", "Tes"], ["nilai", "🏆", "Nilai"], t],
+    ];
+  el.className = "sidebar";
+  el.innerHTML =
+    `<div class="profile"><div class="avatar">${R[2]}</div><h3>${R[0]}</h3><p>${R[1]}</p></div><nav class="nav">` +
+    R[3]
+      .map(
+        (i) =>
+          `<a href="${i[0]}.html" class="nav-link${i[0] === a ? " active" : ""}"><span>${i[1]}</span><span>${i[2]}</span></a>`,
+      )
+      .join("") +
+    '<a href="../index.html" class="nav-link"><span>🚪</span><span>Logout</span></a></nav>';
+}
+/* ===== Login (simulasi) ===== */
+function handleLogin(e) {
+  e.preventDefault();
+  const u = e.target.querySelector("input[type=text]").value.toLowerCase();
+  const b = e.target.querySelector("button");
+  b.innerText = "Memproses...";
+  const to = u.startsWith("admin")
+    ? "admin/dashboard.html"
+    : u.startsWith("guru")
+      ? "guru/dashboard.html"
+      : u.startsWith("kontrol")
+        ? "siswa/tes.html"
+        : "siswa/dashboard.html";
+  sessionStorage.setItem(
+    "kelompok",
+    u.startsWith("kontrol") ? "kontrol" : "eksperimen",
+  );
+  setTimeout(() => (location.href = to), 600);
+}
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 /* ===== Kuis dan pengumpulan proyek ===== */
 function checkQuiz() {
   const s = document.querySelector("input[name=quiz]:checked"),
@@ -515,6 +600,7 @@ function handleSubmit(e) {
   }, 800);
 }
 renderSidebar();
+<<<<<<< HEAD
 updateDashboardGreeting();
 syncUserProfile();
 
@@ -540,6 +626,8 @@ if (document.readyState === "loading") {
     }
   });
 }
+=======
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 /* ===== Data contoh dan CRUD generik (admin dan guru) ===== */
 const TAHAP = [
   "Orientasi masalah",
@@ -591,7 +679,30 @@ const CFG = {
       },
     ],
   },
+<<<<<<< HEAD
 
+=======
+  guru: {
+    title: "Data guru",
+    desc: "Kelola akun guru",
+    msg: "Akun dibuat. Username dan password awal dibuat otomatis.",
+    warn: "Hapus akun guru ini? Pastikan tidak ada kelas, materi, atau proyek aktif yang terkait.",
+    fields: [
+      { k: "nama", l: "Nama" },
+      { k: "nip", l: "NIP" },
+      { k: "email", l: "Email", t: "email" },
+      { k: "mapel", l: "Mata pelajaran" },
+    ],
+    rows: [
+      {
+        nama: "Wahyu",
+        nip: "198000000000000000",
+        email: "wahyu@sekolah.sch.id",
+        mapel: "DPK TKJ",
+      },
+    ],
+  },
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
   siswa: {
     title: "Data siswa",
     desc: "Kelola akun peserta didik",
@@ -675,10 +786,13 @@ function renderCrud(id, c) {
     };
   }
   draw();
+<<<<<<< HEAD
   // Reinit animasi setelah konten CRUD dirender
   if (typeof window.reinitAnimations === "function") {
     setTimeout(window.reinitAnimations, 60);
   }
+=======
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 }
 CFG.materi.fields[3].opts = ["C1-C2", "C2-C3", "C3-C4", "C4-C6"];
 CFG.materi.rows.splice(
@@ -720,7 +834,60 @@ CFG.proyek.rows.push(
     desk: "Lampu lalu lintas tiga warna dengan program Arduino IDE. Alat: Arduino Uno, 3 LED, resistor.",
   },
 );
+<<<<<<< HEAD
 
+=======
+CFG.guru.rows.push(
+  {
+    nama: "Siti Rahmawati",
+    nip: "198500000000000001",
+    email: "siti@sekolah.sch.id",
+    mapel: "Jaringan Dasar",
+  },
+  {
+    nama: "Dedi Prasetyo",
+    nip: "199000000000000002",
+    email: "dedi@sekolah.sch.id",
+    mapel: "Administrasi Sistem Jaringan",
+  },
+);
+CFG.siswa.rows.push(
+  { nama: "Siti Aminah", nis: "2024003", kelas: "X TKJ 2" },
+  { nama: "Rizky Pratama", nis: "2024004", kelas: "X TKJ 2" },
+  { nama: "Dewi Lestari", nis: "2024005", kelas: "X TKJ 1" },
+  { nama: "Fajar Nugroho", nis: "2024006", kelas: "X TKJ 1" },
+  { nama: "Nadia Putri", nis: "2024007", kelas: "X TKJ 1" },
+  { nama: "Bagas Saputra", nis: "2024008", kelas: "X TKJ 2" },
+);
+CFG.kelas = {
+  title: "Data kelas",
+  desc: "Kelola kelas dan kelompok penelitian (eksperimen atau kontrol)",
+  warn: "Hapus kelas ini? Siswa di kelas ini akan kehilangan keterkaitan kelas.",
+  fields: [
+    { k: "nama", l: "Nama kelas" },
+    { k: "kelompok", l: "Kelompok", opts: ["Eksperimen", "Kontrol"] },
+    { k: "guru", l: "Guru pengampu" },
+    { k: "mapel", l: "Mata pelajaran" },
+    { k: "jml", l: "Jumlah siswa", t: "number" },
+  ],
+  rows: [
+    {
+      nama: "X TKJ 1",
+      kelompok: "Kontrol",
+      guru: "Wahyu",
+      mapel: "DPK TKJ",
+      jml: 30,
+    },
+    {
+      nama: "X TKJ 2",
+      kelompok: "Eksperimen",
+      guru: "Wahyu",
+      mapel: "DPK TKJ",
+      jml: 30,
+    },
+  ],
+};
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 CFG.siswa.fields[2].opts = ["X TKJ 1 (Kontrol)", "X TKJ 2 (Eksperimen)"];
 CFG.siswa.rows.forEach(
   (r) =>
@@ -728,6 +895,24 @@ CFG.siswa.rows.forEach(
       r.kelas === "X TKJ 1" ? "X TKJ 1 (Kontrol)" : "X TKJ 2 (Eksperimen)"),
 );
 
+<<<<<<< HEAD
+=======
+CFG.kelas = {
+  title: "Data kelas",
+  desc: "Kelola kelas sebagai pembeda kelompok belajar",
+  warn: "Hapus kelas ini? Siswa di kelas ini akan kehilangan keterkaitan kelas.",
+  fields: [
+    { k: "nama", l: "Nama kelas" },
+    { k: "guru", l: "Guru pengampu" },
+    { k: "mapel", l: "Mata pelajaran" },
+    { k: "jml", l: "Jumlah siswa", t: "number" },
+  ],
+  rows: [
+    { nama: "X TKJ 1", guru: "Wahyu", mapel: "DPK TKJ", jml: 30 },
+    { nama: "X TKJ 2", guru: "Wahyu", mapel: "DPK TKJ", jml: 30 },
+  ],
+};
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 CFG.siswa.fields = [
   { k: "nama", l: "Nama" },
   { k: "nis", l: "NIS" },
@@ -814,6 +999,7 @@ CFG.siswa.rows.splice(
     document.querySelectorAll("main > div.p-5").forEach((d) => d.remove());
   }
 })();
+<<<<<<< HEAD
 
 // ==========================================
 // INTEGRASI HALAMAN DATA GURU DENGAN MYSQL
@@ -5304,3 +5490,5 @@ async function initDetailProyekSiswaPage() {
 }
 
 
+=======
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72

@@ -1,7 +1,11 @@
 /* ==========================================================
    ARDU-LABS - style.css
    Isi: 1) variabel tema  2) dasar  3) sidebar  4) komponen form
+<<<<<<< HEAD
         5) utilitas  6) animasi (Lenis / GSAP / Motion)
+=======
+        5) utilitas
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
    Catatan: tata letak dan spasi tetap memakai Tailwind (CDN);
    file ini menyimpan tema, sidebar, dan komponen yang dipakai
    berulang di banyak halaman.
@@ -26,6 +30,7 @@ body {
 /* 3) Sidebar (dibuat oleh renderSidebar() di script.js) */
 .sidebar {
   display: none;
+<<<<<<< HEAD
   position: sticky;
   top: 0;
   height: 100vh;
@@ -92,12 +97,32 @@ body {
 }
 .sidebar .avatar img {
   width: 100%; height: 100%; object-fit: cover;
+=======
+  width: 16rem;
+  min-height: 100vh;
+  padding: 1.5rem;
+  color: #fff;
+  background: linear-gradient(to bottom right, var(--primary), var(--indigo));
+}
+@media (min-width: 768px) {
+  .sidebar { display: block; }
+}
+.sidebar .profile { text-align: center; margin-bottom: 2rem; }
+.sidebar .profile h3 { font-size: 1.125rem; font-weight: 600; }
+.sidebar .profile p { font-size: 0.875rem; opacity: 0.75; }
+.sidebar .avatar {
+  width: 4rem; height: 4rem; margin: 0 auto 0.75rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; background: #fff; border-radius: 9999px;
+  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.15);
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 }
 .sidebar .nav { display: flex; flex-direction: column; gap: 0.5rem; }
 .nav-link {
   display: flex; align-items: center; gap: 0.75rem;
   padding: 0.75rem; border-radius: 0.5rem;
   transition: background 0.2s;
+<<<<<<< HEAD
   white-space: nowrap;
 }
 .sidebar.collapsed .nav-link {
@@ -106,6 +131,8 @@ body {
 }
 .sidebar.collapsed .nav-link .nav-label {
   display: none;
+=======
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 }
 .nav-link:hover { background: rgba(255, 255, 255, 0.1); }
 .nav-link.active {
@@ -131,6 +158,7 @@ body {
 .gradient-bg {
   background: linear-gradient(to bottom right, var(--primary), var(--indigo));
 }
+<<<<<<< HEAD
 
 /* ================================================================
    6) Animasi — Lenis, GSAP ScrollTrigger, Motion One
@@ -211,3 +239,5 @@ a.bg-blue-600:active {
   outline-offset: 2px;
   border-radius: 4px;
 }
+=======
+>>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
