@@ -1,0 +1,148 @@
+﻿<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - ARDU-LABS</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+    <!-- === ARDU-LABS Animation Libraries === -->
+    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/motion@11.11.7/dist/motion.js"></script>
+    <!-- === End Animation Libraries === -->
+  </head>
+  <body>
+    <div class="flex min-h-screen">
+      <div id="sidebar" data-role="admin" data-active="dashboard"></div>
+      <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+        <h1
+          id="dashboardGreeting"
+          class="text-3xl font-bold text-gray-800 mb-8"
+        >
+          Selamat datang, Administrator!
+        </h1>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-sm text-gray-500">Guru</h2>
+            <p id="statGuru" class="text-3xl font-bold text-blue-600 my-1">—</p>
+            <a href="guru.html" class="text-sm text-blue-600 hover:underline"
+              >Data guru</a
+            >
+          </div>
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-sm text-gray-500">Siswa</h2>
+            <p id="statSiswa" class="text-3xl font-bold text-blue-600 my-1">
+              —
+            </p>
+            <a href="siswa.html" class="text-sm text-blue-600 hover:underline"
+              >Data siswa</a
+            >
+          </div>
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-sm text-gray-500">Materi</h2>
+            <p id="statMateri" class="text-3xl font-bold text-blue-600 my-1">
+              —
+            </p>
+            <a href="materi.html" class="text-sm text-blue-600 hover:underline"
+              >Kelola materi</a
+            >
+          </div>
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-sm text-gray-500">Proyek</h2>
+            <p id="statProyek" class="text-3xl font-bold text-blue-600 my-1">
+              —
+            </p>
+            <a href="proyek.html" class="text-sm text-blue-600 hover:underline"
+              >Kelola proyek</a
+            >
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="../assets/js/script.js"></script>
+
+    <script>
+      // Mengambil statistik dashboard dari database (data real)
+      async function loadDashboardStats() {
+        const token = sessionStorage.getItem("token");
+        if (!token) return;
+
+        try {
+          const res = await fetch("http://localhost:3000/api/dashboard/admin", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const result = await res.json();
+
+          if (result.success && result.data) {
+            const d = result.data;
+            const elGuru = document.getElementById("statGuru");
+            const elSiswa = document.getElementById("statSiswa");
+            const elMateri = document.getElementById("statMateri");
+            const elProyek = document.getElementById("statProyek");
+
+            if (elGuru) elGuru.textContent = d.total_guru ?? "—";
+            if (elSiswa) elSiswa.textContent = d.total_siswa ?? "—";
+            if (elMateri) elMateri.textContent = d.total_materi ?? "—";
+            if (elProyek) elProyek.textContent = d.total_proyek ?? "—";
+          }
+        } catch (err) {
+          console.warn("Gagal memuat statistik dashboard:", err);
+        }
+      }
+
+      (async function protectAdminPage() {
+        const token = sessionStorage.getItem("token");
+
+        // Belum login
+        if (!token) {
+          window.location.href = "../index.html";
+          return;
+        }
+
+        try {
+          const response = await fetch("http://localhost:3000/api/auth/me", {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          if (!response.ok) {
+            throw new Error("Sesi login tidak valid.");
+          }
+
+          const result = await response.json();
+
+          // Hanya Admin yang boleh membuka dashboard Admin
+          if (!result.success || result.user.role !== "admin") {
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
+            window.location.href = "../index.html";
+            return;
+          }
+
+          console.log("Admin terverifikasi:", result.user.nama);
+          sessionStorage.setItem("user", JSON.stringify(result.user));
+          renderSidebar();
+          updateDashboardGreeting();
+          loadDashboardStats();
+        } catch (error) {
+          console.error("Verifikasi Admin gagal:", error);
+          sessionStorage.removeItem("token");
+          sessionStorage.removeItem("user");
+          alert("Sesi login berakhir. Silakan login kembali.");
+          window.location.href = "../index.html";
+        }
+      })();
+    </script>
+
+    <script src="../assets/js/animate.js"></script>
+  </body>
+</html>

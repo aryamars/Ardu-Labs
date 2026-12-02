@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - ARDU-LABS</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+      <!-- === ARDU-LABS Animation Libraries === -->
+    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/motion@11.11.7/dist/motion.js"></script>
+    <!-- === End Animation Libraries === -->
+  </head>
+  <body>
+    <div class="flex min-h-screen">
+      <div id="sidebar" data-active="dashboard"></div>
+      <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+        <h1 id="dashboardGreeting" class="text-3xl font-bold text-gray-800 mb-8">
+          Selamat datang, Siswa!
+        </h1>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-lg font-semibold mb-2">Proyek aktif</h2>
+            <p id="statProyekJudul" class="text-gray-600 text-sm">—</p>
+            <p id="statProyekBatas" class="text-xs text-gray-400 mt-1"></p>
+            <a
+              id="btnProyekDashboard"
+              href="proyek.html"
+              class="inline-block mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm"
+              >Lanjutkan proyek</a
+            >
+          </div>
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-lg font-semibold mb-2">Materi</h2>
+            <p id="statMateriJudul" class="text-gray-600 text-sm">—</p>
+            <p id="statMateriSub" class="text-xs text-gray-400 mt-1"></p>
+            <a
+              id="btnMateriDashboard"
+              href="materi.html"
+              class="inline-block mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm"
+              >Buka materi</a
+            >
+          </div>
+          <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-lg font-semibold mb-2">Nilai terbaru</h2>
+            <p id="statNilai" class="text-3xl font-bold text-blue-600">—</p>
+            <p id="statNilaiProyek" class="text-xs text-gray-400"></p>
+            <a
+              href="nilai.html"
+              class="inline-block mt-3 text-blue-600 text-sm hover:underline"
+              >Lihat semua nilai</a
+            >
+          </div>
+        </div>
+      </main>
+    </div>
+    <script src="../assets/js/script.js"></script>
+
+<script>
+// Lindungi halaman: hanya siswa yang sudah login
+(async function protectSiswaPage() {
+    const token = sessionStorage.getItem("token");
+    if (!token) {
+        window.location.href = "../index.html";
+        return;
+    }
+
+    try {
+        const res = await fetch("http://localhost:3000/api/auth/me", {
+            headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        if (!res.ok) throw new Error("Sesi tidak valid.");
+
+        const result = await res.json();
+
+        if (!result.success || result.user.role !== "siswa") {
+            sessionStorage.removeItem("token");
+            sessionStorage.removeItem("user");
+            window.location.href = "../index.html";
+            return;
+        }
+
+        sessionStorage.setItem("user", JSON.stringify(result.user));
+        if (result.user.kelompok) {
+            sessionStorage.setItem("kelompok", result.user.kelompok.toLowerCase());
+        }
+        renderSidebar();
+        updateDashboardGreeting();
+        loadSiswaDashboardStats();
+
+    } catch (err) {
+        console.error("Verifikasi Siswa gagal:", err);
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+        window.location.href = "../index.html";
+    }
+})();
+
+// Mengambil statistik dashboard siswa dari database (data real)
+async function loadSiswaDashboardStats() {
+    const token = sessionStorage.getItem("token");
+    if (!token) return;
+
+    try {
+        const res = await fetch("http://localhost:3000/api/dashboard/siswa", {
+            headers: { "Authorization": `Bearer ${token}` }
+        });
+        const result = await res.json();
+
+        if (!result.success || !result.data) return;
+
+        const d = result.data;
+
+        // Kartu: Proyek aktif (prioritas terakhir dibuka)
+        const elProyekJudul = document.getElementById("statProyekJudul");
+        const elProyekBatas = document.getElementById("statProyekBatas");
+        const btnProyek     = document.getElementById("btnProyekDashboard");
+        if (elProyekJudul) {
+            if (d.proyek_aktif) {
+                elProyekJudul.textContent = d.proyek_aktif.judul;
+                if (elProyekBatas) {
+                    elProyekBatas.textContent = (d.proyek_aktif.is_last_opened ? "Terakhir dibuka · " : "") + "Batas waktu: " + d.proyek_aktif.batas;
+                }
+                if (btnProyek && d.proyek_aktif.id) {
+                    btnProyek.href = "detail-proyek.html?id=" + d.proyek_aktif.id;
+                }
+            } else {
+                elProyekJudul.textContent = "Belum ada proyek aktif";
+            }
+        }
+
+        // Kartu: Materi (prioritas terakhir dibuka)
+        const elMateriJudul = document.getElementById("statMateriJudul");
+        const elMateriSub   = document.getElementById("statMateriSub");
+        const btnMateri     = document.getElementById("btnMateriDashboard");
+        if (elMateriJudul) {
+            if (d.materi_terakhir) {
+                elMateriJudul.textContent = "Pertemuan " + d.materi_terakhir.pertemuan + ": " + d.materi_terakhir.judul;
+                if (elMateriSub) {
+                    elMateriSub.textContent = d.materi_terakhir.is_last_opened ? "Terakhir dibuka oleh Anda" : "Materi tersedia";
+                }
+                if (btnMateri && d.materi_terakhir.id) {
+                    btnMateri.href = "modul.html?id=" + d.materi_terakhir.id;
+                }
+            } else {
+                elMateriJudul.textContent = "Belum ada materi tersedia";
+            }
+        }
+
+        // Kartu: Nilai terbaru
+        const elNilai       = document.getElementById("statNilai");
+        const elNilaiProyek = document.getElementById("statNilaiProyek");
+        if (elNilai) {
+            if (d.nilai_terbaru) {
+                elNilai.textContent = d.nilai_terbaru.nilai ?? "—";
+                if (elNilaiProyek) elNilaiProyek.textContent = d.nilai_terbaru.nama_proyek;
+            } else {
+                elNilai.textContent = "—";
+                if (elNilaiProyek) elNilaiProyek.textContent = "Belum ada nilai";
+            }
+        }
+
+    } catch (err) {
+        console.warn("Gagal memuat statistik dashboard siswa:", err);
+    }
+}
+</script>
+
+      <script src="../assets/js/animate.js"></script>
+  </body>
+</html>
+
+

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tes - ARDU-LABS</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+      <!-- === ARDU-LABS Animation Libraries === -->
+    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/motion@11.11.7/dist/motion.js"></script>
+    <!-- === End Animation Libraries === -->
+  </head>
+  <body>
+    <div class="flex min-h-screen">
+      <div id="sidebar" data-active="tes"></div>
+      <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+        <h1 class="text-3xl font-bold text-gray-800">Tes Evaluasi (20 Soal)</h1>
+        <p class="text-gray-500 mb-6">
+          Kerjakan Pretest dan Posttest secara bertahap (1 kali pengerjaan, jawaban terkunci setelah dikirim).
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mb-6">
+          <button type="button" id="cardPretest" class="text-left bg-white rounded-xl shadow-sm border border-blue-200 p-5 hover:shadow-md transition">
+            <span id="badgePretest" class="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded">Memuat...</span>
+            <h3 class="font-bold text-lg mt-3 text-gray-800">Pretest</h3>
+            <p id="descPretest" class="text-sm text-gray-500">20 soal pilihan ganda</p>
+          </button>
+          <button type="button" id="cardPosttest" class="text-left bg-white rounded-xl shadow-sm border border-gray-200 p-5 hover:shadow-md transition">
+            <span id="badgePosttest" class="bg-gray-100 text-gray-600 text-xs font-bold px-2.5 py-1 rounded">Memuat...</span>
+            <h3 class="font-bold text-lg mt-3 text-gray-800">Posttest</h3>
+            <p id="descPosttest" class="text-sm text-gray-500">20 soal pilihan ganda</p>
+          </button>
+        </div>
+
+        <form id="tf" class="bg-white rounded-xl shadow p-6 max-w-3xl text-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b">
+            <div>
+              <h2 id="activeTestTitle" class="font-bold text-lg text-gray-800">Pretest (20 Soal)</h2>
+              <p id="activeTestSubtitle" class="text-xs text-gray-500">Jawab seluruh 20 soal berikut dengan teliti.</p>
+            </div>
+            <span id="activeTestStatus" class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700"></span>
+          </div>
+          <div id="qs" class="space-y-4"></div>
+          <div id="res" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm"></div>
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <button type="submit" id="btnSubmitTes" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl transition">
+              Kirim Jawaban
+            </button>
+            <a href="nilai.html" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Rekap Nilai →</a>
+          </div>
+        </form>
+      </main>
+    </div>
+    <script src="../assets/js/script.js"></script>
+    <script>
+      (async function initControlTesPage() {
+        const token = sessionStorage.getItem("token");
+        if (!token) {
+          window.location.href = "../index.html";
+          return;
+        }
+
+        // 20 Soal Evaluasi (selaras dengan 8 pertemuan materi Arduino Uno)
+        const QUESTIONS_20 = [
+          ["Komponen apa saja yang terintegrasi di dalam sebuah chip mikrokontroler?", ["Hanya CPU tanpa memori", "CPU, RAM, ROM/Flash, timer, dan jalur I/O", "Monitor, keyboard, dan harddisk eksternal"], 1],
+          ["Perbedaan utama mikrokontroler dengan mikroprosesor konvensional adalah...", ["Mikrokontroler dirancang untuk tugas kendali spesifik pada sistem tertanam", "Mikrokontroler hanya bisa menjalankan sistem operasi Windows", "Mikroprosesor tidak membutuhkan daya listrik"], 0],
+          ["Chip mikrokontroler utama yang digunakan pada board Arduino Uno adalah...", ["ATmega328P", "Intel Core i5", "ESP8266"], 0],
+          ["Berapa jumlah pin input analog (A0–A5) pada papan Arduino Uno?", ["4 pin", "6 pin", "14 pin"], 1],
+          ["Bahasa pemrograman yang digunakan untuk menulis sketch di Arduino IDE berbasis pada...", ["HTML dan CSS", "C/C++", "SQL"], 1],
+          ["Sebelum mengunggah program ke Arduino Uno, pengaturan penting di menu Tools adalah...", ["Memilih jenis Board dan Port (COM) yang sesuai", "Mengubah ukuran font editor", "Menghapus driver USB"], 0],
+          ["Fungsi pada sketch Arduino yang hanya dijalankan satu kali saat board dinyalakan atau di-reset adalah...", ["void loop()", "void setup()", "void delay()"], 1],
+          ["Fungsi yang dijalankan berulang-ulang secara terus-menerus selama Arduino menyala adalah...", ["void setup()", "void main()", "void loop()"], 2],
+          ["Tipe data di Arduino yang digunakan untuk menyimpan bilangan bulat adalah...", ["int", "float", "String"], 0],
+          ["Perintah untuk mengatur mode pin digital sebagai keluaran (output) adalah...", ["digitalRead(pin)", "pinMode(pin, OUTPUT)", "analogRead(pin)"], 1],
+          ["Fungsi Arduino yang digunakan untuk MEMBACA status input biner (HIGH/LOW) pada pin digital adalah...", ["digitalWrite(pin, value)", "digitalRead(pin)", "pinMode(pin, OUTPUT)"], 1],
+          ["Untuk menyalakan LED yang terhubung ke pin digital 13, perintah yang tepat adalah...", ["digitalWrite(13, HIGH);", "digitalRead(13);", "analogWrite(13, LOW);"], 0],
+          ["Komponen yang berfungsi mendeteksi besaran fisik seperti jarak, cahaya, atau suhu disebut...", ["Aktuator", "Sensor", "Resistor"], 1],
+          ["Modul relay pada rangkaian Arduino berperan sebagai...", ["Aktuator saklar elektrik untuk mengendalikan beban listrik", "Sensor pendeteksi cahaya", "Sumber tegangan baterai"], 0],
+          ["Sensor ultrasonik HC-SR04 pada proyek Arduino umumnya digunakan untuk mengukur...", ["Suhu ruangan", "Jarak objek menggunakan gelombang suara", "Intensitas cahaya"], 1],
+          ["Tahap pengujian kestabilan suplai daya dan debugging sketch sebelum presentasi termasuk dalam tahap...", ["Orientasi masalah", "Monitoring proyek", "Instalasi awal"], 1],
+          ["Jika relay pada prototipe Smart Home tidak merespon saat sensor aktif, langkah debugging pertama yang tepat adalah...", ["Memeriksa koneksi wiring pin dan memantau nilai sensor di Serial Monitor", "Mengganti kabel USB dengan kabel HDMI", "Menghapus fungsi setup()"], 0],
+          ["Fungsi Serial.begin(9600) pada tahap pengujian proyek berguna untuk...", ["Memulai komunikasi serial antara Arduino dan komputer untuk debugging", "Mematikan lampu LED secara otomatis", "Mereset board Arduino setiap detik"], 0],
+          ["Tujuan utama tahap evaluasi dan pengujian prototipe adalah...", ["Menguji kinerja rangkaian, merefleksikan kendala serta solusi, dan mengevaluasi hasil belajar", "Menghapus seluruh kode proyek", "Menghindari kerja kelompok"], 0],
+          ["Aspek yang dievaluasi dalam penilaian proyek Smart Home Controller meliputi...", ["Kesesuaian rangkaian, fungsi program, dan kemampuan menjelaskan cara kerja prototipe", "Hanya warna kabel jumper yang digunakan", "Kecepatan mengetik tanpa menguji alat"], 0]
+        ];
+
+        let summary = { pretest: null, posttest: null };
+        let activeType = "pretest";
+
+        async function loadSummary() {
+          const res = await fetch("http://localhost:3000/api/control-test/summary", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.status === 401 || res.status === 403) {
+            sessionStorage.clear();
+            window.location.href = "../index.html";
+            return;
+          }
+          const json = await res.json();
+          if (json.success && json.data) {
+            summary = json.data;
+          }
+        }
+
+        function updateCards() {
+          const bPre = document.getElementById("badgePretest");
+          const dPre = document.getElementById("descPretest");
+          const bPost = document.getElementById("badgePosttest");
+          const dPost = document.getElementById("descPosttest");
+
+          if (summary.pretest) {
+            bPre.className = "bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
+            bPre.textContent = "✓ Selesai";
+            dPre.textContent = `Nilai: ${summary.pretest.score} (${summary.pretest.correct_count}/20 benar)`;
+          } else {
+            bPre.className = "bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded";
+            bPre.textContent = "Tersedia";
+            dPre.textContent = "20 soal pilihan ganda";
+          }
+
+          if (summary.posttest) {
+            bPost.className = "bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
+            bPost.textContent = "✓ Selesai";
+            dPost.textContent = `Nilai: ${summary.posttest.score} (${summary.posttest.correct_count}/20 benar)`;
+          } else if (summary.pretest) {
+            bPost.className = "bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded";
+            bPost.textContent = "Tersedia";
+            dPost.textContent = "20 soal pilihan ganda";
+          } else {
+            bPost.className = "inline-flex items-center gap-1 bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded";
+            bPost.innerHTML = `<i data-lucide="lock" class="w-3 h-3"></i> Terkunci`;
+            dPost.textContent = "Selesaikan Pretest dahulu";
+          }
+
+          document.getElementById("cardPretest").className =
+            `text-left bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition border-2 ${activeType === "pretest" ? "border-blue-500" : "border-gray-100"}`;
+          document.getElementById("cardPosttest").className =
+            `text-left bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition border-2 ${activeType === "posttest" ? "border-blue-500" : "border-gray-100"}`;
+        }
+
+        function renderQuestions() {
+          const attempt = summary[activeType];
+          const isPostLocked = activeType === "posttest" && !summary.pretest;
+          const label = activeType === "pretest" ? "Pretest" : "Posttest";
+
+          document.getElementById("activeTestTitle").textContent = `${label} (20 Soal)`;
+          const statusEl = document.getElementById("activeTestStatus");
+          const qsEl = document.getElementById("qs");
+          const resEl = document.getElementById("res");
+          const btnEl = document.getElementById("btnSubmitTes");
+
+          if (isPostLocked) {
+            statusEl.innerHTML = `<i data-lucide="lock" class="w-3 h-3 inline-block mr-1"></i> Terkunci`;
+            qsEl.innerHTML = `<div class="p-6 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">Posttest masih terkunci. Silakan selesaikan <b>Pretest</b> terlebih dahulu.</div>`;
+            resEl.classList.add("hidden");
+            btnEl.classList.add("hidden");
+            return;
+          }
+
+          let savedAnswers = [];
+          if (attempt?.answers_json) {
+            try { savedAnswers = JSON.parse(attempt.answers_json); } catch (e) {}
+          }
+
+          const locked = Boolean(attempt);
+          statusEl.textContent = locked ? `✓ Selesai · Skor ${attempt.score}` : "Belum Dikerjakan";
+
+          qsEl.innerHTML = QUESTIONS_20.map((q, i) => `
+            <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
+              <p class="font-medium text-gray-800 mb-2">${i + 1}. ${escapeHTMLGlobal(q[0])}</p>
+              ${q[1].map((o, j) => {
+                const checked = savedAnswers[i] === j ? "checked" : "";
+                const disabled = locked ? "disabled" : "";
+                return `
+                  <label class="flex items-center p-2.5 bg-white border rounded-lg mb-1.5 ${locked ? "opacity-80 cursor-not-allowed" : "hover:bg-blue-50/40 cursor-pointer"}">
+                    <input type="radio" name="q${i}" value="${j}" ${checked} ${disabled} class="mr-2.5">
+                    <span>${String.fromCharCode(65 + j)}. ${escapeHTMLGlobal(o)}</span>
+                  </label>
+                `;
+              }).join("")}
+            </div>
+          `).join("");
+
+          if (locked) {
+            resEl.classList.remove("hidden");
+            resEl.innerHTML = `<b>${label} telah selesai.</b> Benar ${attempt.correct_count} dari ${attempt.total_questions} soal. Skor Anda: <b>${attempt.score}</b> (jawaban terkunci).`;
+            btnEl.classList.add("hidden");
+          } else {
+            resEl.classList.add("hidden");
+            btnEl.classList.remove("hidden");
+            btnEl.disabled = false;
+            btnEl.textContent = `Kirim Jawaban ${label}`;
+          }
+        }
+
+        document.getElementById("cardPretest").onclick = () => {
+          activeType = "pretest";
+          updateCards();
+          renderQuestions();
+        };
+
+        document.getElementById("cardPosttest").onclick = () => {
+          activeType = "posttest";
+          updateCards();
+          renderQuestions();
+        };
+
+        document.getElementById("tf").onsubmit = async (e) => {
+          e.preventDefault();
+          const answers = [];
+          for (let i = 0; i < QUESTIONS_20.length; i++) {
+            const picked = document.querySelector(`input[name=q${i}]:checked`);
+            if (!picked) {
+              alert(`Jawab semua soal dulu (nomor ${i + 1} belum dijawab).`);
+              return;
+            }
+            answers.push(Number(picked.value));
+          }
+
+          const correctCount = QUESTIONS_20.filter((q, i) => answers[i] === q[2]).length;
+          const btn = document.getElementById("btnSubmitTes");
+          btn.disabled = true;
+          btn.textContent = "Menyimpan...";
+
+          try {
+            const res = await fetch("http://localhost:3000/api/control-test/submit", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`
+              },
+              body: JSON.stringify({
+                test_type: activeType,
+                correct_count: correctCount,
+                total_questions: QUESTIONS_20.length,
+                answers
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.message || "Gagal menyimpan hasil tes.");
+
+            summary = data.summary;
+            updateCards();
+            renderQuestions();
+          } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+            btn.textContent = "Kirim Jawaban";
+          }
+        };
+
+        await loadSummary();
+        if (summary.pretest && !summary.posttest) {
+          activeType = "posttest";
+        }
+        updateCards();
+        renderQuestions();
+      })();
+    </script>
+      <script src="../assets/js/animate.js"></script>
+  </body>
+</html>
+
+
