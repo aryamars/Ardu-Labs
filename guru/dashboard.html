@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
@@ -8,7 +8,7 @@
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
     />
- <script src="https://cdn\.tailwindcss\.com"></script>
+ <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../assets/css/style.css" />
 
       <!-- === ARDU-LABS Animation Libraries === -->
@@ -36,7 +36,7 @@
           <div class="bg-white rounded-xl shadow-lg p-6">
             <h2 class="text-sm text-gray-500">Menunggu penilaian</h2>
 
-            <p id="statMenunggu" class="text-3xl font-bold text-blue-600 my-1">—</p>
+            <p id="statMenunggu" class="text-3xl font-bold text-blue-600 my-1">â€”</p>
 
             <p class="text-3xl font-bold text-blue-600 my-1">2</p>
 
@@ -49,7 +49,7 @@
           <div class="bg-white rounded-xl shadow-lg p-6">
             <h2 class="text-sm text-gray-500">Materi</h2>
 
-            <p id="statMateri" class="text-3xl font-bold text-blue-600 my-1">—</p>
+            <p id="statMateri" class="text-3xl font-bold text-blue-600 my-1">â€”</p>
 
             <p class="text-3xl font-bold text-blue-600 my-1">8</p>
 
@@ -60,7 +60,7 @@
           <div class="bg-white rounded-xl shadow-lg p-6">
             <h2 class="text-sm text-gray-500">Proyek aktif</h2>
 
-            <p id="statProyek" class="text-3xl font-bold text-blue-600 my-1">—</p>
+            <p id="statProyek" class="text-3xl font-bold text-blue-600 my-1">â€”</p>
 
             <p class="text-3xl font-bold text-blue-600 my-1">1</p>
 
@@ -129,9 +129,9 @@ async function loadGuruDashboardStats() {
             const elMateri   = document.getElementById("statMateri");
             const elProyek   = document.getElementById("statProyek");
 
-            if (elMenunggu) elMenunggu.textContent = d.menunggu_penilaian ?? "—";
-            if (elMateri)   elMateri.textContent   = d.total_materi       ?? "—";
-            if (elProyek)   elProyek.textContent   = d.proyek_aktif       ?? "—";
+            if (elMenunggu) elMenunggu.textContent = d.menunggu_penilaian ?? "â€”";
+            if (elMateri)   elMateri.textContent   = d.total_materi       ?? "â€”";
+            if (elProyek)   elProyek.textContent   = d.proyek_aktif       ?? "â€”";
         }
     } catch (err) {
         console.warn("Gagal memuat statistik dashboard guru:", err);
@@ -142,9 +142,3 @@ async function loadGuruDashboardStats() {
       <script src="../assets/js/animate.js"></script>
   </body>
 </html>
-
-
-
-  </body>
-</html>
-

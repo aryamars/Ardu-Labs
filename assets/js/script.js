@@ -140,6 +140,21 @@ function renderSidebar() {
     ? `<img src="${escapeHTMLGlobal(photoUrl)}" alt="Foto Profil" onerror="this.style.display='none'">`
     : fallbackAvatarHtml;
 
+  const inRoleDir = /\/(admin|guru|siswa)\//i.test(window.location.pathname);
+  const prefix = inRoleDir ? "../" : "";
+  const rolePrefix = inRoleDir ? "" : `${role}/`;
+
+  const getNavHref = (key) => {
+    if (key === "tentang") return `${prefix}tentang.html`;
+    if ((role === "admin" || role === "guru") && key === "materi") {
+      return `${prefix}kelola-materi.html`;
+    }
+    if ((role === "admin" || role === "guru") && key === "proyek") {
+      return `${prefix}kelola-proyek.html`;
+    }
+    return `${rolePrefix}${key}.html`;
+  };
+
   const isCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
   el.className = "sidebar" + (isCollapsed ? " collapsed" : "");
   el.innerHTML =
@@ -160,10 +175,10 @@ function renderSidebar() {
     navList
       .map(
         (i) =>
-          `<a href="${i[0]}.html" title="${escapeHTMLGlobal(i[2])}" class="nav-link${i[0] === a ? " active" : ""}">${lucideIcon(i[1], "w-5 h-5 shrink-0")}<span class="nav-label">${i[2]}</span></a>`,
+          `<a href="${getNavHref(i[0])}" title="${escapeHTMLGlobal(i[2])}" class="nav-link${i[0] === a ? " active" : ""}">${lucideIcon(i[1], "w-5 h-5 shrink-0")}<span class="nav-label">${i[2]}</span></a>`,
       )
       .join("") +
-    `<a href="../index.html" title="Logout" class="nav-link logout-btn">${lucideIcon("log-out", "w-5 h-5 shrink-0")}<span class="nav-label">Logout</span></a></nav>`;
+    `<a href="${prefix}index.html" title="Logout" class="nav-link logout-btn">${lucideIcon("log-out", "w-5 h-5 shrink-0")}<span class="nav-label">Logout</span></a></nav>`;
 
   const toggleBtn = el.querySelector("#sidebarToggleBtn");
   if (toggleBtn) {
@@ -197,7 +212,7 @@ function renderSidebar() {
     logoutBtn.addEventListener("click", (e) => {
       e.preventDefault();
       sessionStorage.clear();
-      window.location.href = "../index.html";
+      window.location.href = `${prefix}index.html`;
     });
   }
 

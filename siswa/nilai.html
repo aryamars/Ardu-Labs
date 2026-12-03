@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
@@ -8,7 +8,7 @@
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
     />
- <script src="https://cdn\.tailwindcss\.com"></script>
+ <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../assets/css/style.css" />
 
       <!-- === ARDU-LABS Animation Libraries === -->
@@ -46,7 +46,7 @@
             </table>
           </div>
           <div id="rincianKuisCard" class="hidden bg-white rounded-xl shadow p-5">
-            <h2 class="font-bold text-gray-800 mb-3 text-base">Rincian Akumulasi Kuis Formatif (8 Pertemuan · 20 Soal)</h2>
+            <h2 class="font-bold text-gray-800 mb-3 text-base">Rincian Akumulasi Kuis Formatif (8 Pertemuan Â· 20 Soal)</h2>
             <div id="rincianKuisList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
           </div>
           <div id="feedbackContainer" class="space-y-4"></div>
@@ -128,7 +128,7 @@
 
           if (!isKontrol) {
             const fLabel = formative.pertemuan_selesai > 0
-              ? `${formative.nilai_akumulasi} <span class="text-xs text-gray-500 font-normal">(${formative.total_benar}/20 soal benar · ${formative.pertemuan_selesai}/8 pert.)</span>`
+              ? `${formative.nilai_akumulasi} <span class="text-xs text-gray-500 font-normal">(${formative.total_benar}/20 soal benar Â· ${formative.pertemuan_selesai}/8 pert.)</span>`
               : `<span class="text-gray-400">Belum dikerjakan (0/20 soal)</span>`;
             rows.push(`
               <tr>
@@ -249,9 +249,3 @@
       <script src="../assets/js/animate.js"></script>
   </body>
 </html>
-
-
-
-  </body>
-</html>
-

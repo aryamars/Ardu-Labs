@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
@@ -8,7 +8,7 @@
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
     />
- <script src="https://cdn\.tailwindcss\.com"></script>
+ <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../assets/css/style.css" />
 
       <!-- === ARDU-LABS Animation Libraries === -->
@@ -41,26 +41,26 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
             <p class="text-xs font-bold text-gray-400 uppercase">Total Siswa</p>
-            <p id="statTotalSiswa" class="text-2xl font-bold text-blue-600 mt-1">—</p>
+            <p id="statTotalSiswa" class="text-2xl font-bold text-blue-600 mt-1">â€”</p>
           </div>
           <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
             <p class="text-xs font-bold text-gray-400 uppercase">Rata-rata Kuis Formatif</p>
-            <p id="statAvgKuis" class="text-2xl font-bold text-indigo-600 mt-1">—</p>
+            <p id="statAvgKuis" class="text-2xl font-bold text-indigo-600 mt-1">â€”</p>
           </div>
           <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
             <p class="text-xs font-bold text-gray-400 uppercase">Pengumpulan Kelompok</p>
-            <p id="statTotalKelompok" class="text-2xl font-bold text-emerald-600 mt-1">—</p>
+            <p id="statTotalKelompok" class="text-2xl font-bold text-emerald-600 mt-1">â€”</p>
           </div>
           <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
             <p class="text-xs font-bold text-gray-400 uppercase">Menunggu Penilaian</p>
-            <p id="statMenungguNilai" class="text-2xl font-bold text-amber-600 mt-1">—</p>
+            <p id="statMenungguNilai" class="text-2xl font-bold text-amber-600 mt-1">â€”</p>
           </div>
         </div>
 
         <!-- TAB NAVIGASI 2 PEMBAGIAN -->
         <div class="flex flex-wrap gap-2 mb-6 border-b border-gray-200 pb-3">
           <button type="button" id="tabBtnKuis" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition">
-            <i data-lucide="clipboard-check" class="w-4 h-4"></i> Progress Kuis Formatif (20 Soal · 8 Pertemuan)
+            <i data-lucide="clipboard-check" class="w-4 h-4"></i> Progress Kuis Formatif (20 Soal Â· 8 Pertemuan)
           </button>
           <button type="button" id="tabBtnKelompok" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition">
             <i data-lucide="users" class="w-4 h-4"></i> Penugasan Kelompok &amp; Nilai per Role
@@ -81,7 +81,7 @@
                   <th class="p-4">Progress Pertemuan</th>
                   <th class="p-4">Total Benar</th>
                   <th class="p-4">Nilai Akumulasi</th>
-                  <th class="p-4">Rincian P1–P8</th>
+                  <th class="p-4">Rincian P1â€“P8</th>
                 </tr>
               </thead>
               <tbody id="kuisTableBody" class="divide-y divide-gray-100">
@@ -256,7 +256,7 @@
                 `).join("");
 
                 const stBadge = s.status === "dinilai"
-                  ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">Dinilai · Rata-rata ${s.nilai_umum ?? "-"}</span>`
+                  ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">Dinilai Â· Rata-rata ${s.nilai_umum ?? "-"}</span>`
                   : s.status === "revisi"
                     ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">Perlu Revisi</span>`
                     : `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-yellow-100 text-yellow-800">Menunggu Penilaian</span>`;
@@ -292,13 +292,13 @@
               if (!s) return;
 
               document.getElementById("gradeSubmissionId").value = s.submission_id;
-              document.getElementById("gradeTitle").textContent = `${s.nama_kelompok || s.pengumpul_nama} · ${s.judul_proyek}`;
-              document.getElementById("gradeMeta").textContent = `Kelas: ${s.nama_kelas || "-"} · Dikumpulkan: ${new Date(s.submitted_at).toLocaleString("id-ID")}`;
+              document.getElementById("gradeTitle").textContent = `${s.nama_kelompok || s.pengumpul_nama} Â· ${s.judul_proyek}`;
+              document.getElementById("gradeMeta").textContent = `Kelas: ${s.nama_kelas || "-"} Â· Dikumpulkan: ${new Date(s.submitted_at).toLocaleString("id-ID")}`;
               document.getElementById("gradeStatus").value = s.status === "revisi" ? "revisi" : "dinilai";
 
               const links = [];
-              if (s.file_laporan) links.push(`<a href="${esc(s.file_laporan)}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Buka File Laporan ↗</a>`);
-              if (s.tautan_video) links.push(`<a href="${esc(s.tautan_video)}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"><i data-lucide="video" class="w-3.5 h-3.5"></i> Tonton Video Demo ↗</a>`);
+              if (s.file_laporan) links.push(`<a href="${esc(s.file_laporan)}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Buka File Laporan â†—</a>`);
+              if (s.tautan_video) links.push(`<a href="${esc(s.tautan_video)}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"><i data-lucide="video" class="w-3.5 h-3.5"></i> Tonton Video Demo â†—</a>`);
               document.getElementById("gradeLinks").innerHTML = links.join("");
 
               document.getElementById("gradeMembersContainer").innerHTML = (s.members || []).map(m => `
@@ -476,7 +476,7 @@
             cur = i;
             const r = D[i];
             document.getElementById("det").classList.remove("hidden");
-            document.getElementById("dt").textContent = r.s + " · " + r.p;
+            document.getElementById("dt").textContent = r.s + " Â· " + r.p;
             document.getElementById("dl").textContent =
               "Video demonstrasi: " + r.t;
             document.getElementById("sk").value = r.k || "";
@@ -508,9 +508,3 @@
       <script src="../assets/js/animate.js"></script>
   </body>
 </html>
-
-
-
-  </body>
-</html>
-

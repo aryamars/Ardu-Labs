@@ -133,41 +133,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-
-  width: 16rem;
-  min-height: 100vh;
-  padding: 1.5rem;
-  color: #fff;
-  background: linear-gradient(to bottom right, var(--primary), var(--indigo));
-}
-@media (min-width: 768px) {
-  .sidebar {
-    display: block;
-  }
-}
-.sidebar .profile {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-.sidebar .profile h3 {
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-.sidebar .profile p {
-  font-size: 0.875rem;
-  opacity: 0.75;
-}
-.sidebar .avatar {
-  width: 4rem;
-  height: 4rem;
-  margin: 0 auto 0.75rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  background: #fff;
-  border-radius: 9999px;
-  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.15);
+  display: block;
 }
 .sidebar .nav {
   display: flex;

@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
@@ -8,7 +8,7 @@
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
       rel="stylesheet"
     />
- <script src="https://cdn\.tailwindcss\.com"></script>
+ <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../assets/css/style.css" />
 
       <!-- === ARDU-LABS Animation Libraries === -->
@@ -36,7 +36,7 @@
           <div class="bg-white rounded-xl shadow-lg p-6">
             <h2 class="text-lg font-semibold mb-2">Proyek aktif</h2>
 
-            <p id="statProyekJudul" class="text-gray-600 text-sm">—</p>
+            <p id="statProyekJudul" class="text-gray-600 text-sm">â€”</p>
             <p id="statProyekBatas" class="text-xs text-gray-400 mt-1"></p>
             <a
               id="btnProyekDashboard"
@@ -54,7 +54,7 @@
           <div class="bg-white rounded-xl shadow-lg p-6">
 
             <h2 class="text-lg font-semibold mb-2">Materi</h2>
-            <p id="statMateriJudul" class="text-gray-600 text-sm">—</p>
+            <p id="statMateriJudul" class="text-gray-600 text-sm">â€”</p>
             <p id="statMateriSub" class="text-xs text-gray-400 mt-1"></p>
             <a
               id="btnMateriDashboard"
@@ -74,7 +74,7 @@
           <div class="bg-white rounded-xl shadow-lg p-6">
             <h2 class="text-lg font-semibold mb-2">Nilai terbaru</h2>
 
-            <p id="statNilai" class="text-3xl font-bold text-blue-600">—</p>
+            <p id="statNilai" class="text-3xl font-bold text-blue-600">â€”</p>
             <p id="statNilaiProyek" class="text-xs text-gray-400"></p>
 
             <p class="text-3xl font-bold text-blue-600">85</p>
@@ -156,7 +156,7 @@ async function loadSiswaDashboardStats() {
             if (d.proyek_aktif) {
                 elProyekJudul.textContent = d.proyek_aktif.judul;
                 if (elProyekBatas) {
-                    elProyekBatas.textContent = (d.proyek_aktif.is_last_opened ? "Terakhir dibuka · " : "") + "Batas waktu: " + d.proyek_aktif.batas;
+                    elProyekBatas.textContent = (d.proyek_aktif.is_last_opened ? "Terakhir dibuka Â· " : "") + "Batas waktu: " + d.proyek_aktif.batas;
                 }
                 if (btnProyek && d.proyek_aktif.id) {
                     btnProyek.href = "detail-proyek.html?id=" + d.proyek_aktif.id;
@@ -189,10 +189,10 @@ async function loadSiswaDashboardStats() {
         const elNilaiProyek = document.getElementById("statNilaiProyek");
         if (elNilai) {
             if (d.nilai_terbaru) {
-                elNilai.textContent = d.nilai_terbaru.nilai ?? "—";
+                elNilai.textContent = d.nilai_terbaru.nilai ?? "â€”";
                 if (elNilaiProyek) elNilaiProyek.textContent = d.nilai_terbaru.nama_proyek;
             } else {
-                elNilai.textContent = "—";
+                elNilai.textContent = "â€”";
                 if (elNilaiProyek) elNilaiProyek.textContent = "Belum ada nilai";
             }
         }
@@ -206,9 +206,3 @@ async function loadSiswaDashboardStats() {
       <script src="../assets/js/animate.js"></script>
   </body>
 </html>
-
-
-
-  </body>
-</html>
-
