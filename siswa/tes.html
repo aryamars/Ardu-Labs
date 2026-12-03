@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
@@ -53,50 +53,13 @@
           </div>
           <div id="qs" class="space-y-4"></div>
           <div id="res" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm"></div>
+          <div id="guruFeedbackBox" class="hidden mt-4 p-4 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 text-sm"></div>
           <div class="mt-5 flex flex-wrap items-center gap-3">
             <button type="submit" id="btnSubmitTes" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl transition">
               Kirim Jawaban
             </button>
             <a href="nilai.html" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Rekap Nilai â†’</a>
           </div>
-
-        <h1 class="text-3xl font-bold text-gray-800">Tes</h1>
-        <p class="text-gray-500 mb-6">
-          Kerjakan pretest dan posttest sesuai jadwal dari guru
-        </p>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mb-6">
-          <div
-            class="bg-white rounded-xl shadow-sm border border-green-100 p-5"
-          >
-            <span
-              class="bg-green-100 text-green-700 text-xs font-bold px-2 py-1 rounded"
-              >Selesai</span
-            >
-            <h3 class="font-bold text-lg mt-3">Pretest</h3>
-            <p class="text-sm text-gray-500">Nilai: 60</p>
-          </div>
-          <div class="bg-white rounded-xl shadow-sm border border-blue-100 p-5">
-            <span
-              class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded"
-              >Tersedia</span
-            >
-            <h3 class="font-bold text-lg mt-3">Posttest</h3>
-            <p class="text-sm text-gray-500">3 soal pilihan ganda</p>
-          </div>
-        </div>
-        <form id="tf" class="bg-white rounded-xl shadow p-6 max-w-3xl text-sm">
-          <h2 class="font-bold mb-4">Posttest</h2>
-          <div id="qs"></div>
-          <p
-            id="res"
-            class="hidden mt-4 p-3 rounded-lg bg-blue-50 text-blue-800"
-          ></p>
-          <button
-            class="mt-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg"
-          >
-            Kirim jawaban
-          </button>
-
         </form>
       </main>
     </div>
@@ -303,8 +266,24 @@
         if (summary.pretest && !summary.posttest) {
           activeType = "posttest";
         }
+        function renderGuruFeedback() {
+          const box = document.getElementById("guruFeedbackBox");
+          if (!box) return;
+          const attempt = summary[activeType];
+          if (attempt && attempt.feedback) {
+            box.classList.remove("hidden");
+            const guruName = attempt.guru_nama ? ` (${attempt.guru_nama})` : "";
+            box.innerHTML = `<p class="font-semibold mb-1">Feedback Guru${guruName}:</p><p class="whitespace-pre-line">${attempt.feedback}</p>`;
+          } else {
+            box.classList.add("hidden");
+            box.innerHTML = "";
+          }
+        }
+        document.getElementById("cardPretest").addEventListener("click", () => setTimeout(renderGuruFeedback, 0));
+        document.getElementById("cardPosttest").addEventListener("click", () => setTimeout(renderGuruFeedback, 0));
         updateCards();
         renderQuestions();
+        renderGuruFeedback();
       })();
     </script>
       <script src="../assets/js/animate.js"></script>

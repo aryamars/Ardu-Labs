@@ -3249,11 +3249,29 @@ app.get(
 // API TES KELAS KONTROL (PRETEST & POSTTEST 20 SOAL)
 //
 
+async function ensureControlTestFeedbackColumns() {
+  const cols = [
+    "ADD COLUMN IF NOT EXISTS feedback TEXT NULL",
+    "ADD COLUMN IF NOT EXISTS guru_id INT NULL",
+    "ADD COLUMN IF NOT EXISTS feedback_at TIMESTAMP NULL",
+  ];
+  for (const col of cols) {
+    try {
+      await db.execute(`ALTER TABLE control_test_results ${col}`);
+    } catch (_) {
+      // Ignore if column already exists on older MySQL
+    }
+  }
+}
+
 async function getControlTestSummary(userId) {
+  await ensureControlTestFeedbackColumns();
   const [rows] = await db.execute(
-    `SELECT test_type, correct_count, total_questions, score, answers_json, submitted_at
-     FROM control_test_results
-     WHERE user_id = ?`,
+    `SELECT c.id, c.test_type, c.correct_count, c.total_questions, c.score, c.answers_json, c.submitted_at,
+            c.feedback, c.feedback_at, g.nama AS guru_nama
+     FROM control_test_results c
+     LEFT JOIN users g ON g.id = c.guru_id
+     WHERE c.user_id = ?`,
     [userId],
   );
   return {
@@ -3364,6 +3382,66 @@ app.post(
       return res
         .status(500)
         .json({ success: false, message: "Gagal menyimpan hasil tes." });
+    }
+  },
+);
+
+app.get(
+  "/api/guru/control-tests",
+  authenticateToken,
+  requireRole("guru", "admin"),
+  async (req, res) => {
+    try {
+      await ensureControlTestFeedbackColumns();
+      const [rows] = await db.execute(
+        `SELECT c.id, c.user_id, u.nama AS siswa_nama, u.nis, cl.nama_kelas,
+                c.test_type, c.correct_count, c.total_questions, c.score,
+                c.submitted_at, c.feedback, c.feedback_at, g.nama AS guru_nama
+         FROM control_test_results c
+         JOIN users u ON u.id = c.user_id
+         LEFT JOIN classes cl ON cl.id = u.kelas_id
+         LEFT JOIN users g ON g.id = c.guru_id
+         ORDER BY c.submitted_at DESC`,
+      );
+      return res.json({ success: true, data: rows });
+    } catch (error) {
+      console.error("Guru control tests error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal mengambil data tes kontrol." });
+    }
+  },
+);
+
+app.post(
+  "/api/guru/control-test/feedback",
+  authenticateToken,
+  requireRole("guru", "admin"),
+  async (req, res) => {
+    try {
+      await ensureControlTestFeedbackColumns();
+      const id = Number(req.body.id);
+      const feedback = req.body.feedback ? String(req.body.feedback).trim() : "";
+      if (!Number.isInteger(id) || id <= 0) {
+        return res
+          .status(400)
+          .json({ success: false, message: "ID hasil tes tidak valid." });
+      }
+      await db.execute(
+        `UPDATE control_test_results
+         SET feedback = ?, guru_id = ?, feedback_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [feedback || null, req.user.id, id],
+      );
+      return res.json({
+        success: true,
+        message: "Feedback guru berhasil disimpan.",
+      });
+    } catch (error) {
+      console.error("Save control test feedback error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal menyimpan feedback." });
     }
   },
 );

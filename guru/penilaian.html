@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
@@ -501,10 +501,105 @@
           draw();
 
         </script>
+        <!-- Section: Feedback Tes Kelas Kontrol -->
+        <section class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-xl font-bold text-gray-800">Hasil Tes &amp; Feedback Kelas Kontrol</h2>
+              <p class="text-xs text-gray-500">Lihat nilai Pretest &amp; Posttest siswa kelas kontrol dan berikan feedback guru.</p>
+            </div>
+          </div>
+          <div id="controlTestList" class="space-y-3 text-sm text-gray-600">
+            <p class="text-gray-400">Memuat data tes kelas kontrol...</p>
+          </div>
+        </section>
       </main>
     </div>
     <script src="../assets/js/script.js"></script>
 
       <script src="../assets/js/animate.js"></script>
+    <script>
+      (async function initControlTestFeedback() {
+        const container = document.getElementById("controlTestList");
+        const token = sessionStorage.getItem("token");
+        if (!container || !token) return;
+
+        async function loadControlTests() {
+          try {
+            const res = await fetch("http://localhost:3000/api/guru/control-tests", {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.message || "Gagal memuat data.");
+
+            const rows = data.data || [];
+            if (rows.length === 0) {
+              container.innerHTML = `<p class="text-gray-400">Belum ada siswa kelas kontrol yang mengerjakan Pretest/Posttest.</p>`;
+              return;
+            }
+
+            container.innerHTML = rows
+              .map(
+                (r) => `
+              <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div>
+                    <span class="font-semibold text-gray-800">${r.siswa_nama || "Siswa"}</span>
+                    <span class="text-xs text-gray-500 ml-2">NIS: ${r.nis || "-"} · ${r.nama_kelas || "-"}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.test_type === "posttest" ? "bg-indigo-100 text-indigo-700" : "bg-blue-100 text-blue-700"}">
+                      ${r.test_type === "posttest" ? "Posttest" : "Pretest"}
+                    </span>
+                    <span class="font-bold text-blue-600">Nilai: ${r.score} (${r.correct_count}/${r.total_questions})</span>
+                  </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2 mt-2">
+                  <input
+                    type="text"
+                    id="fb-input-${r.id}"
+                    value="${(r.feedback || "").replace(/"/g, "&quot;")}"
+                    placeholder="Tulis feedback untuk siswa ini..."
+                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onclick="saveControlFeedback(${r.id})"
+                    class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"
+                  >
+                    Simpan Feedback
+                  </button>
+                </div>
+              </div>`,
+              )
+              .join("");
+          } catch (err) {
+            container.innerHTML = `<p class="text-red-500">${err.message}</p>`;
+          }
+        }
+
+        window.saveControlFeedback = async function (id) {
+          const input = document.getElementById(`fb-input-${id}`);
+          if (!input) return;
+          try {
+            const res = await fetch("http://localhost:3000/api/guru/control-test/feedback", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ id, feedback: input.value }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.message || "Gagal menyimpan feedback.");
+            alert("Feedback berhasil disimpan!");
+          } catch (err) {
+            alert(err.message);
+          }
+        };
+
+        await loadControlTests();
+      })();
+    </script>
   </body>
 </html>
