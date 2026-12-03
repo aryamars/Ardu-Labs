@@ -181,8 +181,104 @@ function renderSidebar() {
     `<a href="${prefix}index.html" title="Logout" class="nav-link logout-btn">${lucideIcon("log-out", "w-5 h-5 shrink-0")}<span class="nav-label">Logout</span></a></nav>`;
 
   const toggleBtn = el.querySelector("#sidebarToggleBtn");
+  const isMobile = () => window.innerWidth < 768;
+
+  let backdrop = document.getElementById("sidebarBackdrop");
+  if (!backdrop) {
+    backdrop = document.createElement("div");
+    backdrop.id = "sidebarBackdrop";
+    backdrop.className = "sidebar-backdrop";
+    document.body.appendChild(backdrop);
+  }
+
+  let mobileBtn = document.getElementById("mobileMenuBtn");
+  if (!mobileBtn) {
+    mobileBtn = document.createElement("button");
+    mobileBtn.type = "button";
+    mobileBtn.id = "mobileMenuBtn";
+    mobileBtn.className = "mobile-menu-btn";
+    mobileBtn.title = "Buka Menu";
+    mobileBtn.innerHTML = lucideIcon("menu", "w-5 h-5");
+    document.body.appendChild(mobileBtn);
+  }
+
+  let dragEdge = document.getElementById("sidebarDragEdge");
+  if (!dragEdge) {
+    dragEdge = document.createElement("div");
+    dragEdge.id = "sidebarDragEdge";
+    dragEdge.className = "sidebar-drag-edge";
+    document.body.appendChild(dragEdge);
+  }
+
+  const openMobileSidebar = () => {
+    el.classList.add("mobile-open");
+    backdrop.classList.add("show");
+  };
+  const closeMobileSidebar = () => {
+    el.classList.remove("mobile-open");
+    backdrop.classList.remove("show");
+  };
+
+  mobileBtn.onclick = () => {
+    if (el.classList.contains("mobile-open")) closeMobileSidebar();
+    else openMobileSidebar();
+  };
+  backdrop.onclick = closeMobileSidebar;
+
+  // Touch drag-to-open from left edge & drag-to-close on sidebar (Android & iOS)
+  let dragStartX = null;
+  let dragCurrentX = null;
+  dragEdge.addEventListener("touchstart", (e) => {
+    if (!isMobile()) return;
+    dragStartX = e.touches[0].clientX;
+    dragCurrentX = dragStartX;
+    el.style.transition = "none";
+  }, { passive: true });
+  dragEdge.addEventListener("touchmove", (e) => {
+    if (dragStartX === null || !isMobile()) return;
+    dragCurrentX = e.touches[0].clientX;
+    const dx = Math.max(0, Math.min(el.offsetWidth, dragCurrentX - dragStartX));
+    el.style.transform = `translateX(${dx - el.offsetWidth}px)`;
+  }, { passive: true });
+  dragEdge.addEventListener("touchend", () => {
+    if (dragStartX === null || !isMobile()) return;
+    const dx = dragCurrentX - dragStartX;
+    el.style.transition = "";
+    el.style.transform = "";
+    if (dx > 50) openMobileSidebar();
+    else closeMobileSidebar();
+    dragStartX = null;
+    dragCurrentX = null;
+  });
+
+  el.addEventListener("touchstart", (e) => {
+    if (!isMobile() || !el.classList.contains("mobile-open")) return;
+    dragStartX = e.touches[0].clientX;
+    dragCurrentX = dragStartX;
+    el.style.transition = "none";
+  }, { passive: true });
+  el.addEventListener("touchmove", (e) => {
+    if (dragStartX === null || !isMobile() || !el.classList.contains("mobile-open")) return;
+    dragCurrentX = e.touches[0].clientX;
+    const dx = Math.min(0, dragCurrentX - dragStartX);
+    el.style.transform = `translateX(${dx}px)`;
+  }, { passive: true });
+  el.addEventListener("touchend", () => {
+    if (dragStartX === null || !isMobile()) return;
+    const dx = dragCurrentX - dragStartX;
+    el.style.transition = "";
+    el.style.transform = "";
+    if (dx < -50) closeMobileSidebar();
+    dragStartX = null;
+    dragCurrentX = null;
+  });
+
   if (toggleBtn) {
     toggleBtn.addEventListener("click", () => {
+      if (isMobile()) {
+        closeMobileSidebar();
+        return;
+      }
       const collapsedNow = el.classList.toggle("collapsed");
       localStorage.setItem("sidebarCollapsed", collapsedNow ? "true" : "false");
       toggleBtn.innerHTML = lucideIcon(
