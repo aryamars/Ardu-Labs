@@ -13,9 +13,9 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET;
 
-// ==========================================
+//
 // 1. KONFIGURASI DASAR SERVER
-// ==========================================
+//
 
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
@@ -27,7 +27,9 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 const materialStorage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, MATERIAL_UPLOAD_DIR),
   filename: (req, file, cb) => {
-    const safeName = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, "_");
+    const safeName = path
+      .basename(file.originalname)
+      .replace(/[^a-zA-Z0-9._-]/g, "_");
     cb(null, `${Date.now()}_${safeName}`);
   },
 });
@@ -37,7 +39,10 @@ const materialUpload = multer({
   limits: { fileSize: 100 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (file.fieldname === "pdf_file") {
-      if (file.mimetype === "application/pdf" || file.originalname.toLowerCase().endsWith(".pdf")) {
+      if (
+        file.mimetype === "application/pdf" ||
+        file.originalname.toLowerCase().endsWith(".pdf")
+      ) {
         return cb(null, true);
       }
       return cb(new Error("File materi PDF harus berformat .pdf"));
@@ -46,7 +51,9 @@ const materialUpload = multer({
       if (file.mimetype.startsWith("video/")) {
         return cb(null, true);
       }
-      return cb(new Error("File video harus berformat video (MP4, WebM, dll.)"));
+      return cb(
+        new Error("File video harus berformat video (MP4, WebM, dll.)"),
+      );
     }
     cb(null, true);
   },
@@ -72,7 +79,9 @@ fs.mkdirSync(PROFILE_UPLOAD_DIR, { recursive: true });
 const profileStorage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, PROFILE_UPLOAD_DIR),
   filename: (req, file, cb) => {
-    const safeName = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, "_");
+    const safeName = path
+      .basename(file.originalname)
+      .replace(/[^a-zA-Z0-9._-]/g, "_");
     cb(null, `${Date.now()}_${safeName}`);
   },
 });
@@ -84,7 +93,9 @@ const profileUpload = multer({
     if (file.mimetype && file.mimetype.startsWith("image/")) {
       return cb(null, true);
     }
-    return cb(new Error("Foto profil harus berupa file gambar (JPG, PNG, WebP, dll.)"));
+    return cb(
+      new Error("Foto profil harus berupa file gambar (JPG, PNG, WebP, dll.)"),
+    );
   },
 });
 
@@ -99,9 +110,9 @@ function handleProfileUpload(req, res, next) {
   });
 }
 
-// ==========================================
+//
 // 2. KONEKSI DATABASE MYSQL XAMPP
-// ==========================================
+//
 
 const db = mysql.createPool({
   host: "localhost",
@@ -114,9 +125,9 @@ const db = mysql.createPool({
   queueLimit: 0,
 });
 
-// ==========================================
+//
 // 3. GOOGLE DRIVE API
-// ==========================================
+//
 
 const KEYFILEPATH = path.join(__dirname, "credentials.json");
 
@@ -135,9 +146,9 @@ const drive = google.drive({
 // ID folder Google Drive milik Ardu-Labs
 const GOOGLE_DRIVE_FOLDER_ID = "1mNKx4sKUAtrjYLDyu1LORLEiBtPjYi_d";
 
-// ==========================================
+//
 // 4. KONFIGURASI UPLOAD FILE
-// ==========================================
+//
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -146,9 +157,9 @@ const upload = multer({
   },
 });
 
-// ==========================================
+//
 // 5. TEST BACKEND DAN DATABASE
-// ==========================================
+//
 
 app.get("/api/health", async (req, res) => {
   try {
@@ -176,9 +187,9 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-// ==========================================
+//
 // 6. AUTENTIKASI LOGIN ARDU-LABS
-// ==========================================
+//
 
 app.post("/api/auth/login", async (req, res) => {
   try {
@@ -286,9 +297,9 @@ app.post("/api/auth/login", async (req, res) => {
     });
   }
 });
-// ==========================================
+//
 // MIDDLEWARE AUTENTIKASI JWT
-// ==========================================
+//
 
 function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -326,9 +337,9 @@ function requireRole(...allowedRoles) {
     next();
   };
 }
-// ==========================================
+//
 // CEK IDENTITAS PENGGUNA LOGIN
-// ==========================================
+//
 
 app.get("/api/auth/me", authenticateToken, async (req, res) => {
   try {
@@ -405,8 +416,13 @@ app.put(
 
       const currentUser = users[0];
       const nama = String(body.nama ?? currentUser.nama ?? "").trim();
-      const username = String(body.username ?? currentUser.username ?? "").trim();
-      const email = body.email !== undefined ? (String(body.email || "").trim() || null) : currentUser.email;
+      const username = String(
+        body.username ?? currentUser.username ?? "",
+      ).trim();
+      const email =
+        body.email !== undefined
+          ? String(body.email || "").trim() || null
+          : currentUser.email;
       const currentPassword = String(body.current_password || "");
       const newPassword = String(body.new_password || "");
 
@@ -451,7 +467,10 @@ app.put(
             message: "Masukkan password saat ini untuk mengubah password.",
           });
         }
-        const validOld = await bcrypt.compare(currentPassword, currentUser.password_hash);
+        const validOld = await bcrypt.compare(
+          currentPassword,
+          currentUser.password_hash,
+        );
         if (!validOld) {
           return res.status(400).json({
             success: false,
@@ -514,9 +533,9 @@ app.put(
     }
   },
 );
-// ==========================================
+//
 // 7. API MANAJEMEN DATA GURU
-// ==========================================
+//
 
 // GET: Mengambil seluruh data Guru
 app.get(
@@ -804,9 +823,9 @@ app.delete(
   },
 );
 
-// ==========================================
+//
 // API MANAJEMEN DATA SISWA
-// ==========================================
+//
 
 // GET: Mengambil daftar kelas untuk pilihan form Siswa
 app.get(
@@ -1029,7 +1048,10 @@ app.put(
       const body = req.body || {};
       const nama = String(body.nama || "").trim();
       const nis = String(body.nis || "").trim();
-      const email = body.email !== undefined ? (String(body.email || "").trim() || null) : undefined;
+      const email =
+        body.email !== undefined
+          ? String(body.email || "").trim() || null
+          : undefined;
       const classId = Number(body.class_id);
       const newPassword = String(body.password || "");
 
@@ -1228,9 +1250,9 @@ app.delete(
   },
 );
 
-/* ==========================================
+/* 
    API MANAJEMEN DATA KELAS
-========================================== */
+ */
 
 // GET: Mengambil seluruh data kelas
 app.get(
@@ -1579,9 +1601,9 @@ app.delete(
   },
 );
 
-// ==========================================
+//
 // 8. MANAJEMEN MATERI PEMBELAJARAN (MATERIALS)
-// ==========================================
+//
 
 // GET: Opsi kelas untuk pengisian materi guru/admin
 app.get(
@@ -1893,10 +1915,14 @@ app.post(
       const uploadedPdf = req.files?.pdf_file?.[0];
       const video_url = uploadedVideo
         ? `/uploads/materials/${uploadedVideo.filename}`
-        : (body.video_url ? String(body.video_url).trim() : null);
+        : body.video_url
+          ? String(body.video_url).trim()
+          : null;
       const pdf_url = uploadedPdf
         ? `/uploads/materials/${uploadedPdf.filename}`
-        : (body.pdf_url ? String(body.pdf_url).trim() : null);
+        : body.pdf_url
+          ? String(body.pdf_url).trim()
+          : null;
 
       if (!judul || judul.length > 180) {
         return res.status(400).json({
@@ -1928,7 +1954,10 @@ app.post(
 
       // Validasi kelas jika dicantumkan
       if (class_id) {
-        const [cls] = await db.execute("SELECT id FROM classes WHERE id = ? LIMIT 1", [class_id]);
+        const [cls] = await db.execute(
+          "SELECT id FROM classes WHERE id = ? LIMIT 1",
+          [class_id],
+        );
         if (cls.length === 0) {
           return res.status(400).json({
             success: false,
@@ -1937,13 +1966,29 @@ app.post(
         }
       }
 
-      const guru_id = req.user.role === "guru" ? req.user.id : (req.body.guru_id ? Number(req.body.guru_id) : req.user.id);
+      const guru_id =
+        req.user.role === "guru"
+          ? req.user.id
+          : req.body.guru_id
+            ? Number(req.body.guru_id)
+            : req.user.id;
 
       const [result] = await db.execute(
         `INSERT INTO materials
          (judul, pertemuan, tahap_pjbl, level_kognitif, deskripsi, konten, video_url, pdf_url, guru_id, class_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [judul, pertemuan, tahap_pjbl, level_kognitif, deskripsi, konten, video_url, pdf_url, guru_id, class_id],
+        [
+          judul,
+          pertemuan,
+          tahap_pjbl,
+          level_kognitif,
+          deskripsi,
+          konten,
+          video_url,
+          pdf_url,
+          guru_id,
+          class_id,
+        ],
       );
 
       return res.status(201).json({
@@ -2004,7 +2049,8 @@ app.put(
       if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
         return res.status(403).json({
           success: false,
-          message: "Akses ditolak. Anda hanya dapat mengubah materi milik Anda sendiri.",
+          message:
+            "Akses ditolak. Anda hanya dapat mengubah materi milik Anda sendiri.",
         });
       }
 
@@ -2065,7 +2111,10 @@ app.put(
       }
 
       if (class_id) {
-        const [cls] = await db.execute("SELECT id FROM classes WHERE id = ? LIMIT 1", [class_id]);
+        const [cls] = await db.execute(
+          "SELECT id FROM classes WHERE id = ? LIMIT 1",
+          [class_id],
+        );
         if (cls.length === 0) {
           return res.status(400).json({
             success: false,
@@ -2078,7 +2127,18 @@ app.put(
         `UPDATE materials
          SET judul = ?, pertemuan = ?, tahap_pjbl = ?, level_kognitif = ?, deskripsi = ?, konten = ?, video_url = ?, pdf_url = ?, class_id = ?
          WHERE id = ?`,
-        [judul, pertemuan, tahap_pjbl, level_kognitif, deskripsi, konten, video_url, pdf_url, class_id, id],
+        [
+          judul,
+          pertemuan,
+          tahap_pjbl,
+          level_kognitif,
+          deskripsi,
+          konten,
+          video_url,
+          pdf_url,
+          class_id,
+          id,
+        ],
       );
 
       return res.status(200).json({
@@ -2127,7 +2187,8 @@ app.delete(
       if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
         return res.status(403).json({
           success: false,
-          message: "Akses ditolak. Anda hanya dapat menghapus materi milik Anda sendiri.",
+          message:
+            "Akses ditolak. Anda hanya dapat menghapus materi milik Anda sendiri.",
         });
       }
 
@@ -2147,9 +2208,9 @@ app.delete(
   },
 );
 
-// ==========================================
+//
 // 6. INTEGRASI DATA PROYEK (PjBL)
-// ==========================================
+//
 
 // GET: Daftar teman sekelas siswa untuk pembentukan kelompok proyek
 app.get(
@@ -2486,7 +2547,10 @@ app.post(
       const batas = String(req.body.batas || "").trim();
       const deskripsi = String(req.body.deskripsi || "").trim();
       const class_id = req.body.class_id ? Number(req.body.class_id) : null;
-      const status = req.body.status && ["aktif", "arsip"].includes(req.body.status) ? req.body.status : "aktif";
+      const status =
+        req.body.status && ["aktif", "arsip"].includes(req.body.status)
+          ? req.body.status
+          : "aktif";
 
       if (!judul || judul.length > 180) {
         return res.status(400).json({
@@ -2511,7 +2575,10 @@ app.post(
 
       // Validasi kelas jika dicantumkan
       if (class_id) {
-        const [cls] = await db.execute("SELECT id, nama, kelompok, guru_id FROM classes WHERE id = ? LIMIT 1", [class_id]);
+        const [cls] = await db.execute(
+          "SELECT id, nama, kelompok, guru_id FROM classes WHERE id = ? LIMIT 1",
+          [class_id],
+        );
         if (cls.length === 0) {
           return res.status(400).json({
             success: false,
@@ -2520,15 +2587,25 @@ app.post(
         }
 
         // Guru hanya boleh menugaskan ke kelas miliknya atau kelas umum
-        if (req.user.role === "guru" && cls[0].guru_id && cls[0].guru_id !== req.user.id) {
+        if (
+          req.user.role === "guru" &&
+          cls[0].guru_id &&
+          cls[0].guru_id !== req.user.id
+        ) {
           return res.status(403).json({
             success: false,
-            message: "Anda hanya dapat menugaskan proyek ke kelas yang Anda ampu.",
+            message:
+              "Anda hanya dapat menugaskan proyek ke kelas yang Anda ampu.",
           });
         }
       }
 
-      const guru_id = req.user.role === "guru" ? req.user.id : (req.body.guru_id ? Number(req.body.guru_id) : req.user.id);
+      const guru_id =
+        req.user.role === "guru"
+          ? req.user.id
+          : req.body.guru_id
+            ? Number(req.body.guru_id)
+            : req.user.id;
 
       const [result] = await db.execute(
         `INSERT INTO projects (judul, batas, deskripsi, guru_id, class_id, status)
@@ -2591,7 +2668,8 @@ app.put(
       if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
         return res.status(403).json({
           success: false,
-          message: "Akses ditolak. Anda hanya dapat mengubah proyek milik Anda sendiri.",
+          message:
+            "Akses ditolak. Anda hanya dapat mengubah proyek milik Anda sendiri.",
         });
       }
 
@@ -2599,7 +2677,10 @@ app.put(
       const batas = String(req.body.batas || "").trim();
       const deskripsi = String(req.body.deskripsi || "").trim();
       const class_id = req.body.class_id ? Number(req.body.class_id) : null;
-      const status = req.body.status && ["aktif", "arsip"].includes(req.body.status) ? req.body.status : "aktif";
+      const status =
+        req.body.status && ["aktif", "arsip"].includes(req.body.status)
+          ? req.body.status
+          : "aktif";
 
       if (!judul || judul.length > 180) {
         return res.status(400).json({
@@ -2623,17 +2704,25 @@ app.put(
       }
 
       if (class_id) {
-        const [cls] = await db.execute("SELECT id, guru_id FROM classes WHERE id = ? LIMIT 1", [class_id]);
+        const [cls] = await db.execute(
+          "SELECT id, guru_id FROM classes WHERE id = ? LIMIT 1",
+          [class_id],
+        );
         if (cls.length === 0) {
           return res.status(400).json({
             success: false,
             message: "Kelas yang dipilih tidak ditemukan.",
           });
         }
-        if (req.user.role === "guru" && cls[0].guru_id && cls[0].guru_id !== req.user.id) {
+        if (
+          req.user.role === "guru" &&
+          cls[0].guru_id &&
+          cls[0].guru_id !== req.user.id
+        ) {
           return res.status(403).json({
             success: false,
-            message: "Anda hanya dapat menugaskan proyek ke kelas yang Anda ampu.",
+            message:
+              "Anda hanya dapat menugaskan proyek ke kelas yang Anda ampu.",
           });
         }
       }
@@ -2691,7 +2780,8 @@ app.delete(
       if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
         return res.status(403).json({
           success: false,
-          message: "Akses ditolak. Anda hanya dapat menghapus proyek milik Anda sendiri.",
+          message:
+            "Akses ditolak. Anda hanya dapat menghapus proyek milik Anda sendiri.",
         });
       }
 
@@ -2711,9 +2801,9 @@ app.delete(
   },
 );
 
-// ==========================================
+//
 // API STATISTIK DASHBOARD (DATA REAL)
-// ==========================================
+//
 
 // GET: Statistik dashboard untuk Admin
 app.get(
@@ -2723,16 +2813,16 @@ app.get(
   async (req, res) => {
     try {
       const [[{ total_guru }]] = await db.execute(
-        `SELECT COUNT(*) AS total_guru FROM users WHERE role = 'guru'`
+        `SELECT COUNT(*) AS total_guru FROM users WHERE role = 'guru'`,
       );
       const [[{ total_siswa }]] = await db.execute(
-        `SELECT COUNT(*) AS total_siswa FROM users WHERE role = 'siswa'`
+        `SELECT COUNT(*) AS total_siswa FROM users WHERE role = 'siswa'`,
       );
       const [[{ total_materi }]] = await db.execute(
-        `SELECT COUNT(*) AS total_materi FROM materials`
+        `SELECT COUNT(*) AS total_materi FROM materials`,
       );
       const [[{ total_proyek }]] = await db.execute(
-        `SELECT COUNT(*) AS total_proyek FROM projects`
+        `SELECT COUNT(*) AS total_proyek FROM projects`,
       );
 
       return res.json({
@@ -2751,7 +2841,7 @@ app.get(
         message: "Gagal mengambil statistik dashboard.",
       });
     }
-  }
+  },
 );
 
 // GET: Statistik dashboard untuk Guru (data milik guru yang login)
@@ -2769,19 +2859,19 @@ app.get(
          FROM submission s
          JOIN projects p ON s.proyek_id = p.id
          WHERE p.guru_id = ? AND s.status = 'menunggu_penilaian'`,
-        [guruId]
+        [guruId],
       );
 
       // Jumlah materi yang dibuat guru ini
       const [[{ total_materi }]] = await db.execute(
         `SELECT COUNT(*) AS total_materi FROM materials WHERE guru_id = ?`,
-        [guruId]
+        [guruId],
       );
 
       // Jumlah proyek aktif milik guru ini
       const [[{ proyek_aktif }]] = await db.execute(
         `SELECT COUNT(*) AS proyek_aktif FROM projects WHERE guru_id = ? AND status = 'aktif'`,
-        [guruId]
+        [guruId],
       );
 
       return res.json({
@@ -2799,7 +2889,7 @@ app.get(
         message: "Gagal mengambil statistik dashboard guru.",
       });
     }
-  }
+  },
 );
 
 // GET: Statistik dashboard untuk Siswa
@@ -2817,7 +2907,7 @@ app.get(
          FROM class_members cm
          JOIN classes c ON cm.class_id = c.id
          WHERE cm.siswa_id = ? LIMIT 1`,
-        [siswaId]
+        [siswaId],
       );
 
       if (classInfo.length === 0) {
@@ -2836,7 +2926,7 @@ app.get(
       // Cek aktivitas terakhir yang dibuka siswa
       const [actRows] = await db.execute(
         `SELECT last_material_id, last_project_id FROM student_last_activity WHERE user_id = ? LIMIT 1`,
-        [siswaId]
+        [siswaId],
       );
       const activity = actRows.length > 0 ? actRows[0] : {};
 
@@ -2848,7 +2938,7 @@ app.get(
            FROM projects p
            WHERE p.id = ? AND (p.class_id = ? OR p.class_id IS NULL) AND p.status = 'aktif'
            LIMIT 1`,
-          [activity.last_project_id, class_id]
+          [activity.last_project_id, class_id],
         );
         if (lastProj.length > 0) proyekAktif = lastProj[0];
       }
@@ -2858,7 +2948,7 @@ app.get(
            FROM projects p
            WHERE (p.class_id = ? OR p.class_id IS NULL) AND p.status = 'aktif'
            ORDER BY p.batas ASC LIMIT 1`,
-          [class_id]
+          [class_id],
         );
         if (proyekRows.length > 0) proyekAktif = proyekRows[0];
       }
@@ -2871,14 +2961,14 @@ app.get(
            FROM materials m
            WHERE m.id = ? AND (m.class_id = ? OR m.class_id IS NULL)
            LIMIT 1`,
-          [activity.last_material_id, class_id]
+          [activity.last_material_id, class_id],
         );
         if (lastMat.length > 0) materiTerakhir = lastMat[0];
       }
       if (!materiTerakhir) {
         const [quizRows] = await db.execute(
           `SELECT pertemuan FROM formative_quiz_results WHERE user_id = ?`,
-          [siswaId]
+          [siswaId],
         );
         const completedSet = new Set(quizRows.map((r) => Number(r.pertemuan)));
         let maxUnlocked = 1;
@@ -2890,7 +2980,7 @@ app.get(
            FROM materials m
            WHERE (m.class_id = ? OR m.class_id IS NULL) AND m.pertemuan <= ?
            ORDER BY m.pertemuan DESC LIMIT 1`,
-          [class_id, maxUnlocked]
+          [class_id, maxUnlocked],
         );
         if (materiRows.length > 0) materiTerakhir = materiRows[0];
       }
@@ -2903,7 +2993,7 @@ app.get(
          JOIN projects p ON s.proyek_id = p.id
          WHERE s.user_id = ?
          ORDER BY g.graded_at DESC LIMIT 1`,
-        [siswaId]
+        [siswaId],
       );
 
       let nilaiTerbaru = nilaiRows.length > 0 ? nilaiRows[0] : null;
@@ -2913,7 +3003,7 @@ app.get(
            FROM control_test_results
            WHERE user_id = ?
            ORDER BY submitted_at DESC LIMIT 1`,
-          [siswaId]
+          [siswaId],
         );
         if (ctrlRows.length > 0) {
           const ct = ctrlRows[0];
@@ -2927,7 +3017,7 @@ app.get(
         const [quizRows] = await db.execute(
           `SELECT COALESCE(SUM(correct_count), 0) AS total_benar, COUNT(*) AS pertemuan_selesai
            FROM formative_quiz_results WHERE user_id = ?`,
-          [siswaId]
+          [siswaId],
         );
         if (quizRows.length > 0 && Number(quizRows[0].pertemuan_selesai) > 0) {
           const totalBenar = Number(quizRows[0].total_benar);
@@ -2953,12 +3043,12 @@ app.get(
         message: "Gagal mengambil statistik dashboard siswa.",
       });
     }
-  }
+  },
 );
 
-// ==========================================
+//
 // API KUIS FORMATIF (AKUMULASI 8 PERTEMUAN / 20 SOAL) & NILAI SISWA
-// ==========================================
+//
 
 async function getFormativeQuizSummary(userId) {
   const [rows] = await db.execute(
@@ -2966,13 +3056,19 @@ async function getFormativeQuizSummary(userId) {
      FROM formative_quiz_results
      WHERE user_id = ?
      ORDER BY pertemuan ASC`,
-    [userId]
+    [userId],
   );
 
   const TOTAL_SOAL_AKUMULASI = 20;
   const TOTAL_PERTEMUAN = 8;
-  const totalBenar = rows.reduce((acc, r) => acc + Number(r.correct_count || 0), 0);
-  const totalDikerjakan = rows.reduce((acc, r) => acc + Number(r.total_questions || 0), 0);
+  const totalBenar = rows.reduce(
+    (acc, r) => acc + Number(r.correct_count || 0),
+    0,
+  );
+  const totalDikerjakan = rows.reduce(
+    (acc, r) => acc + Number(r.total_questions || 0),
+    0,
+  );
   const nilaiAkumulasi = Math.round((totalBenar / TOTAL_SOAL_AKUMULASI) * 100);
 
   return {
@@ -2996,7 +3092,9 @@ app.post(
       const pertemuan = Number(req.body.pertemuan);
       const correct_count = Number(req.body.correct_count);
       const total_questions = Number(req.body.total_questions);
-      const answers_json = req.body.answers ? JSON.stringify(req.body.answers) : null;
+      const answers_json = req.body.answers
+        ? JSON.stringify(req.body.answers)
+        : null;
 
       if (!Number.isInteger(pertemuan) || pertemuan < 1 || pertemuan > 8) {
         return res.status(400).json({
@@ -3005,7 +3103,13 @@ app.post(
         });
       }
 
-      if (!Number.isInteger(total_questions) || total_questions < 1 || !Number.isInteger(correct_count) || correct_count < 0 || correct_count > total_questions) {
+      if (
+        !Number.isInteger(total_questions) ||
+        total_questions < 1 ||
+        !Number.isInteger(correct_count) ||
+        correct_count < 0 ||
+        correct_count > total_questions
+      ) {
         return res.status(400).json({
           success: false,
           message: "Data skor kuis tidak valid.",
@@ -3014,14 +3118,15 @@ app.post(
 
       const [existingAttempt] = await db.execute(
         `SELECT id FROM formative_quiz_results WHERE user_id = ? AND pertemuan = ? LIMIT 1`,
-        [req.user.id, pertemuan]
+        [req.user.id, pertemuan],
       );
 
       if (existingAttempt.length > 0) {
         return res.status(409).json({
           success: false,
           already_submitted: true,
-          message: "Kuis formatif pertemuan ini sudah pernah dikerjakan dan jawaban tidak dapat diperbarui.",
+          message:
+            "Kuis formatif pertemuan ini sudah pernah dikerjakan dan jawaban tidak dapat diperbarui.",
         });
       }
 
@@ -3030,7 +3135,14 @@ app.post(
       await db.execute(
         `INSERT INTO formative_quiz_results (user_id, pertemuan, correct_count, total_questions, score, answers_json)
          VALUES (?, ?, ?, ?, ?, ?)`,
-        [req.user.id, pertemuan, correct_count, total_questions, score, answers_json]
+        [
+          req.user.id,
+          pertemuan,
+          correct_count,
+          total_questions,
+          score,
+          answers_json,
+        ],
       );
 
       const summary = await getFormativeQuizSummary(req.user.id);
@@ -3053,7 +3165,7 @@ app.post(
         message: "Gagal menyimpan hasil kuis formatif.",
       });
     }
-  }
+  },
 );
 
 // GET: Ringkasan akumulasi kuis formatif siswa
@@ -3075,7 +3187,7 @@ app.get(
         message: "Gagal mengambil ringkasan kuis formatif.",
       });
     }
-  }
+  },
 );
 
 // GET: Daftar nilai lengkap siswa (Akumulasi Kuis Formatif + Nilai Proyek)
@@ -3101,14 +3213,14 @@ app.get(
          LEFT JOIN users u ON COALESCE(sm.guru_id, g.guru_id) = u.id
          WHERE s.user_id = ? OR sm.user_id = ?
          ORDER BY s.submitted_at DESC`,
-        [req.user.id, req.user.id, req.user.id]
+        [req.user.id, req.user.id, req.user.id],
       );
 
       const [controlRows] = await db.execute(
         `SELECT test_type, correct_count, total_questions, score, submitted_at
          FROM control_test_results
          WHERE user_id = ?`,
-        [req.user.id]
+        [req.user.id],
       );
       const controlTests = {
         pretest: controlRows.find((r) => r.test_type === "pretest") || null,
@@ -3130,19 +3242,19 @@ app.get(
         message: "Gagal mengambil data nilai siswa.",
       });
     }
-  }
+  },
 );
 
-// ==========================================
+//
 // API TES KELAS KONTROL (PRETEST & POSTTEST 20 SOAL)
-// ==========================================
+//
 
 async function getControlTestSummary(userId) {
   const [rows] = await db.execute(
     `SELECT test_type, correct_count, total_questions, score, answers_json, submitted_at
      FROM control_test_results
      WHERE user_id = ?`,
-    [userId]
+    [userId],
   );
   return {
     pretest: rows.find((r) => r.test_type === "pretest") || null,
@@ -3160,9 +3272,11 @@ app.get(
       return res.json({ success: true, data: summary });
     } catch (error) {
       console.error("Control test summary error:", error);
-      return res.status(500).json({ success: false, message: "Gagal mengambil data tes." });
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal mengambil data tes." });
     }
-  }
+  },
 );
 
 app.post(
@@ -3174,18 +3288,33 @@ app.post(
       const test_type = String(req.body.test_type || "").toLowerCase();
       const correct_count = Number(req.body.correct_count);
       const total_questions = Number(req.body.total_questions || 20);
-      const answers_json = req.body.answers ? JSON.stringify(req.body.answers) : null;
+      const answers_json = req.body.answers
+        ? JSON.stringify(req.body.answers)
+        : null;
 
       if (!["pretest", "posttest"].includes(test_type)) {
-        return res.status(400).json({ success: false, message: "Jenis tes harus pretest atau posttest." });
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: "Jenis tes harus pretest atau posttest.",
+          });
       }
-      if (!Number.isInteger(total_questions) || total_questions < 1 || !Number.isInteger(correct_count) || correct_count < 0 || correct_count > total_questions) {
-        return res.status(400).json({ success: false, message: "Data skor tes tidak valid." });
+      if (
+        !Number.isInteger(total_questions) ||
+        total_questions < 1 ||
+        !Number.isInteger(correct_count) ||
+        correct_count < 0 ||
+        correct_count > total_questions
+      ) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Data skor tes tidak valid." });
       }
 
       const [existing] = await db.execute(
         `SELECT id FROM control_test_results WHERE user_id = ? AND test_type = ? LIMIT 1`,
-        [req.user.id, test_type]
+        [req.user.id, test_type],
       );
       if (existing.length > 0) {
         return res.status(409).json({
@@ -3198,12 +3327,13 @@ app.post(
       if (test_type === "posttest") {
         const [preRows] = await db.execute(
           `SELECT id FROM control_test_results WHERE user_id = ? AND test_type = 'pretest' LIMIT 1`,
-          [req.user.id]
+          [req.user.id],
         );
         if (preRows.length === 0) {
           return res.status(403).json({
             success: false,
-            message: "Selesaikan Pretest terlebih dahulu sebelum mengerjakan Posttest.",
+            message:
+              "Selesaikan Pretest terlebih dahulu sebelum mengerjakan Posttest.",
           });
         }
       }
@@ -3212,7 +3342,14 @@ app.post(
       await db.execute(
         `INSERT INTO control_test_results (user_id, test_type, correct_count, total_questions, score, answers_json)
          VALUES (?, ?, ?, ?, ?, ?)`,
-        [req.user.id, test_type, correct_count, total_questions, score, answers_json]
+        [
+          req.user.id,
+          test_type,
+          correct_count,
+          total_questions,
+          score,
+          answers_json,
+        ],
       );
 
       const summary = await getControlTestSummary(req.user.id);
@@ -3224,14 +3361,16 @@ app.post(
       });
     } catch (error) {
       console.error("Control test submit error:", error);
-      return res.status(500).json({ success: false, message: "Gagal menyimpan hasil tes." });
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal menyimpan hasil tes." });
     }
-  }
+  },
 );
 
-// ==========================================
+//
 // 6. TEST API
-// ==========================================
+//
 
 app.get("/api", (req, res) => {
   res.json({
@@ -3240,9 +3379,9 @@ app.get("/api", (req, res) => {
   });
 });
 
-// ==========================================
+//
 // 7. API PENGUMPULAN TUGAS
-// ==========================================
+//
 
 app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
   const user_id = Number(req.body.user_id);
@@ -3300,14 +3439,22 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
     }
 
     // B. Simpan data ke MySQL (termasuk nama_kelompok & anggota per role)
-    const nama_kelompok = req.body.nama_kelompok ? String(req.body.nama_kelompok).trim() : null;
+    const nama_kelompok = req.body.nama_kelompok
+      ? String(req.body.nama_kelompok).trim()
+      : null;
     let parsedMembers = [];
     if (req.body.members) {
       try {
-        const raw = typeof req.body.members === "string" ? JSON.parse(req.body.members) : req.body.members;
+        const raw =
+          typeof req.body.members === "string"
+            ? JSON.parse(req.body.members)
+            : req.body.members;
         if (Array.isArray(raw)) {
           parsedMembers = raw.filter(
-            (m) => Number.isInteger(Number(m.user_id)) && Number(m.user_id) > 0 && ["Ketua", "Programing", "Documenting"].includes(m.role_kelompok),
+            (m) =>
+              Number.isInteger(Number(m.user_id)) &&
+              Number(m.user_id) > 0 &&
+              ["Ketua", "Programing", "Documenting"].includes(m.role_kelompok),
           );
         }
       } catch (e) {}
@@ -3382,9 +3529,9 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
   }
 });
 
-// ==========================================
+//
 // API PENILAIAN & MONITORING PROGRESS GURU
-// ==========================================
+//
 
 // GET: Monitoring progress kuis formatif siswa & daftar penugasan kelompok
 app.get(
@@ -3422,7 +3569,10 @@ app.get(
 
       const quizProgress = students.map((st) => {
         const rows = quizByUser[st.id] || [];
-        const totalBenar = rows.reduce((acc, r) => acc + Number(r.correct_count || 0), 0);
+        const totalBenar = rows.reduce(
+          (acc, r) => acc + Number(r.correct_count || 0),
+          0,
+        );
         return {
           ...st,
           pertemuan_selesai: rows.length,
@@ -3464,7 +3614,8 @@ app.get(
           subIds,
         );
         for (const m of memRows) {
-          if (!membersBySub[m.submission_id]) membersBySub[m.submission_id] = [];
+          if (!membersBySub[m.submission_id])
+            membersBySub[m.submission_id] = [];
           membersBySub[m.submission_id].push(m);
         }
       }
@@ -3513,20 +3664,36 @@ app.post(
     const connection = await db.getConnection();
     try {
       const submission_id = Number(req.body.submission_id);
-      const member_grades = Array.isArray(req.body.member_grades) ? req.body.member_grades : [];
-      const status = ["dinilai", "revisi"].includes(req.body.status) ? req.body.status : "dinilai";
+      const member_grades = Array.isArray(req.body.member_grades)
+        ? req.body.member_grades
+        : [];
+      const status = ["dinilai", "revisi"].includes(req.body.status)
+        ? req.body.status
+        : "dinilai";
 
       if (!Number.isInteger(submission_id) || submission_id < 1) {
-        return res.status(400).json({ success: false, message: "ID submission tidak valid." });
+        return res
+          .status(400)
+          .json({ success: false, message: "ID submission tidak valid." });
       }
       if (member_grades.length === 0) {
-        return res.status(400).json({ success: false, message: "Data nilai anggota kelompok wajib diisi." });
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: "Data nilai anggota kelompok wajib diisi.",
+          });
       }
 
       for (const mg of member_grades) {
         const n = Number(mg.nilai);
         if (Number.isNaN(n) || n < 0 || n > 100) {
-          return res.status(400).json({ success: false, message: "Setiap skor anggota harus berada di antara 0 dan 100." });
+          return res
+            .status(400)
+            .json({
+              success: false,
+              message: "Setiap skor anggota harus berada di antara 0 dan 100.",
+            });
         }
       }
 
@@ -3535,10 +3702,24 @@ app.post(
         [submission_id],
       );
       if (subRows.length === 0) {
-        return res.status(404).json({ success: false, message: "Data submission tidak ditemukan." });
+        return res
+          .status(404)
+          .json({
+            success: false,
+            message: "Data submission tidak ditemukan.",
+          });
       }
-      if (req.user.role === "guru" && subRows[0].guru_id && subRows[0].guru_id !== req.user.id) {
-        return res.status(403).json({ success: false, message: "Anda tidak memiliki izin menilai proyek ini." });
+      if (
+        req.user.role === "guru" &&
+        subRows[0].guru_id &&
+        subRows[0].guru_id !== req.user.id
+      ) {
+        return res
+          .status(403)
+          .json({
+            success: false,
+            message: "Anda tidak memiliki izin menilai proyek ini.",
+          });
       }
 
       await connection.beginTransaction();
@@ -3547,7 +3728,11 @@ app.post(
         const uid = Number(mg.user_id);
         const nilai = Number(mg.nilai);
         const feedback = mg.feedback ? String(mg.feedback).trim() : null;
-        const role = ["Ketua", "Programing", "Documenting"].includes(mg.role_kelompok) ? mg.role_kelompok : "Ketua";
+        const role = ["Ketua", "Programing", "Documenting"].includes(
+          mg.role_kelompok,
+        )
+          ? mg.role_kelompok
+          : "Ketua";
 
         await connection.execute(
           `INSERT INTO submission_members (submission_id, user_id, role_kelompok, nilai, feedback, guru_id, graded_at)
@@ -3561,13 +3746,20 @@ app.post(
         );
       }
 
-      const avgNilai = Math.round(
-        (member_grades.reduce((acc, m) => acc + Number(m.nilai), 0) / member_grades.length) * 100,
-      ) / 100;
-      const summaryFeedback = member_grades
-        .filter((m) => m.feedback)
-        .map((m) => `${m.role_kelompok || "Anggota"}: ${String(m.feedback).trim()}`)
-        .join(" | ") || null;
+      const avgNilai =
+        Math.round(
+          (member_grades.reduce((acc, m) => acc + Number(m.nilai), 0) /
+            member_grades.length) *
+            100,
+        ) / 100;
+      const summaryFeedback =
+        member_grades
+          .filter((m) => m.feedback)
+          .map(
+            (m) =>
+              `${m.role_kelompok || "Anggota"}: ${String(m.feedback).trim()}`,
+          )
+          .join(" | ") || null;
 
       const [existingGrade] = await connection.execute(
         `SELECT id FROM grades WHERE submission_id = ? LIMIT 1`,
@@ -3585,7 +3777,10 @@ app.post(
         );
       }
 
-      await connection.execute(`UPDATE submission SET status = ? WHERE id = ?`, [status, submission_id]);
+      await connection.execute(
+        `UPDATE submission SET status = ? WHERE id = ?`,
+        [status, submission_id],
+      );
       await connection.commit();
 
       return res.json({
@@ -3606,9 +3801,9 @@ app.post(
   },
 );
 
-// ==========================================
+//
 // 8. MENJALANKAN SERVER
-// ==========================================
+//
 
 async function startServer() {
   try {
@@ -3616,9 +3811,9 @@ async function startServer() {
 
     await db.query("SELECT 1");
 
-    console.log("================================");
+    console.log("====");
     console.log("ARDU-LABS BACKEND");
-    console.log("================================");
+    console.log("====");
     console.log("MySQL berhasil terhubung!");
     console.log("Database: ardulabs_db");
 
@@ -3627,15 +3822,15 @@ async function startServer() {
     console.log(`Jumlah tabel: ${tables.length}`);
 
     app.listen(PORT, () => {
-      console.log("================================");
+      console.log("====");
       console.log(`Server berjalan di http://localhost:${PORT}`);
-      console.log("================================");
+      console.log("====");
     });
   } catch (error) {
-    console.error("================================");
+    console.error("====");
     console.error("GAGAL MENJALANKAN BACKEND");
     console.error(error.message);
-    console.error("================================");
+    console.error("====");
   }
 }
 

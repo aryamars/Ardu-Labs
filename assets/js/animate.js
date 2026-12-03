@@ -1,8 +1,8 @@
-/* ==========================================================
+/* ==
    ARDU-LABS — animate.js
    Animasi global: Lenis smooth scroll + GSAP ScrollTrigger
    + Motion One (hover interaktif) + Sidebar entrance.
-   ========================================================== */
+   == */
 
 (function () {
   "use strict";

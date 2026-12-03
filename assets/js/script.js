@@ -1,13 +1,16 @@
-<<<<<<< HEAD
 /* ===== Helper Escaping Global ===== */
 function escapeHTMLGlobal(str) {
-  return String(str ?? "").replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;",
-  }[char]));
+  return String(str ?? "").replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      })[char],
+  );
 }
 
 /* ===== Lucide Icons Loader & Helper ===== */
@@ -41,21 +44,20 @@ function getLoggedInUser() {
 }
 
 /* ===== Sidebar per peran dengan Data Profil Real ===== */
-=======
 /* ===== Sidebar per peran ===== */
->>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
+
 function renderSidebar() {
   const el = document.getElementById("sidebar");
   if (!el) return;
   const a = el.dataset.active,
     d = "dashboard",
-<<<<<<< HEAD
     t = ["tentang", "info", "Tentang Aplikasi"];
 
   const user = getLoggedInUser();
   const role = el.dataset.role || (user ? user.role : "siswa");
-  const isKontrol = (user && user.kelompok && user.kelompok.toLowerCase() === "kontrol") ||
-                    sessionStorage.getItem("kelompok") === "kontrol";
+  const isKontrol =
+    (user && user.kelompok && user.kelompok.toLowerCase() === "kontrol") ||
+    sessionStorage.getItem("kelompok") === "kontrol";
 
   // Konfigurasi Navigasi per Peran (menggunakan Lucide icon names)
   const navConfigs = {
@@ -95,11 +97,11 @@ function renderSidebar() {
 
   if (role === "admin") {
     displayAvatarIcon = "shield-check";
-    displayName = (user && user.nama) ? user.nama : "Administrator";
-    displayInfo = (user && user.email) ? user.email : "Pengelola Sistem";
+    displayName = user && user.nama ? user.nama : "Administrator";
+    displayInfo = user && user.email ? user.email : "Pengelola Sistem";
   } else if (role === "guru") {
     displayAvatarIcon = "user-check";
-    displayName = (user && user.nama) ? user.nama : "Guru Pengampu";
+    displayName = user && user.nama ? user.nama : "Guru Pengampu";
     if (user && user.mapel) {
       displayInfo = `Guru ${user.mapel}`;
     } else if (user && user.nip) {
@@ -110,7 +112,7 @@ function renderSidebar() {
   } else {
     // Siswa
     displayAvatarIcon = "graduation-cap";
-    displayName = (user && user.nama) ? user.nama : "Siswa Ardu-Labs";
+    displayName = user && user.nama ? user.nama : "Siswa Ardu-Labs";
     if (user && user.nama_kelas) {
       displayInfo = user.kelompok
         ? `Siswa ${user.nama_kelas} · ${user.kelompok}`
@@ -124,10 +126,16 @@ function renderSidebar() {
     }
   }
 
-  const photoUrl = user && user.foto_profil
-    ? (user.foto_profil.startsWith("/") ? `http://localhost:3000${user.foto_profil}` : user.foto_profil)
-    : null;
-  const fallbackAvatarHtml = lucideIcon(displayAvatarIcon, "w-7 h-7 text-blue-600");
+  const photoUrl =
+    user && user.foto_profil
+      ? user.foto_profil.startsWith("/")
+        ? `http://localhost:3000${user.foto_profil}`
+        : user.foto_profil
+      : null;
+  const fallbackAvatarHtml = lucideIcon(
+    displayAvatarIcon,
+    "w-7 h-7 text-blue-600",
+  );
   const avatarInner = photoUrl
     ? `<img src="${escapeHTMLGlobal(photoUrl)}" alt="Foto Profil" onerror="this.style.display='none'">`
     : fallbackAvatarHtml;
@@ -162,8 +170,13 @@ function renderSidebar() {
     toggleBtn.addEventListener("click", () => {
       const collapsedNow = el.classList.toggle("collapsed");
       localStorage.setItem("sidebarCollapsed", collapsedNow ? "true" : "false");
-      toggleBtn.innerHTML = lucideIcon(collapsedNow ? "menu" : "panel-left-close", "w-4 h-4");
-      toggleBtn.title = collapsedNow ? "Perluas Sidebar" : "Sembunyikan Sidebar";
+      toggleBtn.innerHTML = lucideIcon(
+        collapsedNow ? "menu" : "panel-left-close",
+        "w-4 h-4",
+      );
+      toggleBtn.title = collapsedNow
+        ? "Perluas Sidebar"
+        : "Sembunyikan Sidebar";
       refreshLucideIcons();
     });
   }
@@ -209,20 +222,25 @@ function openProfileModal() {
   if (!modal) {
     modal = document.createElement("div");
     modal.id = "globalProfileModal";
-    modal.className = "hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4";
+    modal.className =
+      "hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4";
     document.body.appendChild(modal);
   }
 
-  const fallbackEmoji = user.role === "admin" ? "🛠️" : user.role === "guru" ? "👨‍🏫" : "👨‍🎓";
+  const fallbackEmoji =
+    user.role === "admin" ? "🛠️" : user.role === "guru" ? "👨‍🏫" : "👨‍🎓";
   const currentPhoto = user.foto_profil
-    ? (user.foto_profil.startsWith("/") ? `http://localhost:3000${user.foto_profil}` : user.foto_profil)
+    ? user.foto_profil.startsWith("/")
+      ? `http://localhost:3000${user.foto_profil}`
+      : user.foto_profil
     : null;
 
-  const identityNote = user.role === "guru"
-    ? `NIP: ${user.nip || "-"} · Mapel: ${user.mapel || "-"}`
-    : user.role === "siswa"
-      ? `NIS: ${user.nis || "-"} · Kelas: ${user.nama_kelas || "-"}${user.kelompok ? ` (${user.kelompok})` : ""}`
-      : "Peran: Administrator";
+  const identityNote =
+    user.role === "guru"
+      ? `NIP: ${user.nip || "-"} · Mapel: ${user.mapel || "-"}`
+      : user.role === "siswa"
+        ? `NIS: ${user.nis || "-"} · Kelas: ${user.nama_kelas || "-"}${user.kelompok ? ` (${user.kelompok})` : ""}`
+        : "Peran: Administrator";
 
   modal.innerHTML = `
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
@@ -240,18 +258,24 @@ function openProfileModal() {
         <!-- FOTO PROFIL -->
         <div class="flex items-center gap-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
           <div id="profilePreviewWrap" class="w-16 h-16 rounded-full bg-white border shadow-sm flex items-center justify-center overflow-hidden text-2xl flex-shrink-0">
-            ${currentPhoto
-              ? `<img src="${escapeHTMLGlobal(currentPhoto)}" alt="Preview" class="w-full h-full object-cover">`
-              : fallbackEmoji}
+            ${
+              currentPhoto
+                ? `<img src="${escapeHTMLGlobal(currentPhoto)}" alt="Preview" class="w-full h-full object-cover">`
+                : fallbackEmoji
+            }
           </div>
           <div class="flex-1 min-w-0">
             <label class="block text-xs font-bold text-gray-600 mb-1">Foto Profil (JPG/PNG/WebP, maks 5MB)</label>
             <input type="file" id="profFotoInput" accept="image/*" class="text-xs w-full">
-            ${currentPhoto ? `
+            ${
+              currentPhoto
+                ? `
               <label class="inline-flex items-center gap-1.5 text-xs text-red-600 mt-1.5 cursor-pointer">
                 <input type="checkbox" id="profClearFoto"> Hapus foto profil saat ini
               </label>
-            ` : ""}
+            `
+                : ""
+            }
           </div>
         </div>
 
@@ -358,13 +382,15 @@ function openProfileModal() {
       renderSidebar();
       updateDashboardGreeting();
 
-      msgBox.className = "p-3 rounded-xl text-xs bg-emerald-50 text-emerald-800 border border-emerald-200";
+      msgBox.className =
+        "p-3 rounded-xl text-xs bg-emerald-50 text-emerald-800 border border-emerald-200";
       msgBox.textContent = result.message || "Profil berhasil diperbarui.";
       msgBox.classList.remove("hidden");
 
       setTimeout(closeModal, 700);
     } catch (err) {
-      msgBox.className = "p-3 rounded-xl text-xs bg-red-50 text-red-700 border border-red-200";
+      msgBox.className =
+        "p-3 rounded-xl text-xs bg-red-50 text-red-700 border border-red-200";
       msgBox.textContent = err.message;
       msgBox.classList.remove("hidden");
     } finally {
@@ -377,13 +403,15 @@ function openProfileModal() {
 /* ===== Ucapan Selamat Datang Dinamis di Dashboard ===== */
 function updateDashboardGreeting() {
   const user = getLoggedInUser();
-  const greetingEl = document.getElementById("dashboardGreeting") ||
-                     document.querySelector("main h1");
+  const greetingEl =
+    document.getElementById("dashboardGreeting") ||
+    document.querySelector("main h1");
 
   if (!greetingEl) return;
 
-  const isDashboardPage = window.location.pathname.includes("dashboard.html") ||
-                          document.getElementById("dashboardGreeting") !== null;
+  const isDashboardPage =
+    window.location.pathname.includes("dashboard.html") ||
+    document.getElementById("dashboardGreeting") !== null;
 
   if (isDashboardPage && user && user.nama) {
     greetingEl.textContent = `Selamat datang, ${user.nama}!`;
@@ -394,7 +422,10 @@ function updateDashboardGreeting() {
 async function syncUserProfile() {
   const token = sessionStorage.getItem("token");
   const path = window.location.pathname;
-  const isProtectedPath = path.includes("/admin/") || path.includes("/guru/") || path.includes("/siswa/");
+  const isProtectedPath =
+    path.includes("/admin/") ||
+    path.includes("/guru/") ||
+    path.includes("/siswa/");
 
   if (!token) {
     if (isProtectedPath) {
@@ -489,86 +520,6 @@ async function handleLogin(e) {
   }
 }
 
-=======
-    t = ["tentang", "ℹ️", "Tentang Aplikasi"];
-  let R = {
-    siswa: [
-      "Aryawangi",
-      "Siswa X TKJ 2",
-      "👨‍🎓",
-      [
-        [d, "📊", "Dashboard"],
-        ["materi", "📖", "Materi"],
-        ["proyek", "📋", "Proyek"],
-        ["nilai", "🏆", "Nilai"],
-        t,
-      ],
-    ],
-    guru: [
-      "Bapak Wahyu",
-      "Guru DPK TKJ",
-      "👨‍🏫",
-      [
-        [d, "📊", "Dashboard"],
-        ["materi", "📖", "Materi"],
-        ["proyek", "📋", "Proyek"],
-        ["penilaian", "✅", "Penilaian"],
-        t,
-      ],
-    ],
-    admin: [
-      "Administrator",
-      "Pengelola sistem",
-      "🛠️",
-      [
-        [d, "📊", "Dashboard"],
-        ["guru", "👨‍🏫", "Data Guru"],
-        ["kelas", "🏫", "Data Kelas"],
-        ["siswa", "👨‍🎓", "Data Siswa"],
-        ["materi", "📖", "Materi"],
-        ["proyek", "📋", "Proyek"],
-        t,
-      ],
-    ],
-  }[el.dataset.role || "siswa"];
-  if (!el.dataset.role && sessionStorage.getItem("kelompok") === "kontrol")
-    R = [
-      "Dewi Lestari",
-      "Siswa X TKJ 1 · Kontrol",
-      "👨‍🎓",
-      [["tes", "📝", "Tes"], ["nilai", "🏆", "Nilai"], t],
-    ];
-  el.className = "sidebar";
-  el.innerHTML =
-    `<div class="profile"><div class="avatar">${R[2]}</div><h3>${R[0]}</h3><p>${R[1]}</p></div><nav class="nav">` +
-    R[3]
-      .map(
-        (i) =>
-          `<a href="${i[0]}.html" class="nav-link${i[0] === a ? " active" : ""}"><span>${i[1]}</span><span>${i[2]}</span></a>`,
-      )
-      .join("") +
-    '<a href="../index.html" class="nav-link"><span>🚪</span><span>Logout</span></a></nav>';
-}
-/* ===== Login (simulasi) ===== */
-function handleLogin(e) {
-  e.preventDefault();
-  const u = e.target.querySelector("input[type=text]").value.toLowerCase();
-  const b = e.target.querySelector("button");
-  b.innerText = "Memproses...";
-  const to = u.startsWith("admin")
-    ? "admin/dashboard.html"
-    : u.startsWith("guru")
-      ? "guru/dashboard.html"
-      : u.startsWith("kontrol")
-        ? "siswa/tes.html"
-        : "siswa/dashboard.html";
-  sessionStorage.setItem(
-    "kelompok",
-    u.startsWith("kontrol") ? "kontrol" : "eksperimen",
-  );
-  setTimeout(() => (location.href = to), 600);
-}
->>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 /* ===== Kuis dan pengumpulan proyek ===== */
 function checkQuiz() {
   const s = document.querySelector("input[name=quiz]:checked"),
@@ -600,7 +551,6 @@ function handleSubmit(e) {
   }, 800);
 }
 renderSidebar();
-<<<<<<< HEAD
 updateDashboardGreeting();
 syncUserProfile();
 
@@ -625,10 +575,7 @@ if (document.readyState === "loading") {
       observer.observe(mainEl, { childList: true, subtree: true });
     }
   });
-}
-=======
->>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
-/* ===== Data contoh dan CRUD generik (admin dan guru) ===== */
+} /* ===== Data contoh dan CRUD generik (admin dan guru) ===== */
 const TAHAP = [
   "Orientasi masalah",
   "Perencanaan proyek",
@@ -679,9 +626,6 @@ const CFG = {
       },
     ],
   },
-<<<<<<< HEAD
-
-=======
   guru: {
     title: "Data guru",
     desc: "Kelola akun guru",
@@ -702,7 +646,6 @@ const CFG = {
       },
     ],
   },
->>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
   siswa: {
     title: "Data siswa",
     desc: "Kelola akun peserta didik",
@@ -786,13 +729,11 @@ function renderCrud(id, c) {
     };
   }
   draw();
-<<<<<<< HEAD
+
   // Reinit animasi setelah konten CRUD dirender
   if (typeof window.reinitAnimations === "function") {
     setTimeout(window.reinitAnimations, 60);
   }
-=======
->>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 }
 CFG.materi.fields[3].opts = ["C1-C2", "C2-C3", "C3-C4", "C4-C6"];
 CFG.materi.rows.splice(
@@ -834,9 +775,7 @@ CFG.proyek.rows.push(
     desk: "Lampu lalu lintas tiga warna dengan program Arduino IDE. Alat: Arduino Uno, 3 LED, resistor.",
   },
 );
-<<<<<<< HEAD
 
-=======
 CFG.guru.rows.push(
   {
     nama: "Siti Rahmawati",
@@ -887,7 +826,6 @@ CFG.kelas = {
     },
   ],
 };
->>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 CFG.siswa.fields[2].opts = ["X TKJ 1 (Kontrol)", "X TKJ 2 (Eksperimen)"];
 CFG.siswa.rows.forEach(
   (r) =>
@@ -895,8 +833,6 @@ CFG.siswa.rows.forEach(
       r.kelas === "X TKJ 1" ? "X TKJ 1 (Kontrol)" : "X TKJ 2 (Eksperimen)"),
 );
 
-<<<<<<< HEAD
-=======
 CFG.kelas = {
   title: "Data kelas",
   desc: "Kelola kelas sebagai pembeda kelompok belajar",
@@ -912,7 +848,6 @@ CFG.kelas = {
     { nama: "X TKJ 2", guru: "Wahyu", mapel: "DPK TKJ", jml: 30 },
   ],
 };
->>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
 CFG.siswa.fields = [
   { k: "nama", l: "Nama" },
   { k: "nis", l: "NIS" },
@@ -999,11 +934,9 @@ CFG.siswa.rows.splice(
     document.querySelectorAll("main > div.p-5").forEach((d) => d.remove());
   }
 })();
-<<<<<<< HEAD
-
-// ==========================================
+//
 // INTEGRASI HALAMAN DATA GURU DENGAN MYSQL
-// ==========================================
+//
 
 async function initGuruPage() {
   const container = document.getElementById("crud");
@@ -1226,15 +1159,16 @@ async function initGuruPage() {
     }
 
     tbody.innerHTML = guruData
-      .map(
-        (guru, index) => {
-          const gFoto = guru.foto_profil
-            ? (guru.foto_profil.startsWith("/") ? `http://localhost:3000${guru.foto_profil}` : guru.foto_profil)
-            : null;
-          const avatarHtml = gFoto
-            ? `<img src="${escapeHTML(gFoto)}" alt="" class="w-8 h-8 rounded-full object-cover inline-block mr-2 border">`
-            : `<span class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 inline-flex items-center justify-center mr-2 text-xs font-bold">👨‍🏫</span>`;
-          return `
+      .map((guru, index) => {
+        const gFoto = guru.foto_profil
+          ? guru.foto_profil.startsWith("/")
+            ? `http://localhost:3000${guru.foto_profil}`
+            : guru.foto_profil
+          : null;
+        const avatarHtml = gFoto
+          ? `<img src="${escapeHTML(gFoto)}" alt="" class="w-8 h-8 rounded-full object-cover inline-block mr-2 border">`
+          : `<span class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 inline-flex items-center justify-center mr-2 text-xs font-bold">👨‍🏫</span>`;
+        return `
       <tr>
         <td>${index + 1}</td>
         <td><div class="flex items-center">${avatarHtml}<span>${escapeHTML(guru.nama)}</span></div></td>
@@ -1255,8 +1189,7 @@ async function initGuruPage() {
         </td>
       </tr>
     `;
-        },
-      )
+      })
       .join("");
   }
 
@@ -1281,7 +1214,9 @@ async function initGuruPage() {
     if (guru) {
       extras.classList.remove("hidden");
       if (guru.foto_profil) {
-        fotoLink.href = guru.foto_profil.startsWith("/") ? `http://localhost:3000${guru.foto_profil}` : guru.foto_profil;
+        fotoLink.href = guru.foto_profil.startsWith("/")
+          ? `http://localhost:3000${guru.foto_profil}`
+          : guru.foto_profil;
         fotoCur.classList.remove("hidden");
       } else {
         fotoCur.classList.add("hidden");
@@ -1438,9 +1373,9 @@ async function initGuruPage() {
   await loadGuru();
 }
 
-/* ==========================================
+/* 
    API MANAJEMEN DATA SISWA
-========================================== */
+ */
 
 async function initSiswaPage() {
   const API = "http://localhost:3000/api/admin/siswa";
@@ -1842,15 +1777,16 @@ async function initSiswaPage() {
     }
 
     tbody.innerHTML = filtered
-      .map(
-        (siswa, index) => {
-          const sFoto = siswa.foto_profil
-            ? (siswa.foto_profil.startsWith("/") ? `http://localhost:3000${siswa.foto_profil}` : siswa.foto_profil)
-            : null;
-          const sAvatar = sFoto
-            ? `<img src="${escapeHTML(sFoto)}" alt="" class="w-8 h-8 rounded-full object-cover inline-block mr-2 border">`
-            : `<span class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 inline-flex items-center justify-center mr-2 text-xs font-bold">👨‍🎓</span>`;
-          return `
+      .map((siswa, index) => {
+        const sFoto = siswa.foto_profil
+          ? siswa.foto_profil.startsWith("/")
+            ? `http://localhost:3000${siswa.foto_profil}`
+            : siswa.foto_profil
+          : null;
+        const sAvatar = sFoto
+          ? `<img src="${escapeHTML(sFoto)}" alt="" class="w-8 h-8 rounded-full object-cover inline-block mr-2 border">`
+          : `<span class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 inline-flex items-center justify-center mr-2 text-xs font-bold">👨‍🎓</span>`;
+        return `
             <tr class="border-t border-gray-100 hover:bg-blue-50/40">
                 <td class="p-3 text-gray-500">${index + 1}</td>
 
@@ -1905,8 +1841,7 @@ async function initSiswaPage() {
                 </td>
             </tr>
         `;
-        },
-      )
+      })
       .join("");
   }
 
@@ -1961,7 +1896,9 @@ async function initSiswaPage() {
       sExtras.classList.remove("hidden");
       document.getElementById("siswa-email").value = siswa.email || "";
       if (siswa.foto_profil) {
-        sFotoLink.href = siswa.foto_profil.startsWith("/") ? `http://localhost:3000${siswa.foto_profil}` : siswa.foto_profil;
+        sFotoLink.href = siswa.foto_profil.startsWith("/")
+          ? `http://localhost:3000${siswa.foto_profil}`
+          : siswa.foto_profil;
         sFotoCur.classList.remove("hidden");
       } else {
         sFotoCur.classList.add("hidden");
@@ -2100,7 +2037,10 @@ async function initSiswaPage() {
         reqBody.append("nama", nama);
         reqBody.append("nis", nis);
         reqBody.append("class_id", String(class_id));
-        reqBody.append("email", document.getElementById("siswa-email")?.value.trim() || "");
+        reqBody.append(
+          "email",
+          document.getElementById("siswa-email")?.value.trim() || "",
+        );
         const sFotoFile = document.getElementById("siswa-foto")?.files[0];
         const sNewPass = document.getElementById("siswa-password")?.value || "";
         const sClearFoto = document.getElementById("siswa-clear-foto")?.checked;
@@ -2164,9 +2104,9 @@ async function initSiswaPage() {
   }
 }
 
-/* ==========================================
+/* 
    API MANAJEMEN DATA KELAS
-========================================== */
+ */
 
 async function initKelasPage() {
   const API = "http://localhost:3000/api/admin/kelas";
@@ -2692,9 +2632,9 @@ async function initKelasPage() {
   }
 }
 
-// ==========================================
+//
 // 1. INTEGRASI HALAMAN MATERI GURU
-// ==========================================
+//
 async function initMateriGuruPage() {
   const container = document.getElementById("crud");
   if (!container) return;
@@ -2711,13 +2651,17 @@ async function initMateriGuruPage() {
   let classesData = [];
 
   function escapeHTML(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    }[char]));
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 
   async function request(url, options = {}) {
@@ -2752,9 +2696,10 @@ async function initMateriGuruPage() {
   function showMessage(msg, type = "error") {
     const el = document.getElementById("materi-message");
     if (!el) return;
-    el.className = type === "success"
-      ? "mb-4 p-4 rounded-xl bg-green-50 text-green-700 border border-green-200 text-sm"
-      : "mb-4 p-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm";
+    el.className =
+      type === "success"
+        ? "mb-4 p-4 rounded-xl bg-green-50 text-green-700 border border-green-200 text-sm"
+        : "mb-4 p-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm";
     el.textContent = msg;
     el.classList.remove("hidden");
     setTimeout(() => el.classList.add("hidden"), 5000);
@@ -2834,7 +2779,7 @@ async function initMateriGuruPage() {
               <label class="block text-xs font-bold text-gray-600 mb-1">Target Kelas</label>
               <select id="materi-kelas" class="field bg-white">
                 <option value="">Semua Kelas</option>
-                ${classesData.map(c => `<option value="${c.id}">${escapeHTML(c.nama)} (${escapeHTML(c.kelompok)})</option>`).join("")}
+                ${classesData.map((c) => `<option value="${c.id}">${escapeHTML(c.nama)} (${escapeHTML(c.kelompok)})</option>`).join("")}
               </select>
             </div>
           </div>
@@ -2956,7 +2901,9 @@ async function initMateriGuruPage() {
       return;
     }
 
-    tbody.innerHTML = materialsData.map(m => `
+    tbody.innerHTML = materialsData
+      .map(
+        (m) => `
       <tr class="hover:bg-gray-50 transition">
         <td class="p-4 text-center font-bold text-blue-600">
           <span class="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center mx-auto">${m.pertemuan}</span>
@@ -2994,7 +2941,9 @@ async function initMateriGuruPage() {
           </button>
         </td>
       </tr>
-    `).join("");
+    `,
+      )
+      .join("");
   }
 
   function openForm(material = null) {
@@ -3004,14 +2953,20 @@ async function initMateriGuruPage() {
 
     document.getElementById("materi-id").value = material?.id || "";
     document.getElementById("materi-judul").value = material?.judul || "";
-    document.getElementById("materi-pertemuan").value = material?.pertemuan || "";
-    document.getElementById("materi-tahap").value = material?.tahap_pjbl || "Orientasi masalah";
-    document.getElementById("materi-level").value = material?.level_kognitif || "C1-C2";
+    document.getElementById("materi-pertemuan").value =
+      material?.pertemuan || "";
+    document.getElementById("materi-tahap").value =
+      material?.tahap_pjbl || "Orientasi masalah";
+    document.getElementById("materi-level").value =
+      material?.level_kognitif || "C1-C2";
     document.getElementById("materi-kelas").value = material?.class_id || "";
-    document.getElementById("materi-deskripsi").value = material?.deskripsi || "";
+    document.getElementById("materi-deskripsi").value =
+      material?.deskripsi || "";
     document.getElementById("materi-konten").value = material?.konten || "";
     document.getElementById("materi-video-url").value =
-      material?.video_url && /^https?:\/\//i.test(material.video_url) ? material.video_url : "";
+      material?.video_url && /^https?:\/\//i.test(material.video_url)
+        ? material.video_url
+        : "";
     document.getElementById("materi-video-file").value = "";
     document.getElementById("materi-pdf-file").value = "";
 
@@ -3020,7 +2975,9 @@ async function initMateriGuruPage() {
     const clearPdf = document.getElementById("materi-clear-pdf");
     if (clearPdf) clearPdf.checked = false;
     if (material?.pdf_url) {
-      pdfLink.href = material.pdf_url.startsWith("/") ? `http://localhost:3000${material.pdf_url}` : material.pdf_url;
+      pdfLink.href = material.pdf_url.startsWith("/")
+        ? `http://localhost:3000${material.pdf_url}`
+        : material.pdf_url;
       pdfCurrent.classList.remove("hidden");
     } else {
       pdfCurrent.classList.add("hidden");
@@ -3044,24 +3001,35 @@ async function initMateriGuruPage() {
   }
 
   function openPreview(id) {
-    const m = materialsData.find(item => item.id == id);
+    const m = materialsData.find((item) => item.id == id);
     if (!m) return;
 
-    document.getElementById("previewTag").textContent = `Pertemuan ${m.pertemuan} · ${m.tahap_pjbl} · ${m.level_kognitif}`;
+    document.getElementById("previewTag").textContent =
+      `Pertemuan ${m.pertemuan} · ${m.tahap_pjbl} · ${m.level_kognitif}`;
     document.getElementById("previewJudul").textContent = m.judul;
-    document.getElementById("previewDeskripsi").textContent = m.deskripsi || "Tidak ada deskripsi tujuan pembelajaran.";
-    document.getElementById("previewKonten").textContent = m.konten || "Belum ada uraian konten pembelajaran.";
+    document.getElementById("previewDeskripsi").textContent =
+      m.deskripsi || "Tidak ada deskripsi tujuan pembelajaran.";
+    document.getElementById("previewKonten").textContent =
+      m.konten || "Belum ada uraian konten pembelajaran.";
 
     const mediaBox = document.getElementById("previewMedia");
     const mediaLinks = document.getElementById("previewMediaLinks");
     const links = [];
     if (m.video_url) {
-      const vUrl = m.video_url.startsWith("/") ? `http://localhost:3000${m.video_url}` : m.video_url;
-      links.push(`<a href="${escapeHTML(vUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold">▶ Buka Video Pembelajaran ↗</a>`);
+      const vUrl = m.video_url.startsWith("/")
+        ? `http://localhost:3000${m.video_url}`
+        : m.video_url;
+      links.push(
+        `<a href="${escapeHTML(vUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold">▶ Buka Video Pembelajaran ↗</a>`,
+      );
     }
     if (m.pdf_url) {
-      const pUrl = m.pdf_url.startsWith("/") ? `http://localhost:3000${m.pdf_url}` : m.pdf_url;
-      links.push(`<a href="${escapeHTML(pUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold">📄 Buka / Unduh PDF ↗</a>`);
+      const pUrl = m.pdf_url.startsWith("/")
+        ? `http://localhost:3000${m.pdf_url}`
+        : m.pdf_url;
+      links.push(
+        `<a href="${escapeHTML(pUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold">📄 Buka / Unduh PDF ↗</a>`,
+      );
     }
     if (links.length) {
       mediaLinks.innerHTML = links.join("");
@@ -3104,7 +3072,7 @@ async function initMateriGuruPage() {
 
       const btnEdit = e.target.closest("[data-edit]");
       if (btnEdit) {
-        const item = materialsData.find(m => m.id == btnEdit.dataset.edit);
+        const item = materialsData.find((m) => m.id == btnEdit.dataset.edit);
         if (item) openForm(item);
         return;
       }
@@ -3112,8 +3080,11 @@ async function initMateriGuruPage() {
       const btnDelete = e.target.closest("[data-delete]");
       if (btnDelete) {
         const id = btnDelete.dataset.delete;
-        const item = materialsData.find(m => m.id == id);
-        if (!confirm(`Hapus materi "${item ? item.judul : id}" secara permanen?`)) return;
+        const item = materialsData.find((m) => m.id == id);
+        if (
+          !confirm(`Hapus materi "${item ? item.judul : id}" secara permanen?`)
+        )
+          return;
 
         try {
           const res = await request(`${API}/${id}`, { method: "DELETE" });
@@ -3130,16 +3101,36 @@ async function initMateriGuruPage() {
       e.preventDefault();
       const id = document.getElementById("materi-id").value;
       const formData = new FormData();
-      formData.append("judul", document.getElementById("materi-judul").value.trim());
-      formData.append("pertemuan", document.getElementById("materi-pertemuan").value);
-      formData.append("tahap_pjbl", document.getElementById("materi-tahap").value);
-      formData.append("level_kognitif", document.getElementById("materi-level").value);
+      formData.append(
+        "judul",
+        document.getElementById("materi-judul").value.trim(),
+      );
+      formData.append(
+        "pertemuan",
+        document.getElementById("materi-pertemuan").value,
+      );
+      formData.append(
+        "tahap_pjbl",
+        document.getElementById("materi-tahap").value,
+      );
+      formData.append(
+        "level_kognitif",
+        document.getElementById("materi-level").value,
+      );
       const classVal = document.getElementById("materi-kelas").value;
       if (classVal) formData.append("class_id", classVal);
-      formData.append("deskripsi", document.getElementById("materi-deskripsi").value.trim());
-      formData.append("konten", document.getElementById("materi-konten").value.trim());
+      formData.append(
+        "deskripsi",
+        document.getElementById("materi-deskripsi").value.trim(),
+      );
+      formData.append(
+        "konten",
+        document.getElementById("materi-konten").value.trim(),
+      );
 
-      const videoUrlVal = document.getElementById("materi-video-url").value.trim();
+      const videoUrlVal = document
+        .getElementById("materi-video-url")
+        .value.trim();
       const videoFile = document.getElementById("materi-video-file").files[0];
       const pdfFile = document.getElementById("materi-pdf-file").files[0];
       const clearPdf = document.getElementById("materi-clear-pdf")?.checked;
@@ -3192,9 +3183,9 @@ async function initMateriGuruPage() {
   }
 }
 
-// ==========================================
+//
 // 2. INTEGRASI HALAMAN MATERI ADMIN (MONITORING)
-// ==========================================
+//
 async function initMateriAdminPage() {
   const container = document.getElementById("crud");
   if (!container) return;
@@ -3210,13 +3201,17 @@ async function initMateriAdminPage() {
   let allMaterials = [];
 
   function escapeHTML(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    }[char]));
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 
   async function request(url) {
@@ -3245,8 +3240,12 @@ async function initMateriAdminPage() {
 
   function renderPage() {
     const totalMaterials = allMaterials.length;
-    const guruSet = new Set(allMaterials.map(m => m.nama_guru).filter(Boolean));
-    const kelasSet = new Set(allMaterials.map(m => m.nama_kelas).filter(Boolean));
+    const guruSet = new Set(
+      allMaterials.map((m) => m.nama_guru).filter(Boolean),
+    );
+    const kelasSet = new Set(
+      allMaterials.map((m) => m.nama_kelas).filter(Boolean),
+    );
 
     container.innerHTML = `
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -3345,11 +3344,12 @@ async function initMateriAdminPage() {
 
     document.getElementById("adminSearchMateri").oninput = (e) => {
       const q = e.target.value.toLowerCase().trim();
-      const filtered = allMaterials.filter(m =>
-        (m.judul || "").toLowerCase().includes(q) ||
-        (m.tahap_pjbl || "").toLowerCase().includes(q) ||
-        (m.nama_guru || "").toLowerCase().includes(q) ||
-        (m.nama_kelas || "").toLowerCase().includes(q)
+      const filtered = allMaterials.filter(
+        (m) =>
+          (m.judul || "").toLowerCase().includes(q) ||
+          (m.tahap_pjbl || "").toLowerCase().includes(q) ||
+          (m.nama_guru || "").toLowerCase().includes(q) ||
+          (m.nama_kelas || "").toLowerCase().includes(q),
       );
       renderTable(filtered);
     };
@@ -3364,25 +3364,37 @@ async function initMateriAdminPage() {
     document.getElementById("adminMateriTableBody").onclick = (e) => {
       const btn = e.target.closest("[data-view]");
       if (!btn) return;
-      const m = allMaterials.find(item => item.id == btn.dataset.view);
+      const m = allMaterials.find((item) => item.id == btn.dataset.view);
       if (!m) return;
 
-      document.getElementById("admTag").textContent = `Pertemuan ${m.pertemuan} · ${m.tahap_pjbl} · ${m.level_kognitif}`;
+      document.getElementById("admTag").textContent =
+        `Pertemuan ${m.pertemuan} · ${m.tahap_pjbl} · ${m.level_kognitif}`;
       document.getElementById("admJudul").textContent = m.judul;
-      document.getElementById("admMeta").textContent = `Guru: ${m.nama_guru || "Administrator"} | Target: ${m.nama_kelas ? `${m.nama_kelas} (${m.kelompok_kelas || "-"})` : "Semua Kelas"}`;
-      document.getElementById("admDeskripsi").textContent = m.deskripsi || "Tidak ada deskripsi singkat.";
-      document.getElementById("admKonten").textContent = m.konten || "Tidak ada uraian materi.";
+      document.getElementById("admMeta").textContent =
+        `Guru: ${m.nama_guru || "Administrator"} | Target: ${m.nama_kelas ? `${m.nama_kelas} (${m.kelompok_kelas || "-"})` : "Semua Kelas"}`;
+      document.getElementById("admDeskripsi").textContent =
+        m.deskripsi || "Tidak ada deskripsi singkat.";
+      document.getElementById("admKonten").textContent =
+        m.konten || "Tidak ada uraian materi.";
 
       const admMedia = document.getElementById("admMedia");
       const admMediaLinks = document.getElementById("admMediaLinks");
       const links = [];
       if (m.video_url) {
-        const vUrl = m.video_url.startsWith("/") ? `http://localhost:3000${m.video_url}` : m.video_url;
-        links.push(`<a href="${escapeHTML(vUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold">▶ Buka Video Pembelajaran ↗</a>`);
+        const vUrl = m.video_url.startsWith("/")
+          ? `http://localhost:3000${m.video_url}`
+          : m.video_url;
+        links.push(
+          `<a href="${escapeHTML(vUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold">▶ Buka Video Pembelajaran ↗</a>`,
+        );
       }
       if (m.pdf_url) {
-        const pUrl = m.pdf_url.startsWith("/") ? `http://localhost:3000${m.pdf_url}` : m.pdf_url;
-        links.push(`<a href="${escapeHTML(pUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold">📄 Buka / Unduh PDF ↗</a>`);
+        const pUrl = m.pdf_url.startsWith("/")
+          ? `http://localhost:3000${m.pdf_url}`
+          : m.pdf_url;
+        links.push(
+          `<a href="${escapeHTML(pUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold">📄 Buka / Unduh PDF ↗</a>`,
+        );
       }
       if (links.length) {
         admMediaLinks.innerHTML = links.join("");
@@ -3410,7 +3422,9 @@ async function initMateriAdminPage() {
       return;
     }
 
-    tbody.innerHTML = list.map(m => `
+    tbody.innerHTML = list
+      .map(
+        (m) => `
       <tr class="hover:bg-gray-50 transition">
         <td class="p-4 text-center font-bold text-blue-600">
           <span class="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center mx-auto">${m.pertemuan}</span>
@@ -3437,9 +3451,11 @@ async function initMateriAdminPage() {
           ${escapeHTML(m.nama_guru || "Administrator")}
         </td>
         <td class="p-4 text-xs">
-          ${m.nama_kelas
-            ? `<span class="font-semibold text-gray-800">${escapeHTML(m.nama_kelas)}</span> <span class="text-xs text-gray-500">(${escapeHTML(m.kelompok_kelas || "-")})</span>`
-            : `<span class="text-gray-400 italic">Semua Kelas</span>`}
+          ${
+            m.nama_kelas
+              ? `<span class="font-semibold text-gray-800">${escapeHTML(m.nama_kelas)}</span> <span class="text-xs text-gray-500">(${escapeHTML(m.kelompok_kelas || "-")})</span>`
+              : `<span class="text-gray-400 italic">Semua Kelas</span>`
+          }
         </td>
         <td class="p-4 text-right">
           <button type="button" data-view="${m.id}" class="text-blue-600 hover:text-blue-800 text-xs font-semibold underline">
@@ -3447,7 +3463,9 @@ async function initMateriAdminPage() {
           </button>
         </td>
       </tr>
-    `).join("");
+    `,
+      )
+      .join("");
   }
 
   try {
@@ -3463,9 +3481,9 @@ async function initMateriAdminPage() {
   }
 }
 
-// ==========================================
+//
 // 3. INTEGRASI HALAMAN DAFTAR MATERI SISWA
-// ==========================================
+//
 async function initMateriSiswaPage() {
   const container = document.getElementById("materi-container");
   if (!container) return;
@@ -3479,13 +3497,17 @@ async function initMateriSiswaPage() {
   }
 
   function escapeHTML(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    }[char]));
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 
   // Pengecekan awal kelompok kontrol dari session
@@ -3516,7 +3538,8 @@ async function initMateriSiswaPage() {
   }
 
   try {
-    container.innerHTML = "<p class='text-gray-500'>Memuat daftar materi pembelajaran...</p>";
+    container.innerHTML =
+      "<p class='text-gray-500'>Memuat daftar materi pembelajaran...</p>";
 
     const res = await fetch(API, {
       headers: {
@@ -3527,7 +3550,11 @@ async function initMateriSiswaPage() {
     const result = await res.json().catch(() => ({}));
 
     // Tangani jika backend memblokir kelompok kontrol
-    if (res.status === 403 && (result.kelompok === "Kontrol" || (result.message && result.message.includes("kontrol")))) {
+    if (
+      res.status === 403 &&
+      (result.kelompok === "Kontrol" ||
+        (result.message && result.message.includes("kontrol")))
+    ) {
       sessionStorage.setItem("kelompok", "kontrol");
       container.innerHTML = `
         <div class="bg-yellow-50 border border-yellow-200 rounded-2xl p-8 max-w-3xl">
@@ -3584,12 +3611,13 @@ async function initMateriSiswaPage() {
       </div>
 
       <div class="space-y-4 max-w-3xl">
-        ${list.map(m => {
-          const isUnlocked = m.is_unlocked !== false;
-          const isCompleted = Boolean(m.is_completed);
+        ${list
+          .map((m) => {
+            const isUnlocked = m.is_unlocked !== false;
+            const isCompleted = Boolean(m.is_completed);
 
-          if (!isUnlocked) {
-            return `
+            if (!isUnlocked) {
+              return `
               <div class="flex items-start gap-4 bg-gray-50 rounded-2xl border border-gray-200 p-5 opacity-70 cursor-not-allowed select-none">
                 <div class="w-12 h-12 rounded-xl bg-gray-200 text-gray-500 font-bold flex items-center justify-center flex-shrink-0">
                   ${lucideIcon("lock", "w-5 h-5")}
@@ -3615,9 +3643,9 @@ async function initMateriSiswaPage() {
                 </div>
               </div>
             `;
-          }
+            }
 
-          return `
+            return `
             <a href="modul.html?id=${m.id}"
                class="flex items-start gap-4 bg-white rounded-2xl shadow-sm border ${isCompleted ? "border-emerald-200" : "border-gray-100"} p-5 hover:shadow-md hover:border-blue-200 transition group">
               <div class="w-12 h-12 rounded-xl ${isCompleted ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600" : "bg-blue-50 text-blue-600 group-hover:bg-blue-600"} group-hover:text-white font-bold flex items-center justify-center text-lg flex-shrink-0 transition">
@@ -3631,9 +3659,10 @@ async function initMateriSiswaPage() {
                   <span class="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
                     ${escapeHTML(m.level_kognitif)}
                   </span>
-                  ${isCompleted
-                    ? `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">${lucideIcon("check-circle-2", "w-3.5 h-3.5")} Selesai Kuis</span>`
-                    : `<span class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">${lucideIcon("unlock", "w-3.5 h-3.5")} Terbuka</span>`
+                  ${
+                    isCompleted
+                      ? `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">${lucideIcon("check-circle-2", "w-3.5 h-3.5")} Selesai Kuis</span>`
+                      : `<span class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">${lucideIcon("unlock", "w-3.5 h-3.5")} Terbuka</span>`
                   }
                 </div>
                 <h3 class="font-bold text-gray-800 group-hover:text-blue-600 text-base transition">
@@ -3648,7 +3677,8 @@ async function initMateriSiswaPage() {
               </div>
             </a>
           `;
-        }).join("")}
+          })
+          .join("")}
       </div>
     `;
   } catch (error) {
@@ -3661,9 +3691,9 @@ async function initMateriSiswaPage() {
   }
 }
 
-// ==========================================
+//
 // 4. INTEGRASI HALAMAN DETAIL MODUL MATERI SISWA
-// ==========================================
+//
 async function initModulSiswaPage() {
   const container = document.getElementById("modul-content");
   if (!container) return;
@@ -3677,13 +3707,17 @@ async function initModulSiswaPage() {
   }
 
   function escapeHTML(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    }[char]));
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 
   // Pengecekan awal kelompok kontrol
@@ -3706,7 +3740,8 @@ async function initModulSiswaPage() {
   let materialId = urlParams.get("id");
 
   try {
-    container.innerHTML = "<p class='text-gray-500 text-center py-12'>Memuat isi modul pembelajaran...</p>";
+    container.innerHTML =
+      "<p class='text-gray-500 text-center py-12'>Memuat isi modul pembelajaran...</p>";
 
     // Jika ID belum ada di URL, ambil materi pertama
     if (!materialId) {
@@ -3758,46 +3793,172 @@ async function initModulSiswaPage() {
 
     function getYouTubeEmbedUrl(url) {
       if (!url) return null;
-      const match = String(url).match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+      const match = String(url).match(
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+      );
       return match ? `https://www.youtube.com/embed/${match[1]}` : null;
     }
 
     const FORMATIVE_QUIZZES = {
       1: [
-        { q: "Komponen apa saja yang terintegrasi di dalam sebuah chip mikrokontroler?", opts: ["Hanya CPU tanpa memori", "CPU, RAM, ROM/Flash, timer, dan jalur I/O", "Monitor, keyboard, dan harddisk eksternal"], ans: 1 },
-        { q: "Perbedaan utama mikrokontroler dengan mikroprosesor konvensional adalah...", opts: ["Mikrokontroler dirancang untuk tugas kendali spesifik pada sistem tertanam", "Mikrokontroler hanya bisa menjalankan sistem operasi Windows", "Mikroprosesor tidak membutuhkan daya listrik"], ans: 0 },
+        {
+          q: "Komponen apa saja yang terintegrasi di dalam sebuah chip mikrokontroler?",
+          opts: [
+            "Hanya CPU tanpa memori",
+            "CPU, RAM, ROM/Flash, timer, dan jalur I/O",
+            "Monitor, keyboard, dan harddisk eksternal",
+          ],
+          ans: 1,
+        },
+        {
+          q: "Perbedaan utama mikrokontroler dengan mikroprosesor konvensional adalah...",
+          opts: [
+            "Mikrokontroler dirancang untuk tugas kendali spesifik pada sistem tertanam",
+            "Mikrokontroler hanya bisa menjalankan sistem operasi Windows",
+            "Mikroprosesor tidak membutuhkan daya listrik",
+          ],
+          ans: 0,
+        },
       ],
       2: [
-        { q: "Chip mikrokontroler utama yang digunakan pada board Arduino Uno adalah...", opts: ["ATmega328P", "Intel Core i5", "ESP8266"], ans: 0 },
-        { q: "Berapa jumlah pin input analog (A0–A5) pada papan Arduino Uno?", opts: ["4 pin", "6 pin", "14 pin"], ans: 1 },
+        {
+          q: "Chip mikrokontroler utama yang digunakan pada board Arduino Uno adalah...",
+          opts: ["ATmega328P", "Intel Core i5", "ESP8266"],
+          ans: 0,
+        },
+        {
+          q: "Berapa jumlah pin input analog (A0–A5) pada papan Arduino Uno?",
+          opts: ["4 pin", "6 pin", "14 pin"],
+          ans: 1,
+        },
       ],
       3: [
-        { q: "Bahasa pemrograman yang digunakan untuk menulis sketch di Arduino IDE berbasis pada...", opts: ["HTML dan CSS", "C/C++", "SQL"], ans: 1 },
-        { q: "Sebelum mengunggah program ke Arduino Uno, pengaturan penting di menu Tools adalah...", opts: ["Memilih jenis Board dan Port (COM) yang sesuai", "Mengubah ukuran font editor", "Menghapus driver USB"], ans: 0 },
+        {
+          q: "Bahasa pemrograman yang digunakan untuk menulis sketch di Arduino IDE berbasis pada...",
+          opts: ["HTML dan CSS", "C/C++", "SQL"],
+          ans: 1,
+        },
+        {
+          q: "Sebelum mengunggah program ke Arduino Uno, pengaturan penting di menu Tools adalah...",
+          opts: [
+            "Memilih jenis Board dan Port (COM) yang sesuai",
+            "Mengubah ukuran font editor",
+            "Menghapus driver USB",
+          ],
+          ans: 0,
+        },
       ],
       4: [
-        { q: "Fungsi pada sketch Arduino yang hanya dijalankan satu kali saat board dinyalakan atau di-reset adalah...", opts: ["void loop()", "void setup()", "void delay()"], ans: 1 },
-        { q: "Fungsi yang dijalankan berulang-ulang secara terus-menerus selama Arduino menyala adalah...", opts: ["void setup()", "void main()", "void loop()"], ans: 2 },
-        { q: "Tipe data di Arduino yang digunakan untuk menyimpan bilangan bulat adalah...", opts: ["int", "float", "String"], ans: 0 },
+        {
+          q: "Fungsi pada sketch Arduino yang hanya dijalankan satu kali saat board dinyalakan atau di-reset adalah...",
+          opts: ["void loop()", "void setup()", "void delay()"],
+          ans: 1,
+        },
+        {
+          q: "Fungsi yang dijalankan berulang-ulang secara terus-menerus selama Arduino menyala adalah...",
+          opts: ["void setup()", "void main()", "void loop()"],
+          ans: 2,
+        },
+        {
+          q: "Tipe data di Arduino yang digunakan untuk menyimpan bilangan bulat adalah...",
+          opts: ["int", "float", "String"],
+          ans: 0,
+        },
       ],
       5: [
-        { q: "Perintah untuk mengatur mode pin digital sebagai keluaran (output) adalah...", opts: ["digitalRead(pin)", "pinMode(pin, OUTPUT)", "analogRead(pin)"], ans: 1 },
-        { q: "Fungsi Arduino yang digunakan untuk MEMBACA status input biner (HIGH/LOW) pada pin digital adalah...", opts: ["digitalWrite(pin, value)", "digitalRead(pin)", "pinMode(pin, OUTPUT)"], ans: 1 },
-        { q: "Untuk menyalakan LED yang terhubung ke pin digital 13, perintah yang tepat adalah...", opts: ["digitalWrite(13, HIGH);", "digitalRead(13);", "analogWrite(13, LOW);"], ans: 0 },
+        {
+          q: "Perintah untuk mengatur mode pin digital sebagai keluaran (output) adalah...",
+          opts: ["digitalRead(pin)", "pinMode(pin, OUTPUT)", "analogRead(pin)"],
+          ans: 1,
+        },
+        {
+          q: "Fungsi Arduino yang digunakan untuk MEMBACA status input biner (HIGH/LOW) pada pin digital adalah...",
+          opts: [
+            "digitalWrite(pin, value)",
+            "digitalRead(pin)",
+            "pinMode(pin, OUTPUT)",
+          ],
+          ans: 1,
+        },
+        {
+          q: "Untuk menyalakan LED yang terhubung ke pin digital 13, perintah yang tepat adalah...",
+          opts: [
+            "digitalWrite(13, HIGH);",
+            "digitalRead(13);",
+            "analogWrite(13, LOW);",
+          ],
+          ans: 0,
+        },
       ],
       6: [
-        { q: "Komponen yang berfungsi mendeteksi besaran fisik seperti jarak, cahaya, atau suhu disebut...", opts: ["Aktuator", "Sensor", "Resistor"], ans: 1 },
-        { q: "Modul relay pada rangkaian Arduino berperan sebagai...", opts: ["Aktuator saklar elektrik untuk mengendalikan beban listrik", "Sensor pendeteksi cahaya", "Sumber tegangan baterai"], ans: 0 },
-        { q: "Sensor ultrasonik HC-SR04 pada proyek Arduino umumnya digunakan untuk mengukur...", opts: ["Suhu ruangan", "Jarak objek menggunakan gelombang suara", "Intensitas cahaya"], ans: 1 },
+        {
+          q: "Komponen yang berfungsi mendeteksi besaran fisik seperti jarak, cahaya, atau suhu disebut...",
+          opts: ["Aktuator", "Sensor", "Resistor"],
+          ans: 1,
+        },
+        {
+          q: "Modul relay pada rangkaian Arduino berperan sebagai...",
+          opts: [
+            "Aktuator saklar elektrik untuk mengendalikan beban listrik",
+            "Sensor pendeteksi cahaya",
+            "Sumber tegangan baterai",
+          ],
+          ans: 0,
+        },
+        {
+          q: "Sensor ultrasonik HC-SR04 pada proyek Arduino umumnya digunakan untuk mengukur...",
+          opts: [
+            "Suhu ruangan",
+            "Jarak objek menggunakan gelombang suara",
+            "Intensitas cahaya",
+          ],
+          ans: 1,
+        },
       ],
       7: [
-        { q: "Tahap pengujian kestabilan suplai daya dan debugging sketch sebelum presentasi termasuk dalam tahap...", opts: ["Orientasi masalah", "Monitoring proyek", "Instalasi awal"], ans: 1 },
-        { q: "Jika relay pada prototipe Smart Home tidak merespon saat sensor aktif, langkah debugging pertama yang tepat adalah...", opts: ["Memeriksa koneksi wiring pin dan memantau nilai sensor di Serial Monitor", "Mengganti kabel USB dengan kabel HDMI", "Menghapus fungsi setup()"], ans: 0 },
-        { q: "Fungsi Serial.begin(9600) pada tahap pengujian proyek berguna untuk...", opts: ["Memulai komunikasi serial antara Arduino dan komputer untuk debugging", "Mematikan lampu LED secara otomatis", "Mereset board Arduino setiap detik"], ans: 0 },
+        {
+          q: "Tahap pengujian kestabilan suplai daya dan debugging sketch sebelum presentasi termasuk dalam tahap...",
+          opts: ["Orientasi masalah", "Monitoring proyek", "Instalasi awal"],
+          ans: 1,
+        },
+        {
+          q: "Jika relay pada prototipe Smart Home tidak merespon saat sensor aktif, langkah debugging pertama yang tepat adalah...",
+          opts: [
+            "Memeriksa koneksi wiring pin dan memantau nilai sensor di Serial Monitor",
+            "Mengganti kabel USB dengan kabel HDMI",
+            "Menghapus fungsi setup()",
+          ],
+          ans: 0,
+        },
+        {
+          q: "Fungsi Serial.begin(9600) pada tahap pengujian proyek berguna untuk...",
+          opts: [
+            "Memulai komunikasi serial antara Arduino dan komputer untuk debugging",
+            "Mematikan lampu LED secara otomatis",
+            "Mereset board Arduino setiap detik",
+          ],
+          ans: 0,
+        },
       ],
       8: [
-        { q: "Tujuan utama tahap presentasi dan evaluasi pada model pembelajaran PjBL adalah...", opts: ["Menguji prototipe, merefleksikan kendala serta solusi, dan mengevaluasi hasil belajar", "Menghapus seluruh kode proyek", "Menghindari kerja kelompok"], ans: 0 },
-        { q: "Aspek yang dievaluasi dalam penilaian proyek Smart Home Controller meliputi...", opts: ["Kesesuaian rangkaian, fungsi program, dan kemampuan menjelaskan cara kerja prototipe", "Hanya warna kabel jumper yang digunakan", "Kecepatan mengetik tanpa menguji alat"], ans: 0 },
+        {
+          q: "Tujuan utama tahap presentasi dan evaluasi pada model pembelajaran PjBL adalah...",
+          opts: [
+            "Menguji prototipe, merefleksikan kendala serta solusi, dan mengevaluasi hasil belajar",
+            "Menghapus seluruh kode proyek",
+            "Menghindari kerja kelompok",
+          ],
+          ans: 0,
+        },
+        {
+          q: "Aspek yang dievaluasi dalam penilaian proyek Smart Home Controller meliputi...",
+          opts: [
+            "Kesesuaian rangkaian, fungsi program, dan kemampuan menjelaskan cara kerja prototipe",
+            "Hanya warna kabel jumper yang digunakan",
+            "Kecepatan mengetik tanpa menguji alat",
+          ],
+          ans: 0,
+        },
       ],
     };
 
@@ -3823,14 +3984,20 @@ async function initModulSiswaPage() {
       }
     } catch (e) {}
 
-    const prevAttempt = (quizSummary.per_pertemuan || []).find((r) => Number(r.pertemuan) === pertNum);
+    const prevAttempt = (quizSummary.per_pertemuan || []).find(
+      (r) => Number(r.pertemuan) === pertNum,
+    );
     let savedAnswers = [];
     if (prevAttempt?.answers_json) {
-      try { savedAnswers = JSON.parse(prevAttempt.answers_json); } catch (e) {}
+      try {
+        savedAnswers = JSON.parse(prevAttempt.answers_json);
+      } catch (e) {}
     }
 
     const rawVideoUrl = m.video_url
-      ? (m.video_url.startsWith("/") ? `http://localhost:3000${m.video_url}` : m.video_url)
+      ? m.video_url.startsWith("/")
+        ? `http://localhost:3000${m.video_url}`
+        : m.video_url
       : null;
     const ytEmbed = getYouTubeEmbedUrl(rawVideoUrl);
 
@@ -3880,9 +4047,12 @@ async function initModulSiswaPage() {
     }
 
     const rawPdfUrl = m.pdf_url
-      ? (m.pdf_url.startsWith("/") ? `http://localhost:3000${m.pdf_url}` : m.pdf_url)
+      ? m.pdf_url.startsWith("/")
+        ? `http://localhost:3000${m.pdf_url}`
+        : m.pdf_url
       : null;
-    const pdfSectionHtml = rawPdfUrl ? `
+    const pdfSectionHtml = rawPdfUrl
+      ? `
       <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
           <span class="text-2xl">📄</span>
@@ -3896,7 +4066,8 @@ async function initModulSiswaPage() {
           Buka / Unduh PDF ↗
         </a>
       </div>
-    ` : "";
+    `
+      : "";
 
     container.innerHTML = `
       <div class="max-w-4xl mx-auto">
@@ -3973,28 +4144,36 @@ async function initModulSiswaPage() {
           </div>
 
           <form id="formativeQuizForm" class="space-y-5">
-            ${quizQuestions.map((item, idx) => `
+            ${quizQuestions
+              .map(
+                (item, idx) => `
               <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
                 <p class="text-sm font-semibold text-gray-800 mb-3">${idx + 1}. ${escapeHTML(item.q)}</p>
                 <div class="space-y-2 text-sm">
-                  ${item.opts.map((opt, optIdx) => {
-                    const checked = savedAnswers[idx] === optIdx ? "checked" : "";
-                    const disabledAttr = prevAttempt ? "disabled" : "";
-                    return `
+                  ${item.opts
+                    .map((opt, optIdx) => {
+                      const checked =
+                        savedAnswers[idx] === optIdx ? "checked" : "";
+                      const disabledAttr = prevAttempt ? "disabled" : "";
+                      return `
                       <label class="flex items-center p-2.5 bg-white border rounded-xl ${prevAttempt ? "opacity-80 cursor-not-allowed" : "hover:bg-blue-50/40 cursor-pointer"} transition">
                         <input type="radio" name="fq_${idx}" value="${optIdx}" ${checked} ${disabledAttr} class="mr-2.5">
                         <span>${String.fromCharCode(65 + optIdx)}. ${escapeHTML(opt)}</span>
                       </label>
                     `;
-                  }).join("")}
+                    })
+                    .join("")}
                 </div>
               </div>
-            `).join("")}
+            `,
+              )
+              .join("")}
 
             <div class="flex flex-wrap items-center gap-3">
-              ${prevAttempt
-                ? `<span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 font-semibold py-2.5 px-5 rounded-xl text-sm">✓ Kuis Sudah Dikerjakan (Jawaban Terkunci)</span>`
-                : `<button type="submit" id="btnSubmitQuiz" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl text-sm transition">Simpan &amp; Cek Jawaban</button>`
+              ${
+                prevAttempt
+                  ? `<span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 font-semibold py-2.5 px-5 rounded-xl text-sm">✓ Kuis Sudah Dikerjakan (Jawaban Terkunci)</span>`
+                  : `<button type="submit" id="btnSubmitQuiz" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl text-sm transition">Simpan &amp; Cek Jawaban</button>`
               }
               <a href="nilai.html" class="text-xs font-semibold text-blue-600 hover:underline">Lihat Rekap Nilai →</a>
             </div>
@@ -4013,15 +4192,21 @@ async function initModulSiswaPage() {
         e.preventDefault();
         const answers = [];
         for (let i = 0; i < quizQuestions.length; i++) {
-          const picked = quizForm.querySelector(`input[name="fq_${i}"]:checked`);
+          const picked = quizForm.querySelector(
+            `input[name="fq_${i}"]:checked`,
+          );
           if (!picked) {
-            alert(`Silakan jawab semua soal terlebih dahulu (soal nomor ${i + 1} belum dijawab).`);
+            alert(
+              `Silakan jawab semua soal terlebih dahulu (soal nomor ${i + 1} belum dijawab).`,
+            );
             return;
           }
           answers.push(Number(picked.value));
         }
 
-        const correctCount = quizQuestions.filter((q, i) => answers[i] === q.ans).length;
+        const correctCount = quizQuestions.filter(
+          (q, i) => answers[i] === q.ans,
+        ).length;
         const btn = document.getElementById("btnSubmitQuiz");
         btn.disabled = true;
         btn.textContent = "Menyimpan...";
@@ -4047,7 +4232,8 @@ async function initModulSiswaPage() {
 
           const s = qData.summary;
           const resBox = document.getElementById("quizResult");
-          resBox.className = "mt-4 p-4 rounded-xl text-sm bg-emerald-50 text-emerald-800 border border-emerald-200";
+          resBox.className =
+            "mt-4 p-4 rounded-xl text-sm bg-emerald-50 text-emerald-800 border border-emerald-200";
           resBox.innerHTML = `
             <p class="font-semibold">Jawaban tersimpan! Skor Pertemuan ${pertNum}: <b>${qData.attempt.score}</b> (${correctCount}/${quizQuestions.length} benar).</p>
             <p class="text-xs mt-1">Akumulasi Kuis Formatif (8 Pertemuan): <b>${s.nilai_akumulasi}</b> (${s.total_benar} dari ${s.total_soal_keseluruhan} soal benar · ${s.pertemuan_selesai}/${s.total_pertemuan} pertemuan selesai).</p>
@@ -4064,7 +4250,8 @@ async function initModulSiswaPage() {
             inp.disabled = true;
           });
           btn.disabled = true;
-          btn.className = "bg-emerald-100 text-emerald-800 font-semibold py-2.5 px-5 rounded-xl text-sm cursor-not-allowed";
+          btn.className =
+            "bg-emerald-100 text-emerald-800 font-semibold py-2.5 px-5 rounded-xl text-sm cursor-not-allowed";
           btn.textContent = "✓ Jawaban Tersimpan & Terkunci";
         } catch (err) {
           alert(err.message || "Gagal menyimpan jawaban kuis.");
@@ -4084,9 +4271,9 @@ async function initModulSiswaPage() {
   }
 }
 
-// ==========================================
+//
 // 5. INTEGRASI HALAMAN PROYEK GURU
-// ==========================================
+//
 async function initProyekGuruPage() {
   const container = document.getElementById("crud");
   if (!container) return;
@@ -4103,13 +4290,17 @@ async function initProyekGuruPage() {
   let classesData = [];
 
   function escapeHTML(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    }[char]));
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 
   function formatTanggal(tglStr) {
@@ -4117,7 +4308,20 @@ async function initProyekGuruPage() {
     const parts = String(tglStr).slice(0, 10).split("-");
     if (parts.length < 3) return tglStr;
     const [y, m, d] = parts;
-    const bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const bulan = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "Mei",
+      "Jun",
+      "Jul",
+      "Agu",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Des",
+    ];
     const bIdx = parseInt(m, 10) - 1;
     return `${parseInt(d, 10)} ${bulan[bIdx] || m} ${y}`;
   }
@@ -4160,9 +4364,10 @@ async function initProyekGuruPage() {
   function showMessage(msg, type = "error") {
     const el = document.getElementById("proyek-message");
     if (!el) return;
-    el.className = type === "success"
-      ? "mb-4 p-4 rounded-xl bg-green-50 text-green-700 border border-green-200 text-sm"
-      : "mb-4 p-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm";
+    el.className =
+      type === "success"
+        ? "mb-4 p-4 rounded-xl bg-green-50 text-green-700 border border-green-200 text-sm"
+        : "mb-4 p-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm";
     el.textContent = msg;
     el.classList.remove("hidden");
     setTimeout(() => el.classList.add("hidden"), 5000);
@@ -4184,8 +4389,11 @@ async function initProyekGuruPage() {
 
   function renderPage() {
     const totalProyek = projectsData.length;
-    const proyekAktif = projectsData.filter(p => p.status === "aktif").length;
-    const totalSubmissions = projectsData.reduce((acc, p) => acc + (Number(p.total_submissions) || 0), 0);
+    const proyekAktif = projectsData.filter((p) => p.status === "aktif").length;
+    const totalSubmissions = projectsData.reduce(
+      (acc, p) => acc + (Number(p.total_submissions) || 0),
+      0,
+    );
 
     container.innerHTML = `
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -4246,7 +4454,7 @@ async function initProyekGuruPage() {
               <label class="block text-xs font-bold text-gray-600 mb-1">Target Kelas Tertentu <span class="text-blue-600 font-normal">(Proyek hanya terlihat di kelas ini)</span></label>
               <select id="proyek-kelas" class="field bg-white">
                 <option value="">Semua Kelas</option>
-                ${classesData.map(c => `<option value="${c.id}">${escapeHTML(c.nama)} (${escapeHTML(c.kelompok)})</option>`).join("")}
+                ${classesData.map((c) => `<option value="${c.id}">${escapeHTML(c.nama)} (${escapeHTML(c.kelompok)})</option>`).join("")}
               </select>
             </div>
             <div>
@@ -4343,27 +4551,28 @@ async function initProyekGuruPage() {
       return;
     }
 
-    tbody.innerHTML = projectsData.map(p => {
-      const expired = isExpired(p.batas);
-      const isAktif = p.status === "aktif";
-      return `
+    tbody.innerHTML = projectsData
+      .map((p) => {
+        const expired = isExpired(p.batas);
+        const isAktif = p.status === "aktif";
+        return `
         <tr class="hover:bg-gray-50 transition">
           <td class="p-4 max-w-xs">
             <div class="font-semibold text-gray-800 text-sm">${escapeHTML(p.judul)}</div>
             <div class="text-xs text-gray-400 line-clamp-1 mt-0.5">${escapeHTML(p.deskripsi)}</div>
           </td>
           <td class="p-4">
-            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium ${p.class_id ? 'bg-blue-50 text-blue-700 border border-blue-100' : 'bg-gray-100 text-gray-700'}">
+            <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium ${p.class_id ? "bg-blue-50 text-blue-700 border border-blue-100" : "bg-gray-100 text-gray-700"}">
               ${escapeHTML(p.nama_kelas ? `${p.nama_kelas} (${p.kelompok_kelas || "-"})` : "Semua Kelas")}
             </span>
           </td>
           <td class="p-4 text-xs whitespace-nowrap">
             <div class="font-medium text-gray-700">${formatTanggal(p.batas)}</div>
-            ${expired && isAktif ? '<span class="text-[11px] text-red-500 font-bold">Lewat batas waktu</span>' : ''}
+            ${expired && isAktif ? '<span class="text-[11px] text-red-500 font-bold">Lewat batas waktu</span>' : ""}
           </td>
           <td class="p-4 text-center whitespace-nowrap">
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${isAktif ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'}">
-              ${isAktif ? 'Aktif' : 'Arsip'}
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${isAktif ? "bg-emerald-100 text-emerald-800" : "bg-gray-100 text-gray-600"}">
+              ${isAktif ? "Aktif" : "Arsip"}
             </span>
           </td>
           <td class="p-4 text-center whitespace-nowrap">
@@ -4384,7 +4593,8 @@ async function initProyekGuruPage() {
           </td>
         </tr>
       `;
-    }).join("");
+      })
+      .join("");
   }
 
   function openForm(project = null) {
@@ -4397,7 +4607,8 @@ async function initProyekGuruPage() {
     document.getElementById("proyek-batas").value = project?.batas || "";
     document.getElementById("proyek-kelas").value = project?.class_id || "";
     document.getElementById("proyek-status").value = project?.status || "aktif";
-    document.getElementById("proyek-deskripsi").value = project?.deskripsi || "";
+    document.getElementById("proyek-deskripsi").value =
+      project?.deskripsi || "";
 
     document.getElementById("proyekFormTitle").textContent = project
       ? "Ubah Proyek Pembelajaran"
@@ -4424,13 +4635,17 @@ async function initProyekGuruPage() {
         : "Target: Semua Kelas";
 
       const stBadge = document.getElementById("previewProyekStatus");
-      stBadge.textContent = p.status === "aktif" ? "Status: Aktif" : "Status: Arsip";
-      stBadge.className = p.status === "aktif"
-        ? "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
-        : "text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700";
+      stBadge.textContent =
+        p.status === "aktif" ? "Status: Aktif" : "Status: Arsip";
+      stBadge.className =
+        p.status === "aktif"
+          ? "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+          : "text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700";
 
-      document.getElementById("previewProyekBatas").textContent = `Batas waktu pengumpulan: ${formatTanggal(p.batas)}`;
-      document.getElementById("previewProyekDeskripsi").textContent = p.deskripsi || "-";
+      document.getElementById("previewProyekBatas").textContent =
+        `Batas waktu pengumpulan: ${formatTanggal(p.batas)}`;
+      document.getElementById("previewProyekDeskripsi").textContent =
+        p.deskripsi || "-";
 
       const subCont = document.getElementById("previewProyekSubmissions");
       const subs = p.submissions || [];
@@ -4453,7 +4668,9 @@ async function initProyekGuruPage() {
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
-              ${subs.map(s => `
+              ${subs
+                .map(
+                  (s) => `
                 <tr class="hover:bg-gray-50">
                   <td class="p-3 font-semibold text-gray-800">${escapeHTML(s.nama_siswa)}</td>
                   <td class="p-3 text-gray-500">${escapeHTML(s.nis || "-")}</td>
@@ -4465,12 +4682,14 @@ async function initProyekGuruPage() {
                     </div>
                   </td>
                   <td class="p-3">
-                    <span class="inline-block px-2 py-0.5 rounded font-semibold ${s.status === 'dinilai' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
-                      ${s.status === 'dinilai' ? `Nilai: ${s.nilai}` : 'Menunggu Penilaian'}
+                    <span class="inline-block px-2 py-0.5 rounded font-semibold ${s.status === "dinilai" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}">
+                      ${s.status === "dinilai" ? `Nilai: ${s.nilai}` : "Menunggu Penilaian"}
                     </span>
                   </td>
                 </tr>
-              `).join("")}
+              `,
+                )
+                .join("")}
             </tbody>
           </table>
         `;
@@ -4496,8 +4715,10 @@ async function initProyekGuruPage() {
     };
 
     const modal = document.getElementById("proyekPreviewModal");
-    document.getElementById("btnCloseProyekPreview").onclick = () => modal.classList.add("hidden");
-    document.getElementById("btnDoneProyekPreview").onclick = () => modal.classList.add("hidden");
+    document.getElementById("btnCloseProyekPreview").onclick = () =>
+      modal.classList.add("hidden");
+    document.getElementById("btnDoneProyekPreview").onclick = () =>
+      modal.classList.add("hidden");
 
     document.getElementById("proyekForm").onsubmit = async (e) => {
       e.preventDefault();
@@ -4505,7 +4726,9 @@ async function initProyekGuruPage() {
       const payload = {
         judul: document.getElementById("proyek-judul").value.trim(),
         batas: document.getElementById("proyek-batas").value,
-        class_id: document.getElementById("proyek-kelas").value ? Number(document.getElementById("proyek-kelas").value) : null,
+        class_id: document.getElementById("proyek-kelas").value
+          ? Number(document.getElementById("proyek-kelas").value)
+          : null,
         status: document.getElementById("proyek-status").value,
         deskripsi: document.getElementById("proyek-deskripsi").value.trim(),
       };
@@ -4554,17 +4777,21 @@ async function initProyekGuruPage() {
 
       if (editBtn) {
         const id = Number(editBtn.dataset.edit);
-        const p = projectsData.find(item => item.id === id);
+        const p = projectsData.find((item) => item.id === id);
         if (p) openForm(p);
         return;
       }
 
       if (delBtn) {
         const id = Number(delBtn.dataset.delete);
-        const p = projectsData.find(item => item.id === id);
+        const p = projectsData.find((item) => item.id === id);
         if (!p) return;
 
-        if (confirm(`Hapus proyek "${p.judul}"?\n\nPerhatian: Seluruh submission tugas siswa pada proyek ini juga akan terhapus.`)) {
+        if (
+          confirm(
+            `Hapus proyek "${p.judul}"?\n\nPerhatian: Seluruh submission tugas siswa pada proyek ini juga akan terhapus.`,
+          )
+        ) {
           try {
             await request(`${API}/${id}`, { method: "DELETE" });
             showMessage(`Proyek "${p.judul}" berhasil dihapus.`, "success");
@@ -4579,7 +4806,8 @@ async function initProyekGuruPage() {
   }
 
   try {
-    container.innerHTML = "<p class='text-gray-500'>Memuat data proyek pembelajaran...</p>";
+    container.innerHTML =
+      "<p class='text-gray-500'>Memuat data proyek pembelajaran...</p>";
     await loadData();
     renderPage();
   } catch (error) {
@@ -4592,9 +4820,9 @@ async function initProyekGuruPage() {
   }
 }
 
-// ==========================================
+//
 // 6. INTEGRASI MONITORING PROYEK ADMIN
-// ==========================================
+//
 async function initProyekAdminPage() {
   const container = document.getElementById("crud");
   if (!container) return;
@@ -4610,13 +4838,17 @@ async function initProyekAdminPage() {
   let allProjects = [];
 
   function escapeHTML(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    }[char]));
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 
   function formatTanggal(tglStr) {
@@ -4624,7 +4856,20 @@ async function initProyekAdminPage() {
     const parts = String(tglStr).slice(0, 10).split("-");
     if (parts.length < 3) return tglStr;
     const [y, m, d] = parts;
-    const bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const bulan = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "Mei",
+      "Jun",
+      "Jul",
+      "Agu",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Des",
+    ];
     const bIdx = parseInt(m, 10) - 1;
     return `${parseInt(d, 10)} ${bulan[bIdx] || m} ${y}`;
   }
@@ -4663,9 +4908,13 @@ async function initProyekAdminPage() {
 
   function renderPage() {
     const totalProjects = allProjects.length;
-    const proyekAktif = allProjects.filter(p => p.status === "aktif").length;
-    const guruSet = new Set(allProjects.map(p => p.nama_guru).filter(Boolean));
-    const kelasSet = new Set(allProjects.map(p => p.nama_kelas).filter(Boolean));
+    const proyekAktif = allProjects.filter((p) => p.status === "aktif").length;
+    const guruSet = new Set(
+      allProjects.map((p) => p.nama_guru).filter(Boolean),
+    );
+    const kelasSet = new Set(
+      allProjects.map((p) => p.nama_kelas).filter(Boolean),
+    );
 
     container.innerHTML = `
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -4775,7 +5024,9 @@ async function initProyekAdminPage() {
       return;
     }
 
-    tbody.innerHTML = list.map(p => `
+    tbody.innerHTML = list
+      .map(
+        (p) => `
       <tr class="hover:bg-gray-50 transition">
         <td class="p-4 max-w-xs">
           <div class="font-semibold text-gray-800">${escapeHTML(p.judul)}</div>
@@ -4785,7 +5036,7 @@ async function initProyekAdminPage() {
           ${escapeHTML(p.nama_guru || "Admin")}
         </td>
         <td class="p-4 text-xs">
-          <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium ${p.class_id ? 'bg-blue-50 text-blue-700' : 'bg-gray-100 text-gray-700'}">
+          <span class="inline-block px-2.5 py-1 rounded-full text-xs font-medium ${p.class_id ? "bg-blue-50 text-blue-700" : "bg-gray-100 text-gray-700"}">
             ${escapeHTML(p.nama_kelas ? `${p.nama_kelas} (${p.kelompok_kelas || "-"})` : "Semua Kelas")}
           </span>
         </td>
@@ -4793,8 +5044,8 @@ async function initProyekAdminPage() {
           ${formatTanggal(p.batas)}
         </td>
         <td class="p-4 text-center whitespace-nowrap">
-          <span class="inline-block px-2 py-0.5 rounded text-xs font-semibold ${p.status === 'aktif' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}">
-            ${p.status === 'aktif' ? 'Aktif' : 'Arsip'}
+          <span class="inline-block px-2 py-0.5 rounded text-xs font-semibold ${p.status === "aktif" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"}">
+            ${p.status === "aktif" ? "Aktif" : "Arsip"}
           </span>
         </td>
         <td class="p-4 text-center whitespace-nowrap">
@@ -4811,18 +5062,21 @@ async function initProyekAdminPage() {
           </button>
         </td>
       </tr>
-    `).join("");
+    `,
+      )
+      .join("");
   }
 
   function initEvents() {
     const searchInput = document.getElementById("adminSearchProyek");
     searchInput.oninput = () => {
       const q = searchInput.value.toLowerCase().trim();
-      const filtered = allProjects.filter(p =>
-        (p.judul || "").toLowerCase().includes(q) ||
-        (p.nama_guru || "").toLowerCase().includes(q) ||
-        (p.nama_kelas || "").toLowerCase().includes(q) ||
-        (p.deskripsi || "").toLowerCase().includes(q)
+      const filtered = allProjects.filter(
+        (p) =>
+          (p.judul || "").toLowerCase().includes(q) ||
+          (p.nama_guru || "").toLowerCase().includes(q) ||
+          (p.nama_kelas || "").toLowerCase().includes(q) ||
+          (p.deskripsi || "").toLowerCase().includes(q),
       );
       renderTable(filtered);
     };
@@ -4838,8 +5092,10 @@ async function initProyekAdminPage() {
     };
 
     const modal = document.getElementById("adminProyekModal");
-    document.getElementById("btnAdminCloseModal").onclick = () => modal.classList.add("hidden");
-    document.getElementById("btnAdminDoneModal").onclick = () => modal.classList.add("hidden");
+    document.getElementById("btnAdminCloseModal").onclick = () =>
+      modal.classList.add("hidden");
+    document.getElementById("btnAdminDoneModal").onclick = () =>
+      modal.classList.add("hidden");
 
     const tbody = document.getElementById("adminProyekTableBody");
     tbody.onclick = async (e) => {
@@ -4857,8 +5113,10 @@ async function initProyekAdminPage() {
           document.getElementById("adminModalTarget").textContent = p.nama_kelas
             ? `Target: Kelas ${p.nama_kelas} (${p.kelompok_kelas || "-"})`
             : "Target: Semua Kelas";
-          document.getElementById("adminModalGuru").textContent = `Guru Pembuat: ${p.nama_guru || "Admin"} • Batas: ${formatTanggal(p.batas)}`;
-          document.getElementById("adminModalDeskripsi").textContent = p.deskripsi || "-";
+          document.getElementById("adminModalGuru").textContent =
+            `Guru Pembuat: ${p.nama_guru || "Admin"} • Batas: ${formatTanggal(p.batas)}`;
+          document.getElementById("adminModalDeskripsi").textContent =
+            p.deskripsi || "-";
 
           const subCont = document.getElementById("adminModalSubmissions");
           const subs = p.submissions || [];
@@ -4877,7 +5135,9 @@ async function initProyekAdminPage() {
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
-                  ${subs.map(s => `
+                  ${subs
+                    .map(
+                      (s) => `
                     <tr class="hover:bg-gray-50">
                       <td class="p-3 font-semibold text-gray-800">${escapeHTML(s.nama_siswa)}</td>
                       <td class="p-3 text-gray-500">${escapeHTML(s.nis || "-")}</td>
@@ -4889,12 +5149,14 @@ async function initProyekAdminPage() {
                         </div>
                       </td>
                       <td class="p-3">
-                        <span class="inline-block px-2 py-0.5 rounded font-semibold ${s.status === 'dinilai' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
-                          ${s.status === 'dinilai' ? `Nilai: ${s.nilai}` : 'Menunggu Penilaian'}
+                        <span class="inline-block px-2 py-0.5 rounded font-semibold ${s.status === "dinilai" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}">
+                          ${s.status === "dinilai" ? `Nilai: ${s.nilai}` : "Menunggu Penilaian"}
                         </span>
                       </td>
                     </tr>
-                  `).join("")}
+                  `,
+                    )
+                    .join("")}
                 </tbody>
               </table>
             `;
@@ -4909,10 +5171,14 @@ async function initProyekAdminPage() {
 
       if (delBtn) {
         const id = Number(delBtn.dataset.adminDelete);
-        const p = allProjects.find(item => item.id === id);
+        const p = allProjects.find((item) => item.id === id);
         if (!p) return;
 
-        if (confirm(`Hapus proyek "${p.judul}"?\n\nPerhatian: Seluruh submission tugas siswa pada proyek ini akan ikut terhapus.`)) {
+        if (
+          confirm(
+            `Hapus proyek "${p.judul}"?\n\nPerhatian: Seluruh submission tugas siswa pada proyek ini akan ikut terhapus.`,
+          )
+        ) {
           try {
             await request(`${API}/${id}`, { method: "DELETE" });
             alert(`Proyek "${p.judul}" berhasil dihapus.`);
@@ -4927,7 +5193,8 @@ async function initProyekAdminPage() {
   }
 
   try {
-    container.innerHTML = "<p class='text-gray-500'>Memuat data monitoring proyek...</p>";
+    container.innerHTML =
+      "<p class='text-gray-500'>Memuat data monitoring proyek...</p>";
     await loadData();
     renderPage();
   } catch (error) {
@@ -4940,9 +5207,9 @@ async function initProyekAdminPage() {
   }
 }
 
-// ==========================================
+//
 // 7. INTEGRASI HALAMAN PROYEK SISWA
-// ==========================================
+//
 async function initProyekSiswaPage() {
   const container = document.getElementById("proyek-container");
   if (!container) return;
@@ -4956,13 +5223,17 @@ async function initProyekSiswaPage() {
   }
 
   function escapeHTML(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    }[char]));
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 
   function formatTanggal(tglStr) {
@@ -4970,7 +5241,20 @@ async function initProyekSiswaPage() {
     const parts = String(tglStr).slice(0, 10).split("-");
     if (parts.length < 3) return tglStr;
     const [y, m, d] = parts;
-    const bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const bulan = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "Mei",
+      "Jun",
+      "Jul",
+      "Agu",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Des",
+    ];
     const bIdx = parseInt(m, 10) - 1;
     return `${parseInt(d, 10)} ${bulan[bIdx] || m} ${y}`;
   }
@@ -4982,7 +5266,8 @@ async function initProyekSiswaPage() {
   }
 
   try {
-    container.innerHTML = "<p class='text-gray-500'>Memuat daftar proyek pembelajaran untuk kelas Anda...</p>";
+    container.innerHTML =
+      "<p class='text-gray-500'>Memuat daftar proyek pembelajaran untuk kelas Anda...</p>";
 
     const res = await fetch(API, {
       headers: {
@@ -5031,26 +5316,27 @@ async function initProyekSiswaPage() {
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl">
-        ${list.map(p => {
-          const expired = isExpired(p.batas);
-          let badgeStatus = "";
-          let topBarColor = "bg-yellow-400";
+        ${list
+          .map((p) => {
+            const expired = isExpired(p.batas);
+            let badgeStatus = "";
+            let topBarColor = "bg-yellow-400";
 
-          if (p.submission_status === "dinilai") {
-            badgeStatus = `<span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded">Sudah Dinilai · Nilai: ${p.nilai}</span>`;
-            topBarColor = "bg-emerald-500";
-          } else if (p.submission_status === "menunggu_penilaian") {
-            badgeStatus = `<span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded">Menunggu Penilaian</span>`;
-            topBarColor = "bg-blue-500";
-          } else if (p.submission_status === "revisi") {
-            badgeStatus = `<span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded">Perlu Revisi</span>`;
-            topBarColor = "bg-amber-500";
-          } else {
-            badgeStatus = `<span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-2.5 py-1 rounded">Belum Dikumpulkan</span>`;
-            topBarColor = "bg-blue-600";
-          }
+            if (p.submission_status === "dinilai") {
+              badgeStatus = `<span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded">Sudah Dinilai · Nilai: ${p.nilai}</span>`;
+              topBarColor = "bg-emerald-500";
+            } else if (p.submission_status === "menunggu_penilaian") {
+              badgeStatus = `<span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded">Menunggu Penilaian</span>`;
+              topBarColor = "bg-blue-500";
+            } else if (p.submission_status === "revisi") {
+              badgeStatus = `<span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded">Perlu Revisi</span>`;
+              topBarColor = "bg-amber-500";
+            } else {
+              badgeStatus = `<span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-2.5 py-1 rounded">Belum Dikumpulkan</span>`;
+              topBarColor = "bg-blue-600";
+            }
 
-          return `
+            return `
             <a href="detail-proyek.html?id=${p.id}"
                class="bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all border border-gray-100 overflow-hidden flex flex-col justify-between group">
               <div>
@@ -5059,7 +5345,7 @@ async function initProyekSiswaPage() {
                   <div class="flex justify-between items-start gap-2 mb-3">
                     ${badgeStatus}
                     <span class="text-[11px] font-medium text-gray-400">
-                      ${p.nama_guru ? `Guru: ${escapeHTML(p.nama_guru)}` : ''}
+                      ${p.nama_guru ? `Guru: ${escapeHTML(p.nama_guru)}` : ""}
                     </span>
                   </div>
                   <h3 class="font-bold text-lg text-gray-800 group-hover:text-blue-600 transition">
@@ -5073,10 +5359,10 @@ async function initProyekSiswaPage() {
               <div class="p-6 pt-0 border-t border-gray-50 mt-2 flex justify-between items-center text-xs">
                 <div>
                   <span class="text-gray-400">Batas waktu:</span>
-                  <span class="font-semibold ${expired ? 'text-red-600' : 'text-gray-700'}">
+                  <span class="font-semibold ${expired ? "text-red-600" : "text-gray-700"}">
                     ${formatTanggal(p.batas)}
                   </span>
-                  ${expired ? '<span class="text-red-500 font-bold block text-[10px]">Lewat deadline</span>' : ''}
+                  ${expired ? '<span class="text-red-500 font-bold block text-[10px]">Lewat deadline</span>' : ""}
                 </div>
                 <span class="text-blue-600 font-bold group-hover:translate-x-1 transition flex items-center gap-1">
                   Buka Proyek →
@@ -5084,7 +5370,8 @@ async function initProyekSiswaPage() {
               </div>
             </a>
           `;
-        }).join("")}
+          })
+          .join("")}
       </div>
     `;
   } catch (error) {
@@ -5097,9 +5384,9 @@ async function initProyekSiswaPage() {
   }
 }
 
-// ==========================================
+//
 // 8. INTEGRASI HALAMAN DETAIL PROYEK SISWA
-// ==========================================
+//
 async function initDetailProyekSiswaPage() {
   const container = document.getElementById("detail-proyek-container");
   if (!container) return;
@@ -5113,13 +5400,17 @@ async function initDetailProyekSiswaPage() {
   }
 
   function escapeHTML(str) {
-    return String(str ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    }[char]));
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (char) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char],
+    );
   }
 
   function formatTanggal(tglStr) {
@@ -5127,7 +5418,20 @@ async function initDetailProyekSiswaPage() {
     const parts = String(tglStr).slice(0, 10).split("-");
     if (parts.length < 3) return tglStr;
     const [y, m, d] = parts;
-    const bulan = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const bulan = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "Mei",
+      "Jun",
+      "Jul",
+      "Agu",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Des",
+    ];
     const bIdx = parseInt(m, 10) - 1;
     return `${parseInt(d, 10)} ${bulan[bIdx] || m} ${y}`;
   }
@@ -5136,7 +5440,8 @@ async function initDetailProyekSiswaPage() {
   let projectId = urlParams.get("id");
 
   try {
-    container.innerHTML = "<p class='text-gray-500'>Memuat detail proyek pembelajaran...</p>";
+    container.innerHTML =
+      "<p class='text-gray-500'>Memuat detail proyek pembelajaran...</p>";
 
     // Jika parameter ID belum ada di URL, ambil proyek pertama dari daftar
     if (!projectId) {
@@ -5174,7 +5479,8 @@ async function initDetailProyekSiswaPage() {
       });
       if (cmRes.ok) {
         const cmData = await cmRes.json();
-        if (cmData.success && Array.isArray(cmData.data)) classmates = cmData.data;
+        if (cmData.success && Array.isArray(cmData.data))
+          classmates = cmData.data;
       }
     } catch (e) {}
 
@@ -5184,7 +5490,13 @@ async function initDetailProyekSiswaPage() {
     const userObj = userJson ? JSON.parse(userJson) : {};
     const userId = userObj.id || 5;
     if (classmates.length === 0 && userObj.id) {
-      classmates = [{ id: userObj.id, nama: userObj.nama || "Saya", nis: userObj.nis || "-" }];
+      classmates = [
+        {
+          id: userObj.id,
+          nama: userObj.nama || "Saya",
+          nis: userObj.nis || "-",
+        },
+      ];
     }
 
     let statusText = "Belum dikumpulkan";
@@ -5275,41 +5587,57 @@ async function initDetailProyekSiswaPage() {
           </div>
 
           <!-- KARTU HASIL PENGUMPULAN JIKA SUDAH DISUBMIT -->
-          ${sub ? `
+          ${
+            sub
+              ? `
             <div class="bg-blue-50 border border-blue-200 rounded-2xl p-6 mt-6">
               <h3 class="font-bold text-blue-900 text-base mb-2 flex items-center gap-2">
                 <span>✅</span> Pengumpulan Tugas Kelompok Anda
               </h3>
               <div class="text-xs text-blue-800 space-y-1.5 mt-2">
-                ${sub.nama_kelompok ? `<p><b>Kelompok:</b> ${escapeHTML(sub.nama_kelompok)}</p>` : ''}
+                ${sub.nama_kelompok ? `<p><b>Kelompok:</b> ${escapeHTML(sub.nama_kelompok)}</p>` : ""}
                 <p><b>Waktu Dikirim:</b> ${new Date(sub.submitted_at).toLocaleString("id-ID")}</p>
-                <p><b>Status:</b> <span class="capitalize font-semibold">${sub.submission_status.replace('_', ' ')}</span></p>
-                ${sub.file_laporan ? `<p><b>File Laporan:</b> <a href="${sub.file_laporan}" target="_blank" class="text-blue-700 underline font-semibold">Buka Laporan di Google Drive</a></p>` : ''}
-                ${sub.tautan_video ? `<p><b>Video Demo:</b> <a href="${sub.tautan_video}" target="_blank" class="text-blue-700 underline font-semibold">${escapeHTML(sub.tautan_video)}</a></p>` : ''}
-                ${Array.isArray(sub.members) && sub.members.length > 0 ? `
+                <p><b>Status:</b> <span class="capitalize font-semibold">${sub.submission_status.replace("_", " ")}</span></p>
+                ${sub.file_laporan ? `<p><b>File Laporan:</b> <a href="${sub.file_laporan}" target="_blank" class="text-blue-700 underline font-semibold">Buka Laporan di Google Drive</a></p>` : ""}
+                ${sub.tautan_video ? `<p><b>Video Demo:</b> <a href="${sub.tautan_video}" target="_blank" class="text-blue-700 underline font-semibold">${escapeHTML(sub.tautan_video)}</a></p>` : ""}
+                ${
+                  Array.isArray(sub.members) && sub.members.length > 0
+                    ? `
                   <div class="mt-3 pt-2 border-t border-blue-200">
                     <p class="font-bold text-blue-900 mb-1.5">Anggota Kelompok &amp; Role:</p>
                     <div class="space-y-1">
-                      ${sub.members.map(mem => `
+                      ${sub.members
+                        .map(
+                          (mem) => `
                         <div class="flex items-center justify-between bg-white/80 px-2.5 py-1.5 rounded-lg">
                           <span>${escapeHTML(mem.nama)} <span class="text-blue-600 font-semibold">(${escapeHTML(mem.role_kelompok)})</span></span>
-                          <span class="font-bold ${mem.nilai !== null && mem.nilai !== undefined ? 'text-emerald-700' : 'text-gray-400'}">
-                            ${mem.nilai !== null && mem.nilai !== undefined ? `Nilai: ${mem.nilai}` : 'Belum dinilai'}
+                          <span class="font-bold ${mem.nilai !== null && mem.nilai !== undefined ? "text-emerald-700" : "text-gray-400"}">
+                            ${mem.nilai !== null && mem.nilai !== undefined ? `Nilai: ${mem.nilai}` : "Belum dinilai"}
                           </span>
                         </div>
-                      `).join("")}
+                      `,
+                        )
+                        .join("")}
                     </div>
                   </div>
-                ` : ''}
-                ${sub.nilai !== null && sub.nilai !== undefined ? `
+                `
+                    : ""
+                }
+                ${
+                  sub.nilai !== null && sub.nilai !== undefined
+                    ? `
                   <div class="mt-3 p-3 bg-white rounded-xl border border-blue-200">
-                    <p class="text-sm font-bold text-emerald-700">Nilai Anda${sub.role_kelompok ? ` (${escapeHTML(sub.role_kelompok)})` : ''}: ${sub.nilai}</p>
+                    <p class="text-sm font-bold text-emerald-700">Nilai Anda${sub.role_kelompok ? ` (${escapeHTML(sub.role_kelompok)})` : ""}: ${sub.nilai}</p>
                     <p class="text-xs text-gray-600 mt-1"><b>Catatan Guru:</b> ${escapeHTML(sub.feedback || "Tugas telah diperiksa dengan baik.")}</p>
                   </div>
-                ` : ''}
+                `
+                    : ""
+                }
               </div>
             </div>
-          ` : ''}
+          `
+              : ""
+          }
         </div>
 
         <!-- FORM PENGUMPULAN PROYEK (1/3 KOLOM) -->
@@ -5370,9 +5698,12 @@ async function initDetailProyekSiswaPage() {
     function createMemberRow(defaultUserId = "", defaultRole = "Ketua") {
       const row = document.createElement("div");
       row.className = "flex gap-1.5 items-center member-row";
-      const opts = classmates.map(c =>
-        `<option value="${c.id}" ${String(c.id) === String(defaultUserId) ? "selected" : ""}>${escapeHTML(c.nama)} (${escapeHTML(c.nis || "-")})</option>`
-      ).join("");
+      const opts = classmates
+        .map(
+          (c) =>
+            `<option value="${c.id}" ${String(c.id) === String(defaultUserId) ? "selected" : ""}>${escapeHTML(c.nama)} (${escapeHTML(c.nis || "-")})</option>`,
+        )
+        .join("");
       row.innerHTML = `
         <select class="member-user field bg-white text-xs flex-1 py-1.5">
           <option value="">Pilih siswa...</option>
@@ -5414,26 +5745,32 @@ async function initDetailProyekSiswaPage() {
         const btn = document.getElementById("btn-submit-proyek");
 
         if (!fileInput.files || fileInput.files.length === 0) {
-          alertBox.className = "mb-4 p-3 rounded-xl text-xs bg-red-50 text-red-700 border border-red-200";
-          alertBox.textContent = "Silakan pilih file laporan yang akan diunggah.";
+          alertBox.className =
+            "mb-4 p-3 rounded-xl text-xs bg-red-50 text-red-700 border border-red-200";
+          alertBox.textContent =
+            "Silakan pilih file laporan yang akan diunggah.";
           alertBox.classList.remove("hidden");
           return;
         }
 
         const members = [];
         const seenIds = new Set();
-        document.querySelectorAll("#groupMembersList .member-row").forEach((row) => {
-          const uid = Number(row.querySelector(".member-user").value);
-          const role = row.querySelector(".member-role").value;
-          if (uid && !seenIds.has(uid)) {
-            seenIds.add(uid);
-            members.push({ user_id: uid, role_kelompok: role });
-          }
-        });
+        document
+          .querySelectorAll("#groupMembersList .member-row")
+          .forEach((row) => {
+            const uid = Number(row.querySelector(".member-user").value);
+            const role = row.querySelector(".member-role").value;
+            if (uid && !seenIds.has(uid)) {
+              seenIds.add(uid);
+              members.push({ user_id: uid, role_kelompok: role });
+            }
+          });
 
         if (members.length === 0) {
-          alertBox.className = "mb-4 p-3 rounded-xl text-xs bg-red-50 text-red-700 border border-red-200";
-          alertBox.textContent = "Pilih minimal satu anggota kelompok beserta rolenya.";
+          alertBox.className =
+            "mb-4 p-3 rounded-xl text-xs bg-red-50 text-red-700 border border-red-200";
+          alertBox.textContent =
+            "Pilih minimal satu anggota kelompok beserta rolenya.";
           alertBox.classList.remove("hidden");
           return;
         }
@@ -5458,23 +5795,30 @@ async function initDetailProyekSiswaPage() {
           const subData = await subRes.json().catch(() => ({}));
 
           if (!subRes.ok) {
-            throw new Error(subData.message || "Gagal mengumpulkan tugas proyek.");
+            throw new Error(
+              subData.message || "Gagal mengumpulkan tugas proyek.",
+            );
           }
 
-          alertBox.className = "mb-4 p-3 rounded-xl text-xs bg-green-50 text-green-700 border border-green-200";
-          alertBox.textContent = "Tugas proyek berhasil dikumpulkan dan tersimpan di cloud Google Drive!";
+          alertBox.className =
+            "mb-4 p-3 rounded-xl text-xs bg-green-50 text-green-700 border border-green-200";
+          alertBox.textContent =
+            "Tugas proyek berhasil dikumpulkan dan tersimpan di cloud Google Drive!";
           alertBox.classList.remove("hidden");
 
           setTimeout(() => {
             initDetailProyekSiswaPage();
           }, 1500);
         } catch (err) {
-          alertBox.className = "mb-4 p-3 rounded-xl text-xs bg-red-50 text-red-700 border border-red-200";
+          alertBox.className =
+            "mb-4 p-3 rounded-xl text-xs bg-red-50 text-red-700 border border-red-200";
           alertBox.textContent = err.message;
           alertBox.classList.remove("hidden");
         } finally {
           btn.disabled = false;
-          btn.textContent = sub ? "Kirim Ulang / Perbarui Tugas" : "Kirim Tugas Proyek";
+          btn.textContent = sub
+            ? "Kirim Ulang / Perbarui Tugas"
+            : "Kirim Tugas Proyek";
         }
       };
     }
@@ -5488,7 +5832,3 @@ async function initDetailProyekSiswaPage() {
     `;
   }
 }
-
-
-=======
->>>>>>> e461f324dece24e086541138b168e58b8aa6bd72
