@@ -4,9 +4,8 @@ const { Pool } = require("pg");
 const multer = require("multer");
 const cors = require("cors");
 const path = require("path");
-const fs = require("fs");
 const { google } = require("googleapis");
-const { PassThrough } = require("stream");
+const { Readable, PassThrough } = require("stream");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
@@ -17,101 +16,8 @@ const JWT_SECRET = process.env.JWT_SECRET;
 //
 // 1. KONFIGURASI DASAR SERVER
 //
-const BASE_UPLOAD_DIR = process.env.VERCEL
-  ? path.join("/tmp", "uploads")
-  : path.join(__dirname, "uploads");
 app.use(cors());
-app.use(express.json({ limit: "1mb" }));
-
-const MATERIAL_UPLOAD_DIR = path.join(BASE_UPLOAD_DIR, "materials");
-fs.mkdirSync(MATERIAL_UPLOAD_DIR, { recursive: true });
-app.use("/uploads", express.static(BASE_UPLOAD_DIR));
-
-const materialStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, MATERIAL_UPLOAD_DIR),
-  filename: (req, file, cb) => {
-    const safeName = path
-      .basename(file.originalname)
-      .replace(/[^a-zA-Z0-9._-]/g, "_");
-    cb(null, `${Date.now()}_${safeName}`);
-  },
-});
-
-const materialUpload = multer({
-  storage: materialStorage,
-  limits: { fileSize: 100 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    if (file.fieldname === "pdf_file") {
-      if (
-        file.mimetype === "application/pdf" ||
-        file.originalname.toLowerCase().endsWith(".pdf")
-      ) {
-        return cb(null, true);
-      }
-      return cb(new Error("File materi PDF harus berformat .pdf"));
-    }
-    if (file.fieldname === "video_file") {
-      if (file.mimetype.startsWith("video/")) {
-        return cb(null, true);
-      }
-      return cb(
-        new Error("File video harus berformat video (MP4, WebM, dll.)"),
-      );
-    }
-    cb(null, true);
-  },
-});
-
-function handleMaterialUpload(req, res, next) {
-  const ct = req.headers["content-type"] || "";
-  if (!ct.includes("multipart/form-data")) return next();
-  materialUpload.fields([
-    { name: "pdf_file", maxCount: 1 },
-    { name: "video_file", maxCount: 1 },
-  ])(req, res, (err) => {
-    if (err) {
-      return res.status(400).json({ success: false, message: err.message });
-    }
-    next();
-  });
-}
-
-const PROFILE_UPLOAD_DIR = path.join(BASE_UPLOAD_DIR, "profiles");
-fs.mkdirSync(PROFILE_UPLOAD_DIR, { recursive: true });
-
-const profileStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, PROFILE_UPLOAD_DIR),
-  filename: (req, file, cb) => {
-    const safeName = path
-      .basename(file.originalname)
-      .replace(/[^a-zA-Z0-9._-]/g, "_");
-    cb(null, `${Date.now()}_${safeName}`);
-  },
-});
-
-const profileUpload = multer({
-  storage: profileStorage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    if (file.mimetype && file.mimetype.startsWith("image/")) {
-      return cb(null, true);
-    }
-    return cb(
-      new Error("Foto profil harus berupa file gambar (JPG, PNG, WebP, dll.)"),
-    );
-  },
-});
-
-function handleProfileUpload(req, res, next) {
-  const ct = req.headers["content-type"] || "";
-  if (!ct.includes("multipart/form-data")) return next();
-  profileUpload.single("foto_profil")(req, res, (err) => {
-    if (err) {
-      return res.status(400).json({ success: false, message: err.message });
-    }
-    next();
-  });
-}
+app.use(express.json({ limit: "2mb" }));
 
 //
 // 2. KONEKSI DATABASE SUPABASE (POSTGRESQL)
@@ -127,8 +33,6 @@ const pool = new Pool({
   max: 10,
 });
 
-// Wrapper agar pemanggilan db.execute(sql, params) / db.query(sql, params)
-// mengembalikan format [rows] seperti pola kode sebelumnya
 const db = {
   async query(text, params = []) {
     const result = await pool.query(text, params);
@@ -172,29 +76,152 @@ const db = {
 };
 
 //
-// 3. GOOGLE DRIVE API
+// 3. GOOGLE DRIVE API & HELPER UPLOAD TERPUSAT
 //
 
 const KEYFILEPATH = path.join(__dirname, "credentials.json");
-
 const SCOPES = ["https://www.googleapis.com/auth/drive.file"];
+const GOOGLE_DRIVE_FOLDER_ID =
+  process.env.GOOGLE_DRIVE_FOLDER_ID || "1usx-UmNsBpSlbRoq0NyY6P8v2Jw_2Ars";
 
-const auth = new google.auth.GoogleAuth({
-  keyFile: KEYFILEPATH,
-  scopes: SCOPES,
-});
+function getDriveClient() {
+  const authOptions = {
+    scopes: SCOPES,
+  };
 
-const drive = google.drive({
-  version: "v3",
-  auth,
-});
+  if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
+    authOptions.credentials = JSON.parse(
+      process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
+    );
+  } else {
+    authOptions.keyFile = KEYFILEPATH;
+  }
 
-// ID folder Google Drive milik Ardu-Labs
-const GOOGLE_DRIVE_FOLDER_ID = "1mNKx4sKUAtrjYLDyu1LORLEiBtPjYi_d";
+  const driveAuth = new google.auth.GoogleAuth(authOptions);
+  return google.drive({
+    version: "v3",
+    auth: driveAuth,
+  });
+}
+
+async function uploadBufferToDrive(file, options = {}) {
+  const {
+    folderId = GOOGLE_DRIVE_FOLDER_ID,
+    prefix = "file",
+    makePublic = false,
+    directImageUrl = false,
+  } = options;
+
+  const driveClient = getDriveClient();
+  const safeName = path
+    .basename(file.originalname || "upload")
+    .replace(/[^a-zA-Z0-9._-]/g, "_");
+
+  const stream = Readable.from(file.buffer);
+  const created = await driveClient.files.create({
+    requestBody: {
+      name: `${prefix}_${Date.now()}_${safeName}`,
+      parents: folderId ? [folderId] : undefined,
+    },
+    media: {
+      mimeType: file.mimetype || "application/octet-stream",
+      body: stream,
+    },
+    fields: "id, webViewLink, webContentLink",
+    supportsAllDrives: true,
+  });
+
+  const fileId = created.data.id;
+
+  if (makePublic) {
+    await driveClient.permissions.create({
+      fileId,
+      requestBody: {
+        role: "reader",
+        type: "anyone",
+      },
+      supportsAllDrives: true,
+    });
+  }
+
+  const finalUrl = directImageUrl
+    ? `https://lh3.googleusercontent.com/d/${fileId}`
+    : created.data.webViewLink ||
+      `https://drive.google.com/file/d/${fileId}/view`;
+
+  return {
+    fileId,
+    url: finalUrl,
+    webViewLink: created.data.webViewLink,
+  };
+}
 
 //
-// 4. KONFIGURASI UPLOAD FILE
+// 4. KONFIGURASI UPLOAD FILE (MEMORY STORAGE -> GOOGLE DRIVE)
 //
+
+const materialUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.fieldname === "pdf_file") {
+      if (
+        file.mimetype === "application/pdf" ||
+        file.originalname.toLowerCase().endsWith(".pdf")
+      ) {
+        return cb(null, true);
+      }
+      return cb(new Error("File materi PDF harus berformat .pdf"));
+    }
+    if (file.fieldname === "video_file") {
+      if (file.mimetype && file.mimetype.startsWith("video/")) {
+        return cb(null, true);
+      }
+      return cb(
+        new Error("File video harus berformat video (MP4, WebM, dll.)"),
+      );
+    }
+    cb(null, true);
+  },
+});
+
+function handleMaterialUpload(req, res, next) {
+  const ct = req.headers["content-type"] || "";
+  if (!ct.includes("multipart/form-data")) return next();
+  materialUpload.fields([
+    { name: "pdf_file", maxCount: 1 },
+    { name: "video_file", maxCount: 1 },
+  ])(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    next();
+  });
+}
+
+const profileUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype && file.mimetype.startsWith("image/")) {
+      return cb(null, true);
+    }
+    return cb(
+      new Error("Foto profil harus berupa file gambar (JPG, PNG, WebP, dll.)"),
+    );
+  },
+});
+
+function handleProfileUpload(req, res, next) {
+  const ct = req.headers["content-type"] || "";
+  if (!ct.includes("multipart/form-data")) return next();
+  profileUpload.single("foto_profil")(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    next();
+  });
+}
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -530,7 +557,12 @@ app.put(
 
       let fotoProfil = currentUser.foto_profil;
       if (req.file) {
-        fotoProfil = `/uploads/profiles/${req.file.filename}`;
+        const uploaded = await uploadBufferToDrive(req.file, {
+          prefix: "avatar",
+          makePublic: true,
+          directImageUrl: true,
+        });
+        fotoProfil = uploaded.url;
       } else if (body.clear_foto === "true") {
         fotoProfil = null;
       }
@@ -780,7 +812,12 @@ app.put(
 
       let fotoProfil = guru[0].foto_profil;
       if (req.file) {
-        fotoProfil = `/uploads/profiles/${req.file.filename}`;
+        const uploaded = await uploadBufferToDrive(req.file, {
+          prefix: "avatar_guru",
+          makePublic: true,
+          directImageUrl: true,
+        });
+        fotoProfil = uploaded.url;
       } else if (body.clear_foto === "true") {
         fotoProfil = null;
       }
@@ -1161,7 +1198,12 @@ app.put(
 
       let fotoProfil = siswa[0].foto_profil;
       if (req.file) {
-        fotoProfil = `/uploads/profiles/${req.file.filename}`;
+        const uploaded = await uploadBufferToDrive(req.file, {
+          prefix: "avatar_siswa",
+          makePublic: true,
+          directImageUrl: true,
+        });
+        fotoProfil = uploaded.url;
       } else if (body.clear_foto === "true") {
         fotoProfil = null;
       }
@@ -1949,16 +1991,24 @@ app.post(
 
       const uploadedVideo = req.files?.video_file?.[0];
       const uploadedPdf = req.files?.pdf_file?.[0];
-      const video_url = uploadedVideo
-        ? `/uploads/materials/${uploadedVideo.filename}`
-        : body.video_url
-          ? String(body.video_url).trim()
-          : null;
-      const pdf_url = uploadedPdf
-        ? `/uploads/materials/${uploadedPdf.filename}`
-        : body.pdf_url
-          ? String(body.pdf_url).trim()
-          : null;
+
+      let video_url = body.video_url ? String(body.video_url).trim() : null;
+      if (uploadedVideo) {
+        const upVid = await uploadBufferToDrive(uploadedVideo, {
+          prefix: "materi_video",
+          makePublic: true,
+        });
+        video_url = upVid.url;
+      }
+
+      let pdf_url = body.pdf_url ? String(body.pdf_url).trim() : null;
+      if (uploadedPdf) {
+        const upPdf = await uploadBufferToDrive(uploadedPdf, {
+          prefix: "materi_pdf",
+          makePublic: true,
+        });
+        pdf_url = upPdf.url;
+      }
 
       if (!judul || judul.length > 180) {
         return res.status(400).json({
@@ -2100,16 +2150,25 @@ app.put(
 
       const uploadedVideo = req.files?.video_file?.[0];
       const uploadedPdf = req.files?.pdf_file?.[0];
+
       let video_url = existing[0].video_url;
       if (uploadedVideo) {
-        video_url = `/uploads/materials/${uploadedVideo.filename}`;
+        const upVid = await uploadBufferToDrive(uploadedVideo, {
+          prefix: "materi_video",
+          makePublic: true,
+        });
+        video_url = upVid.url;
       } else if (body.video_url !== undefined) {
         video_url = body.video_url ? String(body.video_url).trim() : null;
       }
 
       let pdf_url = existing[0].pdf_url;
       if (uploadedPdf) {
-        pdf_url = `/uploads/materials/${uploadedPdf.filename}`;
+        const upPdf = await uploadBufferToDrive(uploadedPdf, {
+          prefix: "materi_pdf",
+          makePublic: true,
+        });
+        pdf_url = upPdf.url;
       } else if (body.clear_pdf === "true") {
         pdf_url = null;
       } else if (body.pdf_url !== undefined) {
@@ -3505,27 +3564,13 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
   let uploadedFileId = null;
 
   try {
-    const bufferStream = new PassThrough();
-
-    bufferStream.end(req.file.buffer);
-
-    const driveResponse = await drive.files.create({
-      requestBody: {
-        name: `${Date.now()}_${path.basename(req.file.originalname)}`,
-        parents: [GOOGLE_DRIVE_FOLDER_ID],
-      },
-
-      media: {
-        mimeType: req.file.mimetype,
-        body: bufferStream,
-      },
-
-      fields: "id, webViewLink",
+    const uploaded = await uploadBufferToDrive(req.file, {
+      prefix: "submission",
+      makePublic: true,
     });
 
-    uploadedFileId = driveResponse.data.id;
-
-    const file_laporan_url = driveResponse.data.webViewLink;
+    uploadedFileId = uploaded.fileId;
+    const file_laporan_url = uploaded.url;
 
     if (!file_laporan_url) {
       throw new Error("Link file Google Drive tidak ditemukan.");
@@ -3603,8 +3648,10 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
 
     if (uploadedFileId) {
       try {
-        await drive.files.delete({
+        const driveClient = getDriveClient();
+        await driveClient.files.delete({
           fileId: uploadedFileId,
+          supportsAllDrives: true,
         });
       } catch (cleanupError) {
         console.error("Gagal menghapus file Drive:", cleanupError.message);
@@ -3910,11 +3957,13 @@ async function startServer() {
 
     console.log(`Jumlah tabel: ${tables.length}`);
 
-    app.listen(PORT, () => {
-      console.log("====");
-      console.log(`Server berjalan di http://localhost:${PORT}`);
-      console.log("====");
-    });
+    if (!process.env.VERCEL) {
+      app.listen(PORT, () => {
+        console.log("====");
+        console.log(`Server berjalan di http://localhost:${PORT}`);
+        console.log("====");
+      });
+    }
   } catch (error) {
     console.error("====");
     console.error("GAGAL MENJALANKAN BACKEND");
@@ -3923,4 +3972,8 @@ async function startServer() {
   }
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+module.exports = app;
