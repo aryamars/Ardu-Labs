@@ -1,3 +1,19 @@
+/* ===== Helper Konfigurasi URL API Global ===== */
+const API_BASE_URL = ["localhost", "127.0.0.1", ""].includes(
+  window.location.hostname,
+)
+  ? ""
+  : "";
+
+function apiUrl(endpointPath) {
+  if (!endpointPath) return "";
+  if (/^https?:\/\//i.test(endpointPath)) return endpointPath;
+  const cleanPath = endpointPath.startsWith("/")
+    ? endpointPath
+    : `/${endpointPath}`;
+  return `${API_BASE_URL}${cleanPath}`;
+}
+
 /* ===== Helper Escaping Global ===== */
 function escapeHTMLGlobal(str) {
   return String(str ?? "").replace(
@@ -126,12 +142,7 @@ function renderSidebar() {
     }
   }
 
-  const photoUrl =
-    user && user.foto_profil
-      ? user.foto_profil.startsWith("/")
-        ? `http://localhost:3000${user.foto_profil}`
-        : user.foto_profil
-      : null;
+  const photoUrl = user && user.foto_profil ? apiUrl(user.foto_profil) : null;
   const fallbackAvatarHtml = lucideIcon(
     displayAvatarIcon,
     "w-7 h-7 text-blue-600",
@@ -228,18 +239,29 @@ function renderSidebar() {
   // Touch drag-to-open from left edge & drag-to-close on sidebar (Android & iOS)
   let dragStartX = null;
   let dragCurrentX = null;
-  dragEdge.addEventListener("touchstart", (e) => {
-    if (!isMobile()) return;
-    dragStartX = e.touches[0].clientX;
-    dragCurrentX = dragStartX;
-    el.style.transition = "none";
-  }, { passive: true });
-  dragEdge.addEventListener("touchmove", (e) => {
-    if (dragStartX === null || !isMobile()) return;
-    dragCurrentX = e.touches[0].clientX;
-    const dx = Math.max(0, Math.min(el.offsetWidth, dragCurrentX - dragStartX));
-    el.style.transform = `translateX(${dx - el.offsetWidth}px)`;
-  }, { passive: true });
+  dragEdge.addEventListener(
+    "touchstart",
+    (e) => {
+      if (!isMobile()) return;
+      dragStartX = e.touches[0].clientX;
+      dragCurrentX = dragStartX;
+      el.style.transition = "none";
+    },
+    { passive: true },
+  );
+  dragEdge.addEventListener(
+    "touchmove",
+    (e) => {
+      if (dragStartX === null || !isMobile()) return;
+      dragCurrentX = e.touches[0].clientX;
+      const dx = Math.max(
+        0,
+        Math.min(el.offsetWidth, dragCurrentX - dragStartX),
+      );
+      el.style.transform = `translateX(${dx - el.offsetWidth}px)`;
+    },
+    { passive: true },
+  );
   dragEdge.addEventListener("touchend", () => {
     if (dragStartX === null || !isMobile()) return;
     const dx = dragCurrentX - dragStartX;
@@ -251,18 +273,31 @@ function renderSidebar() {
     dragCurrentX = null;
   });
 
-  el.addEventListener("touchstart", (e) => {
-    if (!isMobile() || !el.classList.contains("mobile-open")) return;
-    dragStartX = e.touches[0].clientX;
-    dragCurrentX = dragStartX;
-    el.style.transition = "none";
-  }, { passive: true });
-  el.addEventListener("touchmove", (e) => {
-    if (dragStartX === null || !isMobile() || !el.classList.contains("mobile-open")) return;
-    dragCurrentX = e.touches[0].clientX;
-    const dx = Math.min(0, dragCurrentX - dragStartX);
-    el.style.transform = `translateX(${dx}px)`;
-  }, { passive: true });
+  el.addEventListener(
+    "touchstart",
+    (e) => {
+      if (!isMobile() || !el.classList.contains("mobile-open")) return;
+      dragStartX = e.touches[0].clientX;
+      dragCurrentX = dragStartX;
+      el.style.transition = "none";
+    },
+    { passive: true },
+  );
+  el.addEventListener(
+    "touchmove",
+    (e) => {
+      if (
+        dragStartX === null ||
+        !isMobile() ||
+        !el.classList.contains("mobile-open")
+      )
+        return;
+      dragCurrentX = e.touches[0].clientX;
+      const dx = Math.min(0, dragCurrentX - dragStartX);
+      el.style.transform = `translateX(${dx}px)`;
+    },
+    { passive: true },
+  );
   el.addEventListener("touchend", () => {
     if (dragStartX === null || !isMobile()) return;
     const dx = dragCurrentX - dragStartX;
@@ -340,11 +375,7 @@ function openProfileModal() {
 
   const fallbackEmoji =
     user.role === "admin" ? "🛠️" : user.role === "guru" ? "👨‍🏫" : "👨‍🎓";
-  const currentPhoto = user.foto_profil
-    ? user.foto_profil.startsWith("/")
-      ? `http://localhost:3000${user.foto_profil}`
-      : user.foto_profil
-    : null;
+  const currentPhoto = user.foto_profil ? apiUrl(user.foto_profil) : null;
 
   const identityNote =
     user.role === "guru"
@@ -479,7 +510,7 @@ function openProfileModal() {
     saveBtn.textContent = "Menyimpan...";
 
     try {
-      const res = await fetch("http://localhost:3000/api/auth/profile", {
+      const res = await fetch(apiUrl("/api/auth/profile"), {
         method: "PUT",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
@@ -546,7 +577,7 @@ async function syncUserProfile() {
   }
 
   try {
-    const res = await fetch("http://localhost:3000/api/auth/me", {
+    const res = await fetch(apiUrl("/api/auth/me"), {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) {
@@ -585,7 +616,7 @@ async function handleLogin(e) {
   button.innerText = "Memproses...";
 
   try {
-    const response = await fetch("http://localhost:3000/api/auth/login", {
+    const response = await fetch(apiUrl("/api/auth/login"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1057,7 +1088,7 @@ async function initGuruPage() {
     return;
   }
 
-  const API = "http://localhost:3000/api/admin/guru";
+  const API = apiUrl("/api/admin/guru");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -1271,11 +1302,7 @@ async function initGuruPage() {
 
     tbody.innerHTML = guruData
       .map((guru, index) => {
-        const gFoto = guru.foto_profil
-          ? guru.foto_profil.startsWith("/")
-            ? `http://localhost:3000${guru.foto_profil}`
-            : guru.foto_profil
-          : null;
+        const gFoto = guru.foto_profil ? apiUrl(guru.foto_profil) : null;
         const avatarHtml = gFoto
           ? `<img src="${escapeHTML(gFoto)}" alt="" class="w-8 h-8 rounded-full object-cover inline-block mr-2 border">`
           : `<span class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 inline-flex items-center justify-center mr-2 text-xs font-bold">👨‍🏫</span>`;
@@ -1325,9 +1352,7 @@ async function initGuruPage() {
     if (guru) {
       extras.classList.remove("hidden");
       if (guru.foto_profil) {
-        fotoLink.href = guru.foto_profil.startsWith("/")
-          ? `http://localhost:3000${guru.foto_profil}`
-          : guru.foto_profil;
+        fotoLink.href = apiUrl(guru.foto_profil);
         fotoCur.classList.remove("hidden");
       } else {
         fotoCur.classList.add("hidden");
@@ -1489,8 +1514,8 @@ async function initGuruPage() {
  */
 
 async function initSiswaPage() {
-  const API = "http://localhost:3000/api/admin/siswa";
-  const CLASS_API = "http://localhost:3000/api/admin/kelas";
+  const API = apiUrl("/api/admin/siswa");
+  const CLASS_API = apiUrl("/api/admin/kelas");
 
   const container = document.getElementById("crud");
   const token = sessionStorage.getItem("token");
@@ -1889,11 +1914,7 @@ async function initSiswaPage() {
 
     tbody.innerHTML = filtered
       .map((siswa, index) => {
-        const sFoto = siswa.foto_profil
-          ? siswa.foto_profil.startsWith("/")
-            ? `http://localhost:3000${siswa.foto_profil}`
-            : siswa.foto_profil
-          : null;
+        const sFoto = siswa.foto_profil ? apiUrl(siswa.foto_profil) : null;
         const sAvatar = sFoto
           ? `<img src="${escapeHTML(sFoto)}" alt="" class="w-8 h-8 rounded-full object-cover inline-block mr-2 border">`
           : `<span class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 inline-flex items-center justify-center mr-2 text-xs font-bold">👨‍🎓</span>`;
@@ -2007,9 +2028,7 @@ async function initSiswaPage() {
       sExtras.classList.remove("hidden");
       document.getElementById("siswa-email").value = siswa.email || "";
       if (siswa.foto_profil) {
-        sFotoLink.href = siswa.foto_profil.startsWith("/")
-          ? `http://localhost:3000${siswa.foto_profil}`
-          : siswa.foto_profil;
+        sFotoLink.href = apiUrl(siswa.foto_profil);
         sFotoCur.classList.remove("hidden");
       } else {
         sFotoCur.classList.add("hidden");
@@ -2220,7 +2239,7 @@ async function initSiswaPage() {
  */
 
 async function initKelasPage() {
-  const API = "http://localhost:3000/api/admin/kelas";
+  const API = apiUrl("/api/admin/kelas");
   const GURU_API = `${API}/guru`;
 
   const container = document.getElementById("crud");
@@ -2750,7 +2769,7 @@ async function initMateriGuruPage() {
   const container = document.getElementById("crud");
   if (!container) return;
 
-  const API = "http://localhost:3000/api/materials";
+  const API = apiUrl("/api/materials");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -3086,9 +3105,7 @@ async function initMateriGuruPage() {
     const clearPdf = document.getElementById("materi-clear-pdf");
     if (clearPdf) clearPdf.checked = false;
     if (material?.pdf_url) {
-      pdfLink.href = material.pdf_url.startsWith("/")
-        ? `http://localhost:3000${material.pdf_url}`
-        : material.pdf_url;
+      pdfLink.href = apiUrl(material.pdf_url);
       pdfCurrent.classList.remove("hidden");
     } else {
       pdfCurrent.classList.add("hidden");
@@ -3127,17 +3144,13 @@ async function initMateriGuruPage() {
     const mediaLinks = document.getElementById("previewMediaLinks");
     const links = [];
     if (m.video_url) {
-      const vUrl = m.video_url.startsWith("/")
-        ? `http://localhost:3000${m.video_url}`
-        : m.video_url;
+      const vUrl = apiUrl(m.video_url);
       links.push(
         `<a href="${escapeHTML(vUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold">▶ Buka Video Pembelajaran ↗</a>`,
       );
     }
     if (m.pdf_url) {
-      const pUrl = m.pdf_url.startsWith("/")
-        ? `http://localhost:3000${m.pdf_url}`
-        : m.pdf_url;
+      const pUrl = apiUrl(m.pdf_url);
       links.push(
         `<a href="${escapeHTML(pUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold">📄 Buka / Unduh PDF ↗</a>`,
       );
@@ -3301,7 +3314,7 @@ async function initMateriAdminPage() {
   const container = document.getElementById("crud");
   if (!container) return;
 
-  const API = "http://localhost:3000/api/materials";
+  const API = apiUrl("/api/materials");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -3492,17 +3505,13 @@ async function initMateriAdminPage() {
       const admMediaLinks = document.getElementById("admMediaLinks");
       const links = [];
       if (m.video_url) {
-        const vUrl = m.video_url.startsWith("/")
-          ? `http://localhost:3000${m.video_url}`
-          : m.video_url;
+        const vUrl = apiUrl(m.video_url);
         links.push(
           `<a href="${escapeHTML(vUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 text-xs font-semibold">▶ Buka Video Pembelajaran ↗</a>`,
         );
       }
       if (m.pdf_url) {
-        const pUrl = m.pdf_url.startsWith("/")
-          ? `http://localhost:3000${m.pdf_url}`
-          : m.pdf_url;
+        const pUrl = apiUrl(m.pdf_url);
         links.push(
           `<a href="${escapeHTML(pUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold">📄 Buka / Unduh PDF ↗</a>`,
         );
@@ -3599,7 +3608,7 @@ async function initMateriSiswaPage() {
   const container = document.getElementById("materi-container");
   if (!container) return;
 
-  const API = "http://localhost:3000/api/materials";
+  const API = apiUrl("/api/materials");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -3809,7 +3818,7 @@ async function initModulSiswaPage() {
   const container = document.getElementById("modul-content");
   if (!container) return;
 
-  const API = "http://localhost:3000/api/materials";
+  const API = apiUrl("/api/materials");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -4086,7 +4095,7 @@ async function initModulSiswaPage() {
       per_pertemuan: [],
     };
     try {
-      const qRes = await fetch("http://localhost:3000/api/quiz/summary", {
+      const qRes = await fetch(apiUrl("/api/quiz/summary"), {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (qRes.ok) {
@@ -4105,11 +4114,7 @@ async function initModulSiswaPage() {
       } catch (e) {}
     }
 
-    const rawVideoUrl = m.video_url
-      ? m.video_url.startsWith("/")
-        ? `http://localhost:3000${m.video_url}`
-        : m.video_url
-      : null;
+    const rawVideoUrl = m.video_url ? apiUrl(m.video_url) : null;
     const ytEmbed = getYouTubeEmbedUrl(rawVideoUrl);
 
     let videoSectionHtml = "";
@@ -4157,11 +4162,7 @@ async function initModulSiswaPage() {
       `;
     }
 
-    const rawPdfUrl = m.pdf_url
-      ? m.pdf_url.startsWith("/")
-        ? `http://localhost:3000${m.pdf_url}`
-        : m.pdf_url
-      : null;
+    const rawPdfUrl = m.pdf_url ? apiUrl(m.pdf_url) : null;
     const pdfSectionHtml = rawPdfUrl
       ? `
       <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -4323,7 +4324,7 @@ async function initModulSiswaPage() {
         btn.textContent = "Menyimpan...";
 
         try {
-          const qRes = await fetch("http://localhost:3000/api/quiz/submit", {
+          const qRes = await fetch(apiUrl("/api/quiz/submit"), {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -4389,7 +4390,7 @@ async function initProyekGuruPage() {
   const container = document.getElementById("crud");
   if (!container) return;
 
-  const API = "http://localhost:3000/api/projects";
+  const API = apiUrl("/api/projects");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -4938,7 +4939,7 @@ async function initProyekAdminPage() {
   const container = document.getElementById("crud");
   if (!container) return;
 
-  const API = "http://localhost:3000/api/projects";
+  const API = apiUrl("/api/projects");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -5325,7 +5326,7 @@ async function initProyekSiswaPage() {
   const container = document.getElementById("proyek-container");
   if (!container) return;
 
-  const API = "http://localhost:3000/api/projects";
+  const API = apiUrl("/api/projects");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -5502,7 +5503,7 @@ async function initDetailProyekSiswaPage() {
   const container = document.getElementById("detail-proyek-container");
   if (!container) return;
 
-  const API = "http://localhost:3000/api/projects";
+  const API = apiUrl("/api/projects");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -5898,7 +5899,7 @@ async function initDetailProyekSiswaPage() {
         btn.textContent = "Mengunggah file ke Google Drive...";
 
         try {
-          const subRes = await fetch("http://localhost:3000/api/submission", {
+          const subRes = await fetch(apiUrl("/api/submission"), {
             method: "POST",
             body: formData,
           });
