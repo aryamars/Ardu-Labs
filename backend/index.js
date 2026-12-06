@@ -5,7 +5,7 @@ const multer = require("multer");
 const cors = require("cors");
 const path = require("path");
 const { google } = require("googleapis");
-const { Readable, PassThrough } = require("stream");
+const { Readable } = require("stream");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
@@ -17,12 +17,12 @@ const JWT_SECRET = process.env.JWT_SECRET;
 // 1. KONFIGURASI DASAR SERVER
 //
 app.use(cors());
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "4mb" }));
+app.use(express.urlencoded({ extended: true, limit: "4mb" }));
 
 //
 // 2. KONEKSI DATABASE SUPABASE (POSTGRESQL)
 //
-
 if (!process.env.DATABASE_URL) {
   console.warn("Peringatan: DATABASE_URL belum diatur di environment (.env).");
 }
@@ -78,11 +78,26 @@ const db = {
 //
 // 3. GOOGLE DRIVE API & HELPER UPLOAD TERPUSAT
 //
-
 const KEYFILEPATH = path.join(__dirname, "credentials.json");
 const SCOPES = ["https://www.googleapis.com/auth/drive.file"];
-const GOOGLE_DRIVE_FOLDER_ID =
-  process.env.GOOGLE_DRIVE_FOLDER_ID || "1usx-UmNsBpSlbRoq0NyY6P8v2Jw_2Ars";
+const GOOGLE_DRIVE_FOLDER_ID = (
+  process.env.GOOGLE_DRIVE_FOLDER_ID || "1usx-UmNsBpSlbRoq0NyY6P8v2Jw_2Ars"
+).trim();
+
+function parseServiceAccountCredentials(rawEnv) {
+  let cleaned = String(rawEnv || "").trim();
+  if (
+    (cleaned.startsWith("'") && cleaned.endsWith("'")) ||
+    (cleaned.startsWith('"') && cleaned.endsWith('"'))
+  ) {
+    cleaned = cleaned.slice(1, -1);
+  }
+  const parsed = JSON.parse(cleaned);
+  if (parsed && typeof parsed.private_key === "string") {
+    parsed.private_key = parsed.private_key.replace(/\\n/g, "\n");
+  }
+  return parsed;
+}
 
 function getDriveClient() {
   const authOptions = {
@@ -90,7 +105,7 @@ function getDriveClient() {
   };
 
   if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
-    authOptions.credentials = JSON.parse(
+    authOptions.credentials = parseServiceAccountCredentials(
       process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
     );
   } else {
@@ -158,11 +173,13 @@ async function uploadBufferToDrive(file, options = {}) {
 
 //
 // 4. KONFIGURASI UPLOAD FILE (MEMORY STORAGE -> GOOGLE DRIVE)
+// Batas payload Vercel Serverless Function adalah 4.5 MB
 //
+const MAX_VERCEL_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 const materialUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 15 * 1024 * 1024 },
+  limits: { fileSize: MAX_VERCEL_UPLOAD_BYTES },
   fileFilter: (req, file, cb) => {
     if (file.fieldname === "pdf_file") {
       if (
@@ -193,7 +210,11 @@ function handleMaterialUpload(req, res, next) {
     { name: "video_file", maxCount: 1 },
   ])(req, res, (err) => {
     if (err) {
-      return res.status(400).json({ success: false, message: err.message });
+      const msg =
+        err.code === "LIMIT_FILE_SIZE"
+          ? "Ukuran file terlalu besar (maksimal 4 MB di server Vercel). Gunakan tautan Google Drive/YouTube untuk file besar."
+          : err.message;
+      return res.status(400).json({ success: false, message: msg });
     }
     next();
   });
@@ -201,7 +222,7 @@ function handleMaterialUpload(req, res, next) {
 
 const profileUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: MAX_VERCEL_UPLOAD_BYTES },
   fileFilter: (req, file, cb) => {
     if (file.mimetype && file.mimetype.startsWith("image/")) {
       return cb(null, true);
@@ -217,23 +238,39 @@ function handleProfileUpload(req, res, next) {
   if (!ct.includes("multipart/form-data")) return next();
   profileUpload.single("foto_profil")(req, res, (err) => {
     if (err) {
-      return res.status(400).json({ success: false, message: err.message });
+      const msg =
+        err.code === "LIMIT_FILE_SIZE"
+          ? "Ukuran foto profil maksimal 4 MB."
+          : err.message;
+      return res.status(400).json({ success: false, message: msg });
     }
     next();
   });
 }
 
-const upload = multer({
+const submissionUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 20 * 1024 * 1024,
+    fileSize: MAX_VERCEL_UPLOAD_BYTES,
   },
 });
+
+function handleSubmissionUpload(req, res, next) {
+  submissionUpload.single("file_laporan")(req, res, (err) => {
+    if (err) {
+      const msg =
+        err.code === "LIMIT_FILE_SIZE"
+          ? "Ukuran file laporan maksimal 4 MB."
+          : err.message;
+      return res.status(400).json({ success: false, message: msg });
+    }
+    next();
+  });
+}
 
 //
 // 5. TEST BACKEND DAN DATABASE
 //
-
 app.get("/api/health", async (req, res) => {
   try {
     await db.query("SELECT 1");
@@ -251,6 +288,8 @@ app.get("/api/health", async (req, res) => {
       success: true,
       message: "Backend aktif dan Supabase PostgreSQL terhubung.",
       database: "postgres (supabase)",
+      driveConfigured: Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_JSON),
+      driveFolderId: GOOGLE_DRIVE_FOLDER_ID,
       tableCount: tableNames.length,
       tables: tableNames,
     });
@@ -268,10 +307,9 @@ app.get("/api/health", async (req, res) => {
 //
 // 6. AUTENTIKASI LOGIN ARDU-LABS
 //
-
 app.post("/api/auth/login", async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
 
     if (!username || !password) {
       return res.status(400).json({
@@ -292,7 +330,7 @@ app.post("/api/auth/login", async (req, res) => {
        FROM users
        WHERE username = $1
        LIMIT 1`,
-      [username.trim()],
+      [String(username).trim()],
     );
 
     if (users.length === 0) {
@@ -303,7 +341,6 @@ app.post("/api/auth/login", async (req, res) => {
     }
 
     const user = users[0];
-
     const passwordValid = await bcrypt.compare(password, user.password_hash);
 
     if (!passwordValid) {
@@ -374,10 +411,8 @@ app.post("/api/auth/login", async (req, res) => {
 //
 // MIDDLEWARE AUTENTIKASI JWT
 //
-
 function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
-
   const token = authHeader && authHeader.split(" ")[1];
 
   if (!token) {
@@ -389,7 +424,6 @@ function authenticateToken(req, res, next) {
 
   try {
     req.user = jwt.verify(token, JWT_SECRET);
-
     next();
   } catch (error) {
     return res.status(403).json({
@@ -415,7 +449,6 @@ function requireRole(...allowedRoles) {
 //
 // CEK IDENTITAS PENGGUNA LOGIN
 //
-
 app.get("/api/auth/me", authenticateToken, async (req, res) => {
   try {
     const [users] = await db.execute(
@@ -608,7 +641,7 @@ app.put(
       console.error("Update own profile error:", error);
       return res.status(500).json({
         success: false,
-        message: "Gagal memperbarui profil.",
+        message: `Gagal memperbarui profil: ${error.message}`,
       });
     }
   },
@@ -617,8 +650,6 @@ app.put(
 //
 // 7. API MANAJEMEN DATA GURU
 //
-
-// GET: Mengambil seluruh data Guru
 app.get(
   "/api/admin/guru",
   authenticateToken,
@@ -648,7 +679,6 @@ app.get(
   },
 );
 
-// POST: Menambahkan akun Guru baru
 app.post(
   "/api/admin/guru",
   authenticateToken,
@@ -752,7 +782,6 @@ app.post(
   },
 );
 
-// PUT: Mengubah data Guru (termasuk foto_profil & reset password opsional)
 app.put(
   "/api/admin/guru/:id",
   authenticateToken,
@@ -855,7 +884,6 @@ app.put(
   },
 );
 
-// DELETE: Menghapus akun Guru
 app.delete(
   "/api/admin/guru/:id",
   authenticateToken,
@@ -909,8 +937,6 @@ app.delete(
 //
 // API MANAJEMEN DATA SISWA
 //
-
-// GET: Mengambil daftar kelas untuk pilihan form Siswa
 app.get(
   "/api/admin/siswa/kelas",
   authenticateToken,
@@ -938,7 +964,6 @@ app.get(
   },
 );
 
-// GET: Mengambil seluruh data Siswa
 app.get(
   "/api/admin/siswa",
   authenticateToken,
@@ -981,7 +1006,6 @@ app.get(
   },
 );
 
-// POST: Menambahkan akun Siswa baru
 app.post(
   "/api/admin/siswa",
   authenticateToken,
@@ -1119,7 +1143,6 @@ app.post(
   },
 );
 
-// PUT: Mengubah data Siswa (termasuk email, foto_profil & reset password opsional)
 app.put(
   "/api/admin/siswa/:id",
   authenticateToken,
@@ -1271,7 +1294,6 @@ app.put(
   },
 );
 
-// DELETE: Menghapus akun Siswa
 app.delete(
   "/api/admin/siswa/:id",
   authenticateToken,
@@ -1341,8 +1363,6 @@ app.delete(
 /*
    API MANAJEMEN DATA KELAS
  */
-
-// GET: Mengambil seluruh data kelas
 app.get(
   "/api/admin/kelas",
   authenticateToken,
@@ -1389,7 +1409,6 @@ app.get(
   },
 );
 
-// GET: Mengambil daftar Guru untuk dropdown
 app.get(
   "/api/admin/kelas/guru",
   authenticateToken,
@@ -1418,7 +1437,6 @@ app.get(
   },
 );
 
-// POST: Menambahkan kelas
 app.post(
   "/api/admin/kelas",
   authenticateToken,
@@ -1520,7 +1538,6 @@ app.post(
   },
 );
 
-// PUT: Mengubah data kelas
 app.put(
   "/api/admin/kelas/:id",
   authenticateToken,
@@ -1643,7 +1660,6 @@ app.put(
   },
 );
 
-// DELETE: Menghapus kelas
 app.delete(
   "/api/admin/kelas/:id",
   authenticateToken,
@@ -1693,8 +1709,6 @@ app.delete(
 //
 // 8. MANAJEMEN MATERI PEMBELAJARAN (MATERIALS)
 //
-
-// GET: Opsi kelas untuk pengisian materi guru/admin
 app.get(
   "/api/materials/kelas-options",
   authenticateToken,
@@ -1730,7 +1744,6 @@ app.get(
   },
 );
 
-// GET: Mengambil daftar materi berdasarkan peran pengguna
 app.get("/api/materials", authenticateToken, async (req, res) => {
   try {
     const role = req.user.role;
@@ -1860,7 +1873,6 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
   }
 });
 
-// GET: Mengambil detail satu materi berdasarkan ID
 app.get("/api/materials/:id", authenticateToken, async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -1972,7 +1984,6 @@ app.get("/api/materials/:id", authenticateToken, async (req, res) => {
   }
 });
 
-// POST: Menambahkan materi baru (Guru / Admin)
 app.post(
   "/api/materials",
   authenticateToken,
@@ -2096,13 +2107,12 @@ app.post(
       console.error("Create material error:", error);
       return res.status(500).json({
         success: false,
-        message: "Gagal menyimpan materi pembelajaran.",
+        message: `Gagal menyimpan materi pembelajaran: ${error.message}`,
       });
     }
   },
 );
 
-// PUT: Mengubah materi (Guru pemilik atau Admin)
 app.put(
   "/api/materials/:id",
   authenticateToken,
@@ -2242,13 +2252,12 @@ app.put(
       console.error("Update material error:", error);
       return res.status(500).json({
         success: false,
-        message: "Gagal memperbarui materi pembelajaran.",
+        message: `Gagal memperbarui materi pembelajaran: ${error.message}`,
       });
     }
   },
 );
 
-// DELETE: Menghapus materi (Guru pemilik atau Admin)
 app.delete(
   "/api/materials/:id",
   authenticateToken,
@@ -2303,8 +2312,6 @@ app.delete(
 //
 // 6. INTEGRASI DATA PROYEK (PjBL)
 //
-
-// GET: Daftar teman sekelas siswa untuk pembentukan kelompok proyek
 app.get(
   "/api/projects/classmates",
   authenticateToken,
@@ -2337,7 +2344,6 @@ app.get(
   },
 );
 
-// GET: Opsi kelas untuk penugasan proyek oleh guru/admin
 app.get(
   "/api/projects/kelas-options",
   authenticateToken,
@@ -2373,7 +2379,6 @@ app.get(
   },
 );
 
-// GET: Mengambil daftar proyek berdasarkan peran pengguna
 app.get("/api/projects", authenticateToken, async (req, res) => {
   try {
     const role = req.user.role;
@@ -2483,7 +2488,6 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
   }
 });
 
-// GET: Mengambil detail satu proyek berdasarkan ID
 app.get("/api/projects/:id", authenticateToken, async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -2623,7 +2627,6 @@ app.get("/api/projects/:id", authenticateToken, async (req, res) => {
   }
 });
 
-// POST: Menambahkan proyek baru (Guru / Admin)
 app.post(
   "/api/projects",
   authenticateToken,
@@ -2722,7 +2725,6 @@ app.post(
   },
 );
 
-// PUT: Mengubah proyek (Guru pemilik atau Admin)
 app.put(
   "/api/projects/:id",
   authenticateToken,
@@ -2833,7 +2835,6 @@ app.put(
   },
 );
 
-// DELETE: Menghapus proyek (Guru pemilik atau Admin)
 app.delete(
   "/api/projects/:id",
   authenticateToken,
@@ -2888,8 +2889,6 @@ app.delete(
 //
 // API STATISTIK DASHBOARD (DATA REAL)
 //
-
-// GET: Statistik dashboard untuk Admin
 app.get(
   "/api/dashboard/admin",
   authenticateToken,
@@ -2928,7 +2927,6 @@ app.get(
   },
 );
 
-// GET: Statistik dashboard untuk Guru (data milik guru yang login)
 app.get(
   "/api/dashboard/guru",
   authenticateToken,
@@ -2973,7 +2971,6 @@ app.get(
   },
 );
 
-// GET: Statistik dashboard untuk Siswa
 app.get(
   "/api/dashboard/siswa",
   authenticateToken,
@@ -3125,7 +3122,6 @@ app.get(
 //
 // API KUIS FORMATIF (AKUMULASI 8 PERTEMUAN / 20 SOAL) & NILAI SISWA
 //
-
 async function getFormativeQuizSummary(userId) {
   const [rows] = await db.execute(
     `SELECT pertemuan, correct_count, total_questions, score, answers_json, submitted_at
@@ -3158,7 +3154,6 @@ async function getFormativeQuizSummary(userId) {
   };
 }
 
-// POST: Simpan hasil kuis formatif per pertemuan siswa
 app.post(
   "/api/quiz/submit",
   authenticateToken,
@@ -3244,7 +3239,6 @@ app.post(
   },
 );
 
-// GET: Ringkasan akumulasi kuis formatif siswa
 app.get(
   "/api/quiz/summary",
   authenticateToken,
@@ -3266,7 +3260,6 @@ app.get(
   },
 );
 
-// GET: Daftar nilai lengkap siswa (Akumulasi Kuis Formatif + Nilai Proyek)
 app.get(
   "/api/student/grades",
   authenticateToken,
@@ -3325,7 +3318,6 @@ app.get(
 //
 // API TES KELAS KONTROL (PRETEST & POSTTEST 20 SOAL)
 //
-
 async function ensureControlTestFeedbackColumns() {
   const cols = [
     "ADD COLUMN IF NOT EXISTS feedback TEXT NULL",
@@ -3525,7 +3517,6 @@ app.post(
 //
 // 6. TEST API
 //
-
 app.get("/api", (req, res) => {
   res.json({
     success: true,
@@ -3536,8 +3527,7 @@ app.get("/api", (req, res) => {
 //
 // 7. API PENGUMPULAN TUGAS
 //
-
-app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
+app.post("/api/submission", handleSubmissionUpload, async (req, res) => {
   const user_id = Number(req.body.user_id);
   const proyek_id = Number(req.body.proyek_id);
   const tautan_video = req.body.tautan_video || null;
@@ -3660,7 +3650,7 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Gagal memproses pengumpulan tugas.",
+      message: `Gagal memproses pengumpulan tugas: ${error.message}`,
     });
   }
 });
@@ -3668,8 +3658,6 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
 //
 // API PENILAIAN & MONITORING PROGRESS GURU
 //
-
-// GET: Monitoring progress kuis formatif siswa & daftar penugasan kelompok
 app.get(
   "/api/guru/penilaian",
   authenticateToken,
@@ -3794,7 +3782,6 @@ app.get(
   },
 );
 
-// POST: Simpan nilai per role anggota kelompok
 app.post(
   "/api/guru/penilaian/grade",
   authenticateToken,
@@ -3935,45 +3922,23 @@ app.post(
 );
 
 //
-// 8. MENJALANKAN SERVER
+// 8. MENJALANKAN SERVER LOKAL & EKSPOR HANDLER VERCEL
 //
-
-async function startServer() {
-  try {
-    await db.query("SELECT 1");
-
-    console.log("====");
-    console.log("ARDU-LABS BACKEND");
-    console.log("====");
-    console.log("Supabase PostgreSQL berhasil terhubung!");
-    console.log("Database: postgres (supabase)");
-
-    const [tables] = await db.query(
-      `SELECT tablename
-       FROM pg_tables
-       WHERE schemaname = 'public'
-       ORDER BY tablename ASC`,
-    );
-
-    console.log(`Jumlah tabel: ${tables.length}`);
-
-    if (!process.env.VERCEL) {
+if (require.main === module) {
+  (async () => {
+    try {
+      await db.query("SELECT 1");
+      console.log("====");
+      console.log("ARDU-LABS BACKEND");
+      console.log("====");
+      console.log("Supabase PostgreSQL berhasil terhubung!");
       app.listen(PORT, () => {
-        console.log("====");
         console.log(`Server berjalan di http://localhost:${PORT}`);
-        console.log("====");
       });
+    } catch (error) {
+      console.error("GAGAL MENJALANKAN BACKEND:", error.message);
     }
-  } catch (error) {
-    console.error("====");
-    console.error("GAGAL MENJALANKAN BACKEND");
-    console.error(error.message);
-    console.error("====");
-  }
-}
-
-if (!process.env.VERCEL) {
-  startServer();
+  })();
 }
 
 module.exports = app;
