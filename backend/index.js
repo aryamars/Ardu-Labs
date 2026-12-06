@@ -1,6 +1,6 @@
 require("dotenv").config();
 const express = require("express");
-const mysql = require("mysql2/promise");
+const { Pool } = require("pg");
 const multer = require("multer");
 const cors = require("cors");
 const path = require("path");
@@ -9,6 +9,7 @@ const { google } = require("googleapis");
 const { PassThrough } = require("stream");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -111,19 +112,62 @@ function handleProfileUpload(req, res, next) {
 }
 
 //
-// 2. KONEKSI DATABASE MYSQL XAMPP
+// 2. KONEKSI DATABASE SUPABASE (POSTGRESQL)
 //
 
-const db = mysql.createPool({
-  host: "localhost",
-  port: 3306,
-  user: "root",
-  password: "",
-  database: "ardulabs_db",
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
+if (!process.env.DATABASE_URL) {
+  console.warn("Peringatan: DATABASE_URL belum diatur di environment (.env).");
+}
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+  max: 10,
 });
+
+// Wrapper agar pemanggilan db.execute(sql, params) / db.query(sql, params)
+// mengembalikan format [rows] seperti pola kode sebelumnya
+const db = {
+  async query(text, params = []) {
+    const result = await pool.query(text, params);
+    return [result.rows, result];
+  },
+  async execute(text, params = []) {
+    const result = await pool.query(text, params);
+    return [result.rows, result];
+  },
+  async getConnection() {
+    const client = await pool.connect();
+    let inTx = false;
+    return {
+      async query(text, params = []) {
+        const result = await client.query(text, params);
+        return [result.rows, result];
+      },
+      async execute(text, params = []) {
+        const result = await client.query(text, params);
+        return [result.rows, result];
+      },
+      async beginTransaction() {
+        await client.query("BEGIN");
+        inTx = true;
+      },
+      async commit() {
+        await client.query("COMMIT");
+        inTx = false;
+      },
+      async rollback() {
+        if (inTx) {
+          await client.query("ROLLBACK");
+          inTx = false;
+        }
+      },
+      release() {
+        client.release();
+      },
+    };
+  },
+};
 
 //
 // 3. GOOGLE DRIVE API
@@ -165,14 +209,19 @@ app.get("/api/health", async (req, res) => {
   try {
     await db.query("SELECT 1");
 
-    const [tables] = await db.query("SHOW TABLES");
+    const [tables] = await db.query(
+      `SELECT tablename
+       FROM pg_tables
+       WHERE schemaname = 'public'
+       ORDER BY tablename ASC`,
+    );
 
-    const tableNames = tables.map((row) => Object.values(row)[0]);
+    const tableNames = tables.map((row) => row.tablename);
 
     res.status(200).json({
       success: true,
-      message: "Backend aktif dan MySQL terhubung.",
-      database: "ardulabs_db",
+      message: "Backend aktif dan Supabase PostgreSQL terhubung.",
+      database: "postgres (supabase)",
       tableCount: tableNames.length,
       tables: tableNames,
     });
@@ -195,7 +244,6 @@ app.post("/api/auth/login", async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    // Validasi input
     if (!username || !password) {
       return res.status(400).json({
         success: false,
@@ -210,12 +258,11 @@ app.post("/api/auth/login", async (req, res) => {
       });
     }
 
-    // Cari akun berdasarkan username
     const [users] = await db.execute(
       `SELECT id, username, password_hash, role, nama, email, nip, nis, mapel, foto_profil
-             FROM users
-             WHERE username = ?
-             LIMIT 1`,
+       FROM users
+       WHERE username = $1
+       LIMIT 1`,
       [username.trim()],
     );
 
@@ -228,7 +275,6 @@ app.post("/api/auth/login", async (req, res) => {
 
     const user = users[0];
 
-    // Verifikasi password menggunakan bcrypt
     const passwordValid = await bcrypt.compare(password, user.password_hash);
 
     if (!passwordValid) {
@@ -238,14 +284,13 @@ app.post("/api/auth/login", async (req, res) => {
       });
     }
 
-    // Ambil info kelas & kelompok penelitian jika peran adalah siswa
     let studentInfo = null;
     if (user.role === "siswa") {
       const [classInfo] = await db.execute(
         `SELECT c.id AS class_id, c.nama AS nama_kelas, c.kelompok
          FROM class_members cm
          JOIN classes c ON cm.class_id = c.id
-         WHERE cm.siswa_id = ?
+         WHERE cm.siswa_id = $1
          LIMIT 1`,
         [user.id],
       );
@@ -254,7 +299,6 @@ app.post("/api/auth/login", async (req, res) => {
       }
     }
 
-    // Buat token autentikasi
     const token = jwt.sign(
       {
         id: user.id,
@@ -297,6 +341,7 @@ app.post("/api/auth/login", async (req, res) => {
     });
   }
 });
+
 //
 // MIDDLEWARE AUTENTIKASI JWT
 //
@@ -337,6 +382,7 @@ function requireRole(...allowedRoles) {
     next();
   };
 }
+
 //
 // CEK IDENTITAS PENGGUNA LOGIN
 //
@@ -345,9 +391,9 @@ app.get("/api/auth/me", authenticateToken, async (req, res) => {
   try {
     const [users] = await db.execute(
       `SELECT id, username, nama, email, role, nip, nis, mapel, foto_profil
-             FROM users
-             WHERE id = ?
-             LIMIT 1`,
+       FROM users
+       WHERE id = $1
+       LIMIT 1`,
       [req.user.id],
     );
 
@@ -365,7 +411,7 @@ app.get("/api/auth/me", authenticateToken, async (req, res) => {
         `SELECT c.id AS class_id, c.nama AS nama_kelas, c.kelompok
          FROM class_members cm
          JOIN classes c ON cm.class_id = c.id
-         WHERE cm.siswa_id = ?
+         WHERE cm.siswa_id = $1
          LIMIT 1`,
         [userData.id],
       );
@@ -403,7 +449,7 @@ app.put(
       const body = req.body || {};
       const [users] = await db.execute(
         `SELECT id, username, password_hash, role, nama, email, nip, nis, mapel, foto_profil
-         FROM users WHERE id = ? LIMIT 1`,
+         FROM users WHERE id = $1 LIMIT 1`,
         [req.user.id],
       );
 
@@ -442,7 +488,7 @@ app.put(
 
       if (username !== currentUser.username) {
         const [dupUser] = await db.execute(
-          `SELECT id FROM users WHERE username = ? AND id != ? LIMIT 1`,
+          `SELECT id FROM users WHERE username = $1 AND id != $2 LIMIT 1`,
           [username, currentUser.id],
         );
         if (dupUser.length > 0) {
@@ -489,8 +535,8 @@ app.put(
 
       await db.execute(
         `UPDATE users
-         SET nama = ?, username = ?, email = ?, password_hash = ?, foto_profil = ?
-         WHERE id = ?`,
+         SET nama = $1, username = $2, email = $3, password_hash = $4, foto_profil = $5
+         WHERE id = $6`,
         [nama, username, email, passwordHash, fotoProfil, currentUser.id],
       );
 
@@ -500,7 +546,7 @@ app.put(
           `SELECT c.id AS class_id, c.nama AS nama_kelas, c.kelompok
            FROM class_members cm
            JOIN classes c ON cm.class_id = c.id
-           WHERE cm.siswa_id = ? LIMIT 1`,
+           WHERE cm.siswa_id = $1 LIMIT 1`,
           [currentUser.id],
         );
         if (classInfo.length > 0) studentInfo = classInfo[0];
@@ -533,6 +579,7 @@ app.put(
     }
   },
 );
+
 //
 // 7. API MANAJEMEN DATA GURU
 //
@@ -546,9 +593,9 @@ app.get(
     try {
       const [gurus] = await db.execute(
         `SELECT id, username, nama, nip, email, mapel, foto_profil
-                 FROM users
-                 WHERE role = 'guru'
-                 ORDER BY nama ASC`,
+         FROM users
+         WHERE role = 'guru'
+         ORDER BY nama ASC`,
       );
 
       return res.status(200).json({
@@ -579,7 +626,6 @@ app.post(
       const email = String(req.body.email || "").trim() || null;
       const mapel = String(req.body.mapel || "").trim();
 
-      // Validasi input
       if (!nama || !nip || !mapel) {
         return res.status(400).json({
           success: false,
@@ -587,11 +633,10 @@ app.post(
         });
       }
 
-      // Periksa apakah NIP sudah digunakan
       const [existingGuru] = await db.execute(
         `SELECT id FROM users
-                 WHERE nip = ? AND role = 'guru'
-                 LIMIT 1`,
+         WHERE nip = $1 AND role = 'guru'
+         LIMIT 1`,
         [nip],
       );
 
@@ -602,7 +647,6 @@ app.post(
         });
       }
 
-      // Membuat username dari nama Guru
       let baseUsername = nama
         .normalize("NFKD")
         .replace(/[\u0300-\u036f]/g, "")
@@ -614,15 +658,14 @@ app.post(
         baseUsername = "guru";
       }
 
-      // Memastikan username tidak bentrok
       let username = baseUsername;
       let counter = 1;
 
       while (true) {
         const [existingUsername] = await db.execute(
           `SELECT id FROM users
-                     WHERE username = ?
-                     LIMIT 1`,
+           WHERE username = $1
+           LIMIT 1`,
           [username],
         );
 
@@ -634,14 +677,13 @@ app.post(
         counter++;
       }
 
-      // Password awal menggunakan NIP
       const passwordHash = await bcrypt.hash(nip, 10);
 
-      // Simpan akun Guru ke MySQL
-      const [result] = await db.execute(
+      const [rows] = await db.execute(
         `INSERT INTO users
-                 (username, password_hash, role, nama, email, nip, mapel)
-                 VALUES (?, ?, 'guru', ?, ?, ?, ?)`,
+         (username, password_hash, role, nama, email, nip, mapel)
+         VALUES ($1, $2, 'guru', $3, $4, $5, $6)
+         RETURNING id`,
         [username, passwordHash, nama, email, nip, mapel],
       );
 
@@ -649,7 +691,7 @@ app.post(
         success: true,
         message: "Akun Guru berhasil dibuat.",
         data: {
-          id: result.insertId,
+          id: rows[0].id,
           nama: nama,
           nip: nip,
           email: email,
@@ -661,7 +703,7 @@ app.post(
     } catch (error) {
       console.error("Create guru error:", error);
 
-      if (error.code === "ER_DUP_ENTRY") {
+      if (error.code === "23505" || error.code === "ER_DUP_ENTRY") {
         return res.status(409).json({
           success: false,
           message: "Data Guru sudah terdaftar atau terjadi duplikasi.",
@@ -675,6 +717,7 @@ app.post(
     }
   },
 );
+
 // PUT: Mengubah data Guru (termasuk foto_profil & reset password opsional)
 app.put(
   "/api/admin/guru/:id",
@@ -707,8 +750,8 @@ app.put(
 
       const [guru] = await db.execute(
         `SELECT id, foto_profil, password_hash FROM users
-                 WHERE id = ? AND role = 'guru'
-                 LIMIT 1`,
+         WHERE id = $1 AND role = 'guru'
+         LIMIT 1`,
         [id],
       );
 
@@ -721,8 +764,8 @@ app.put(
 
       const [nipCheck] = await db.execute(
         `SELECT id FROM users
-                 WHERE nip = ? AND id != ?
-                 LIMIT 1`,
+         WHERE nip = $1 AND id != $2
+         LIMIT 1`,
         [nip, id],
       );
 
@@ -753,8 +796,8 @@ app.put(
 
       await db.execute(
         `UPDATE users
-                 SET nama = ?, nip = ?, email = ?, mapel = ?, foto_profil = ?, password_hash = ?
-                 WHERE id = ? AND role = 'guru'`,
+         SET nama = $1, nip = $2, email = $3, mapel = $4, foto_profil = $5, password_hash = $6
+         WHERE id = $7 AND role = 'guru'`,
         [nama, nip, email, mapel, fotoProfil, passwordHash, id],
       );
 
@@ -772,6 +815,7 @@ app.put(
     }
   },
 );
+
 // DELETE: Menghapus akun Guru
 app.delete(
   "/api/admin/guru/:id",
@@ -790,8 +834,8 @@ app.delete(
 
       const [guru] = await db.execute(
         `SELECT id, nama FROM users
-                 WHERE id = ? AND role = 'guru'
-                 LIMIT 1`,
+         WHERE id = $1 AND role = 'guru'
+         LIMIT 1`,
         [id],
       );
 
@@ -804,7 +848,7 @@ app.delete(
 
       await db.execute(
         `DELETE FROM users
-                 WHERE id = ? AND role = 'guru'`,
+         WHERE id = $1 AND role = 'guru'`,
         [id],
       );
 
@@ -836,8 +880,8 @@ app.get(
     try {
       const [kelas] = await db.execute(
         `SELECT id, nama, kelompok
-                 FROM classes
-                 ORDER BY nama ASC`,
+         FROM classes
+         ORDER BY nama ASC`,
       );
 
       return res.json({
@@ -864,22 +908,22 @@ app.get(
     try {
       const [siswa] = await db.execute(
         `SELECT
-                    u.id,
-                    u.nama,
-                    u.nis,
-                    u.email,
-                    u.username,
-                    u.foto_profil,
-                    cm.class_id,
-                    c.nama AS kelas,
-                    c.kelompok
-                 FROM users u
-                 LEFT JOIN class_members cm
-                    ON cm.siswa_id = u.id
-                 LEFT JOIN classes c
-                    ON c.id = cm.class_id
-                 WHERE u.role = 'siswa'
-                 ORDER BY u.nama ASC`,
+           u.id,
+           u.nama,
+           u.nis,
+           u.email,
+           u.username,
+           u.foto_profil,
+           cm.class_id,
+           c.nama AS kelas,
+           c.kelompok
+         FROM users u
+         LEFT JOIN class_members cm
+           ON cm.siswa_id = u.id
+         LEFT JOIN classes c
+           ON c.id = cm.class_id
+         WHERE u.role = 'siswa'
+         ORDER BY u.nama ASC`,
       );
 
       return res.json({
@@ -920,8 +964,8 @@ app.post(
 
       const [existingNis] = await connection.execute(
         `SELECT id FROM users
-                 WHERE nis = ?
-                 LIMIT 1`,
+         WHERE nis = $1
+         LIMIT 1`,
         [nis],
       );
 
@@ -934,9 +978,9 @@ app.post(
 
       const [kelas] = await connection.execute(
         `SELECT id, nama, kelompok
-                 FROM classes
-                 WHERE id = ?
-                 LIMIT 1`,
+         FROM classes
+         WHERE id = $1
+         LIMIT 1`,
         [classId],
       );
 
@@ -964,8 +1008,8 @@ app.post(
       while (true) {
         const [existingUsername] = await connection.execute(
           `SELECT id FROM users
-                     WHERE username = ?
-                     LIMIT 1`,
+           WHERE username = $1
+           LIMIT 1`,
           [username],
         );
 
@@ -977,23 +1021,25 @@ app.post(
         counter++;
       }
 
-      // Password awal menggunakan NIS
       const passwordHash = await bcrypt.hash(nis, 10);
 
       await connection.beginTransaction();
 
-      const [result] = await connection.execute(
+      const [insertedRows] = await connection.execute(
         `INSERT INTO users
-                 (username, password_hash, role, nama, nis)
-                 VALUES (?, ?, 'siswa', ?, ?)`,
+         (username, password_hash, role, nama, nis)
+         VALUES ($1, $2, 'siswa', $3, $4)
+         RETURNING id`,
         [username, passwordHash, nama, nis],
       );
 
+      const newStudentId = insertedRows[0].id;
+
       await connection.execute(
         `INSERT INTO class_members
-                 (class_id, siswa_id)
-                 VALUES (?, ?)`,
-        [classId, result.insertId],
+         (class_id, siswa_id)
+         VALUES ($1, $2)`,
+        [classId, newStudentId],
       );
 
       await connection.commit();
@@ -1002,7 +1048,7 @@ app.post(
         success: true,
         message: "Akun Siswa berhasil dibuat.",
         data: {
-          id: result.insertId,
+          id: newStudentId,
           nama,
           nis,
           username,
@@ -1017,7 +1063,7 @@ app.post(
 
       console.error("Create siswa error:", error);
 
-      if (error.code === "ER_DUP_ENTRY") {
+      if (error.code === "23505" || error.code === "ER_DUP_ENTRY") {
         return res.status(409).json({
           success: false,
           message: "NIS atau username sudah digunakan.",
@@ -1071,8 +1117,8 @@ app.put(
 
       const [siswa] = await connection.execute(
         `SELECT id, email, foto_profil, password_hash FROM users
-                 WHERE id = ? AND role = 'siswa'
-                 LIMIT 1`,
+         WHERE id = $1 AND role = 'siswa'
+         LIMIT 1`,
         [id],
       );
 
@@ -1085,8 +1131,8 @@ app.put(
 
       const [nisCheck] = await connection.execute(
         `SELECT id FROM users
-                 WHERE nis = ? AND id != ?
-                 LIMIT 1`,
+         WHERE nis = $1 AND id != $2
+         LIMIT 1`,
         [nis, id],
       );
 
@@ -1099,8 +1145,8 @@ app.put(
 
       const [kelas] = await connection.execute(
         `SELECT id FROM classes
-                 WHERE id = ?
-                 LIMIT 1`,
+         WHERE id = $1
+         LIMIT 1`,
         [classId],
       );
 
@@ -1135,22 +1181,21 @@ app.put(
 
       await connection.execute(
         `UPDATE users
-                 SET nama = ?, nis = ?, email = ?, foto_profil = ?, password_hash = ?
-                 WHERE id = ? AND role = 'siswa'`,
+         SET nama = $1, nis = $2, email = $3, foto_profil = $4, password_hash = $5
+         WHERE id = $6 AND role = 'siswa'`,
         [nama, nis, finalEmail, fotoProfil, passwordHash, id],
       );
 
-      // Satu siswa diasumsikan hanya memiliki satu kelas
       await connection.execute(
         `DELETE FROM class_members
-                 WHERE siswa_id = ?`,
+         WHERE siswa_id = $1`,
         [id],
       );
 
       await connection.execute(
         `INSERT INTO class_members
-                 (class_id, siswa_id)
-                 VALUES (?, ?)`,
+         (class_id, siswa_id)
+         VALUES ($1, $2)`,
         [classId, id],
       );
 
@@ -1165,7 +1210,7 @@ app.put(
 
       console.error("Update siswa error:", error);
 
-      if (error.code === "ER_DUP_ENTRY") {
+      if (error.code === "23505" || error.code === "ER_DUP_ENTRY") {
         return res.status(409).json({
           success: false,
           message: "Data Siswa mengalami duplikasi.",
@@ -1200,9 +1245,9 @@ app.delete(
 
       const [siswa] = await db.execute(
         `SELECT id, nama
-                 FROM users
-                 WHERE id = ? AND role = 'siswa'
-                 LIMIT 1`,
+         FROM users
+         WHERE id = $1 AND role = 'siswa'
+         LIMIT 1`,
         [id],
       );
 
@@ -1213,11 +1258,10 @@ app.delete(
         });
       }
 
-      // Lindungi riwayat pengumpulan dan penilaian tugas
       const [submissions] = await db.execute(
         `SELECT COUNT(*) AS total
-                 FROM submission
-                 WHERE user_id = ?`,
+         FROM submission
+         WHERE user_id = $1`,
         [id],
       );
 
@@ -1231,7 +1275,7 @@ app.delete(
 
       await db.execute(
         `DELETE FROM users
-                 WHERE id = ? AND role = 'siswa'`,
+         WHERE id = $1 AND role = 'siswa'`,
         [id],
       );
 
@@ -1250,7 +1294,7 @@ app.delete(
   },
 );
 
-/* 
+/*
    API MANAJEMEN DATA KELAS
  */
 
@@ -1262,28 +1306,28 @@ app.get(
   async (req, res) => {
     try {
       const [kelas] = await db.execute(`
-                SELECT
-                    c.id,
-                    c.nama,
-                    c.kelompok,
-                    c.guru_id,
-                    c.mapel,
-                    c.kapasitas,
-                    u.nama AS nama_guru,
-                    COUNT(cm.id) AS jumlah_siswa
-                FROM classes c
-                LEFT JOIN users u ON c.guru_id = u.id
-                LEFT JOIN class_members cm ON c.id = cm.class_id
-                GROUP BY
-                    c.id,
-                    c.nama,
-                    c.kelompok,
-                    c.guru_id,
-                    c.mapel,
-                    c.kapasitas,
-                    u.nama
-                ORDER BY c.nama ASC
-            `);
+        SELECT
+          c.id,
+          c.nama,
+          c.kelompok,
+          c.guru_id,
+          c.mapel,
+          c.kapasitas,
+          u.nama AS nama_guru,
+          COUNT(cm.id) AS jumlah_siswa
+        FROM classes c
+        LEFT JOIN users u ON c.guru_id = u.id
+        LEFT JOIN class_members cm ON c.id = cm.class_id
+        GROUP BY
+          c.id,
+          c.nama,
+          c.kelompok,
+          c.guru_id,
+          c.mapel,
+          c.kapasitas,
+          u.nama
+        ORDER BY c.nama ASC
+      `);
 
       return res.json({
         success: true,
@@ -1309,11 +1353,11 @@ app.get(
   async (req, res) => {
     try {
       const [guru] = await db.execute(`
-                SELECT id, nama, mapel
-                FROM users
-                WHERE role = 'guru'
-                ORDER BY nama ASC
-            `);
+        SELECT id, nama, mapel
+        FROM users
+        WHERE role = 'guru'
+        ORDER BY nama ASC
+      `);
 
       return res.json({
         success: true,
@@ -1367,8 +1411,8 @@ app.post(
       if (guru_id !== null) {
         const [guru] = await db.execute(
           `SELECT id FROM users
-                     WHERE id = ? AND role = 'guru'
-                     LIMIT 1`,
+           WHERE id = $1 AND role = 'guru'
+           LIMIT 1`,
           [guru_id],
         );
 
@@ -1382,8 +1426,8 @@ app.post(
 
       const [existing] = await db.execute(
         `SELECT id FROM classes
-                 WHERE nama = ?
-                 LIMIT 1`,
+         WHERE nama = $1
+         LIMIT 1`,
         [nama],
       );
 
@@ -1394,10 +1438,11 @@ app.post(
         });
       }
 
-      const [result] = await db.execute(
+      const [rows] = await db.execute(
         `INSERT INTO classes
-                 (nama, kelompok, guru_id, mapel, kapasitas)
-                 VALUES (?, ?, ?, ?, ?)`,
+         (nama, kelompok, guru_id, mapel, kapasitas)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id`,
         [nama, kelompok, guru_id, mapel, kapasitas],
       );
 
@@ -1405,7 +1450,7 @@ app.post(
         success: true,
         message: "Kelas berhasil ditambahkan.",
         data: {
-          id: result.insertId,
+          id: rows[0].id,
           nama,
           kelompok,
           guru_id,
@@ -1416,7 +1461,7 @@ app.post(
     } catch (error) {
       console.error("Create kelas error:", error);
 
-      if (error.code === "ER_DUP_ENTRY") {
+      if (error.code === "23505" || error.code === "ER_DUP_ENTRY") {
         return res.status(409).json({
           success: false,
           message: "Nama kelas sudah digunakan.",
@@ -1466,7 +1511,7 @@ app.put(
       }
 
       const [kelas] = await db.execute(
-        `SELECT id FROM classes WHERE id = ? LIMIT 1`,
+        `SELECT id FROM classes WHERE id = $1 LIMIT 1`,
         [id],
       );
 
@@ -1479,8 +1524,8 @@ app.put(
 
       const [duplicate] = await db.execute(
         `SELECT id FROM classes
-                 WHERE nama = ? AND id != ?
-                 LIMIT 1`,
+         WHERE nama = $1 AND id != $2
+         LIMIT 1`,
         [nama, id],
       );
 
@@ -1501,8 +1546,8 @@ app.put(
 
         const [guru] = await db.execute(
           `SELECT id FROM users
-                     WHERE id = ? AND role = 'guru'
-                     LIMIT 1`,
+           WHERE id = $1 AND role = 'guru'
+           LIMIT 1`,
           [guru_id],
         );
 
@@ -1516,8 +1561,8 @@ app.put(
 
       const [members] = await db.execute(
         `SELECT COUNT(*) AS total
-                 FROM class_members
-                 WHERE class_id = ?`,
+         FROM class_members
+         WHERE class_id = $1`,
         [id],
       );
 
@@ -1530,12 +1575,12 @@ app.put(
 
       await db.execute(
         `UPDATE classes
-                 SET nama = ?,
-                     kelompok = ?,
-                     guru_id = ?,
-                     mapel = ?,
-                     kapasitas = ?
-                 WHERE id = ?`,
+         SET nama = $1,
+             kelompok = $2,
+             guru_id = $3,
+             mapel = $4,
+             kapasitas = $5
+         WHERE id = $6`,
         [nama, kelompok, guru_id, mapel, kapasitas, id],
       );
 
@@ -1572,8 +1617,8 @@ app.delete(
 
       const [kelas] = await db.execute(
         `SELECT id, nama FROM classes
-                 WHERE id = ?
-                 LIMIT 1`,
+         WHERE id = $1
+         LIMIT 1`,
         [id],
       );
 
@@ -1584,7 +1629,7 @@ app.delete(
         });
       }
 
-      await db.execute(`DELETE FROM classes WHERE id = ?`, [id]);
+      await db.execute(`DELETE FROM classes WHERE id = $1`, [id]);
 
       return res.json({
         success: true,
@@ -1619,7 +1664,7 @@ app.get(
       const params = [];
 
       if (req.user.role === "guru") {
-        query += ` WHERE guru_id = ? OR guru_id IS NULL`;
+        query += ` WHERE guru_id = $1 OR guru_id IS NULL`;
         params.push(req.user.id);
       }
 
@@ -1642,10 +1687,6 @@ app.get(
 );
 
 // GET: Mengambil daftar materi berdasarkan peran pengguna
-// Admin: melihat semua materi
-// Guru: melihat materi miliknya
-// Siswa eksperimen: melihat materi sesuai kelasnya
-// Siswa kontrol: ditolak aksesnya (403)
 app.get("/api/materials", authenticateToken, async (req, res) => {
   try {
     const role = req.user.role;
@@ -1679,7 +1720,7 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
         FROM materials m
         LEFT JOIN users u ON m.guru_id = u.id
         LEFT JOIN classes c ON m.class_id = c.id
-        WHERE m.guru_id = ?
+        WHERE m.guru_id = $1
         ORDER BY m.pertemuan ASC, m.id ASC
       `,
         [req.user.id],
@@ -1693,13 +1734,12 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
     }
 
     if (role === "siswa") {
-      // Ambil informasi kelas siswa
       const [classInfo] = await db.execute(
         `
         SELECT cm.class_id, c.nama AS nama_kelas, c.kelompok
         FROM class_members cm
         JOIN classes c ON cm.class_id = c.id
-        WHERE cm.siswa_id = ?
+        WHERE cm.siswa_id = $1
         LIMIT 1
       `,
         [req.user.id],
@@ -1714,7 +1754,6 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
 
       const studentClass = classInfo[0];
 
-      // Pembatasan penelitian: Siswa kontrol dilarang mengakses materi
       if (studentClass.kelompok === "Kontrol") {
         return res.status(403).json({
           success: false,
@@ -1724,9 +1763,8 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
         });
       }
 
-      // Ambil progres kuis formatif untuk sistem lock bertahap (step-by-step)
       const [quizRows] = await db.execute(
-        `SELECT pertemuan FROM formative_quiz_results WHERE user_id = ?`,
+        `SELECT pertemuan FROM formative_quiz_results WHERE user_id = $1`,
         [req.user.id],
       );
       const completedSet = new Set(quizRows.map((r) => Number(r.pertemuan)));
@@ -1735,7 +1773,6 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
         maxUnlocked++;
       }
 
-      // Siswa eksperimen: melihat materi untuk kelasnya atau materi umum (class_id IS NULL)
       const [materials] = await db.execute(
         `
         SELECT m.id, m.judul, m.pertemuan, m.tahap_pjbl, m.level_kognitif, m.deskripsi, m.konten,
@@ -1745,7 +1782,7 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
         FROM materials m
         LEFT JOIN users u ON m.guru_id = u.id
         LEFT JOIN classes c ON m.class_id = c.id
-        WHERE m.class_id = ? OR m.class_id IS NULL
+        WHERE m.class_id = $1 OR m.class_id IS NULL
         ORDER BY m.pertemuan ASC, m.id ASC
       `,
         [studentClass.class_id],
@@ -1800,7 +1837,7 @@ app.get("/api/materials/:id", authenticateToken, async (req, res) => {
       FROM materials m
       LEFT JOIN users u ON m.guru_id = u.id
       LEFT JOIN classes c ON m.class_id = c.id
-      WHERE m.id = ?
+      WHERE m.id = $1
       LIMIT 1
     `,
       [id],
@@ -1815,14 +1852,13 @@ app.get("/api/materials/:id", authenticateToken, async (req, res) => {
 
     const material = materials[0];
 
-    // Cek hak akses jika peran adalah siswa
     if (req.user.role === "siswa") {
       const [classInfo] = await db.execute(
         `
         SELECT cm.class_id, c.nama AS nama_kelas, c.kelompok
         FROM class_members cm
         JOIN classes c ON cm.class_id = c.id
-        WHERE cm.siswa_id = ?
+        WHERE cm.siswa_id = $1
         LIMIT 1
       `,
         [req.user.id],
@@ -1851,9 +1887,8 @@ app.get("/api/materials/:id", authenticateToken, async (req, res) => {
         });
       }
 
-      // Cek apakah pertemuan sudah terbuka berdasarkan penyelesaian kuis formatif sebelumnya
       const [quizRows] = await db.execute(
-        `SELECT pertemuan FROM formative_quiz_results WHERE user_id = ?`,
+        `SELECT pertemuan FROM formative_quiz_results WHERE user_id = $1`,
         [req.user.id],
       );
       const completedSet = new Set(quizRows.map((r) => Number(r.pertemuan)));
@@ -1871,11 +1906,11 @@ app.get("/api/materials/:id", authenticateToken, async (req, res) => {
         });
       }
 
-      // Catat materi terakhir yang dibuka siswa
       await db.execute(
         `INSERT INTO student_last_activity (user_id, last_material_id)
-         VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE last_material_id = VALUES(last_material_id)`,
+         VALUES ($1, $2)
+         ON CONFLICT (user_id)
+         DO UPDATE SET last_material_id = EXCLUDED.last_material_id`,
         [req.user.id, id],
       );
     }
@@ -1910,7 +1945,6 @@ app.post(
       const konten = body.konten ? String(body.konten).trim() : null;
       const class_id = body.class_id ? Number(body.class_id) : null;
 
-      // Opsional: video (file upload atau URL YouTube) & PDF (file upload atau URL)
       const uploadedVideo = req.files?.video_file?.[0];
       const uploadedPdf = req.files?.pdf_file?.[0];
       const video_url = uploadedVideo
@@ -1952,10 +1986,9 @@ app.post(
         });
       }
 
-      // Validasi kelas jika dicantumkan
       if (class_id) {
         const [cls] = await db.execute(
-          "SELECT id FROM classes WHERE id = ? LIMIT 1",
+          "SELECT id FROM classes WHERE id = $1 LIMIT 1",
           [class_id],
         );
         if (cls.length === 0) {
@@ -1973,10 +2006,11 @@ app.post(
             ? Number(req.body.guru_id)
             : req.user.id;
 
-      const [result] = await db.execute(
+      const [rows] = await db.execute(
         `INSERT INTO materials
          (judul, pertemuan, tahap_pjbl, level_kognitif, deskripsi, konten, video_url, pdf_url, guru_id, class_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING id`,
         [
           judul,
           pertemuan,
@@ -1995,7 +2029,7 @@ app.post(
         success: true,
         message: "Materi pembelajaran berhasil ditambahkan.",
         data: {
-          id: result.insertId,
+          id: rows[0].id,
           judul,
           pertemuan,
           tahap_pjbl,
@@ -2034,7 +2068,7 @@ app.put(
       }
 
       const [existing] = await db.execute(
-        "SELECT id, guru_id, video_url, pdf_url FROM materials WHERE id = ? LIMIT 1",
+        "SELECT id, guru_id, video_url, pdf_url FROM materials WHERE id = $1 LIMIT 1",
         [id],
       );
 
@@ -2045,7 +2079,6 @@ app.put(
         });
       }
 
-      // Guru hanya boleh mengubah materi miliknya sendiri
       if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
         return res.status(403).json({
           success: false,
@@ -2063,7 +2096,6 @@ app.put(
       const konten = body.konten ? String(body.konten).trim() : null;
       const class_id = body.class_id ? Number(body.class_id) : null;
 
-      // Opsional: video & PDF (pertahankan nilai lama jika tidak ada input baru, kecuali diminta hapus)
       const uploadedVideo = req.files?.video_file?.[0];
       const uploadedPdf = req.files?.pdf_file?.[0];
       let video_url = existing[0].video_url;
@@ -2112,7 +2144,7 @@ app.put(
 
       if (class_id) {
         const [cls] = await db.execute(
-          "SELECT id FROM classes WHERE id = ? LIMIT 1",
+          "SELECT id FROM classes WHERE id = $1 LIMIT 1",
           [class_id],
         );
         if (cls.length === 0) {
@@ -2125,8 +2157,8 @@ app.put(
 
       await db.execute(
         `UPDATE materials
-         SET judul = ?, pertemuan = ?, tahap_pjbl = ?, level_kognitif = ?, deskripsi = ?, konten = ?, video_url = ?, pdf_url = ?, class_id = ?
-         WHERE id = ?`,
+         SET judul = $1, pertemuan = $2, tahap_pjbl = $3, level_kognitif = $4, deskripsi = $5, konten = $6, video_url = $7, pdf_url = $8, class_id = $9
+         WHERE id = $10`,
         [
           judul,
           pertemuan,
@@ -2172,7 +2204,7 @@ app.delete(
       }
 
       const [existing] = await db.execute(
-        "SELECT id, judul, guru_id FROM materials WHERE id = ? LIMIT 1",
+        "SELECT id, judul, guru_id FROM materials WHERE id = $1 LIMIT 1",
         [id],
       );
 
@@ -2183,7 +2215,6 @@ app.delete(
         });
       }
 
-      // Guru hanya boleh menghapus materi miliknya sendiri
       if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
         return res.status(403).json({
           success: false,
@@ -2192,7 +2223,7 @@ app.delete(
         });
       }
 
-      await db.execute("DELETE FROM materials WHERE id = ?", [id]);
+      await db.execute("DELETE FROM materials WHERE id = $1", [id]);
 
       return res.status(200).json({
         success: true,
@@ -2220,7 +2251,7 @@ app.get(
   async (req, res) => {
     try {
       const [cls] = await db.execute(
-        `SELECT class_id FROM class_members WHERE siswa_id = ? LIMIT 1`,
+        `SELECT class_id FROM class_members WHERE siswa_id = $1 LIMIT 1`,
         [req.user.id],
       );
       if (cls.length === 0) {
@@ -2230,7 +2261,7 @@ app.get(
         `SELECT u.id, u.nama, u.nis
          FROM class_members cm
          JOIN users u ON cm.siswa_id = u.id
-         WHERE cm.class_id = ? AND u.role = 'siswa'
+         WHERE cm.class_id = $1 AND u.role = 'siswa'
          ORDER BY u.nama ASC`,
         [cls[0].class_id],
       );
@@ -2259,7 +2290,7 @@ app.get(
       const params = [];
 
       if (req.user.role === "guru") {
-        query += ` WHERE guru_id = ? OR guru_id IS NULL`;
+        query += ` WHERE guru_id = $1 OR guru_id IS NULL`;
         params.push(req.user.id);
       }
 
@@ -2282,16 +2313,13 @@ app.get(
 );
 
 // GET: Mengambil daftar proyek berdasarkan peran pengguna
-// Admin: melihat semua proyek dan jumlah submission
-// Guru: melihat proyek yang dibuatnya sendiri + statistik submission
-// Siswa: melihat proyek yang ditujukan ke kelasnya + status pengumpulan pribadi
 app.get("/api/projects", authenticateToken, async (req, res) => {
   try {
     const role = req.user.role;
 
     if (role === "admin") {
       const [projects] = await db.execute(`
-        SELECT p.id, p.judul, DATE_FORMAT(p.batas, '%Y-%m-%d') AS batas, p.deskripsi, p.status,
+        SELECT p.id, p.judul, TO_CHAR(p.batas, 'YYYY-MM-DD') AS batas, p.deskripsi, p.status,
                p.guru_id, u.nama AS nama_guru,
                p.class_id, c.nama AS nama_kelas, c.kelompok AS kelompok_kelas,
                (SELECT COUNT(*) FROM submission s WHERE s.proyek_id = p.id) AS total_submissions,
@@ -2312,7 +2340,7 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
     if (role === "guru") {
       const [projects] = await db.execute(
         `
-        SELECT p.id, p.judul, DATE_FORMAT(p.batas, '%Y-%m-%d') AS batas, p.deskripsi, p.status,
+        SELECT p.id, p.judul, TO_CHAR(p.batas, 'YYYY-MM-DD') AS batas, p.deskripsi, p.status,
                p.guru_id, u.nama AS nama_guru,
                p.class_id, c.nama AS nama_kelas, c.kelompok AS kelompok_kelas,
                (SELECT COUNT(*) FROM submission s WHERE s.proyek_id = p.id) AS total_submissions,
@@ -2320,7 +2348,7 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
         FROM projects p
         LEFT JOIN users u ON p.guru_id = u.id
         LEFT JOIN classes c ON p.class_id = c.id
-        WHERE p.guru_id = ?
+        WHERE p.guru_id = $1
         ORDER BY p.batas ASC, p.id DESC
       `,
         [req.user.id],
@@ -2334,13 +2362,12 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
     }
 
     if (role === "siswa") {
-      // Ambil informasi kelas siswa
       const [classInfo] = await db.execute(
         `
         SELECT cm.class_id, c.nama AS nama_kelas, c.kelompok
         FROM class_members cm
         JOIN classes c ON cm.class_id = c.id
-        WHERE cm.siswa_id = ?
+        WHERE cm.siswa_id = $1
         LIMIT 1
       `,
         [req.user.id],
@@ -2355,10 +2382,9 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
 
       const studentClass = classInfo[0];
 
-      // Ambil proyek yang ditargetkan ke kelas siswa atau untuk semua kelas (class_id IS NULL)
       const [projects] = await db.execute(
         `
-        SELECT p.id, p.judul, DATE_FORMAT(p.batas, '%Y-%m-%d') AS batas, p.deskripsi, p.status,
+        SELECT p.id, p.judul, TO_CHAR(p.batas, 'YYYY-MM-DD') AS batas, p.deskripsi, p.status,
                p.guru_id, u.nama AS nama_guru,
                p.class_id, c.nama AS nama_kelas, c.kelompok AS kelompok_kelas,
                s.id AS submission_id, s.status AS submission_status, s.submitted_at, s.file_laporan, s.tautan_video,
@@ -2367,9 +2393,9 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
         FROM projects p
         LEFT JOIN users u ON p.guru_id = u.id
         LEFT JOIN classes c ON p.class_id = c.id
-        LEFT JOIN submission s ON s.proyek_id = p.id AND s.user_id = ?
+        LEFT JOIN submission s ON s.proyek_id = p.id AND s.user_id = $1
         LEFT JOIN grades g ON g.submission_id = s.id
-        WHERE (p.class_id = ? OR p.class_id IS NULL) AND p.status = 'aktif'
+        WHERE (p.class_id = $2 OR p.class_id IS NULL) AND p.status = 'aktif'
         ORDER BY p.batas ASC, p.id DESC
       `,
         [req.user.id, studentClass.class_id],
@@ -2410,14 +2436,14 @@ app.get("/api/projects/:id", authenticateToken, async (req, res) => {
 
     const [projects] = await db.execute(
       `
-      SELECT p.id, p.judul, DATE_FORMAT(p.batas, '%Y-%m-%d') AS batas, p.deskripsi, p.status,
+      SELECT p.id, p.judul, TO_CHAR(p.batas, 'YYYY-MM-DD') AS batas, p.deskripsi, p.status,
              p.guru_id, u.nama AS nama_guru,
              p.class_id, c.nama AS nama_kelas, c.kelompok AS kelompok_kelas,
              p.created_at, p.updated_at
       FROM projects p
       LEFT JOIN users u ON p.guru_id = u.id
       LEFT JOIN classes c ON p.class_id = c.id
-      WHERE p.id = ?
+      WHERE p.id = $1
       LIMIT 1
     `,
       [id],
@@ -2432,14 +2458,13 @@ app.get("/api/projects/:id", authenticateToken, async (req, res) => {
 
     const project = projects[0];
 
-    // Jika peran siswa: pastikan proyek ditujukan ke kelasnya
     if (req.user.role === "siswa") {
       const [classInfo] = await db.execute(
         `
         SELECT cm.class_id, c.nama AS nama_kelas, c.kelompok
         FROM class_members cm
         JOIN classes c ON cm.class_id = c.id
-        WHERE cm.siswa_id = ?
+        WHERE cm.siswa_id = $1
         LIMIT 1
       `,
         [req.user.id],
@@ -2459,7 +2484,6 @@ app.get("/api/projects/:id", authenticateToken, async (req, res) => {
         });
       }
 
-      // Ambil data submission siswa (baik pengumpul langsung maupun anggota kelompok)
       const [mySubmission] = await db.execute(
         `
         SELECT s.id AS submission_id, s.nama_kelompok, s.status AS submission_status, s.submitted_at, s.file_laporan, s.tautan_video,
@@ -2468,9 +2492,9 @@ app.get("/api/projects/:id", authenticateToken, async (req, res) => {
                COALESCE(sm.graded_at, g.graded_at) AS graded_at,
                sm.role_kelompok
         FROM submission s
-        LEFT JOIN submission_members sm ON sm.submission_id = s.id AND sm.user_id = ?
+        LEFT JOIN submission_members sm ON sm.submission_id = s.id AND sm.user_id = $1
         LEFT JOIN grades g ON g.submission_id = s.id
-        WHERE s.proyek_id = ? AND (s.user_id = ? OR sm.user_id = ?)
+        WHERE s.proyek_id = $2 AND (s.user_id = $3 OR sm.user_id = $4)
         ORDER BY s.submitted_at DESC
         LIMIT 1
       `,
@@ -2483,8 +2507,13 @@ app.get("/api/projects/:id", authenticateToken, async (req, res) => {
           `SELECT sm.user_id, u.nama, u.nis, sm.role_kelompok, sm.nilai, sm.feedback
            FROM submission_members sm
            JOIN users u ON sm.user_id = u.id
-           WHERE sm.submission_id = ?
-           ORDER BY FIELD(sm.role_kelompok, 'Ketua', 'Programing', 'Documenting')`,
+           WHERE sm.submission_id = $1
+           ORDER BY CASE sm.role_kelompok
+             WHEN 'Ketua' THEN 1
+             WHEN 'Programing' THEN 2
+             WHEN 'Documenting' THEN 3
+             ELSE 4
+           END`,
           [subObj.submission_id],
         );
         subObj.members = memRows;
@@ -2493,16 +2522,15 @@ app.get("/api/projects/:id", authenticateToken, async (req, res) => {
         project.my_submission = null;
       }
 
-      // Catat proyek terakhir yang dibuka siswa
       await db.execute(
         `INSERT INTO student_last_activity (user_id, last_project_id)
-         VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE last_project_id = VALUES(last_project_id)`,
+         VALUES ($1, $2)
+         ON CONFLICT (user_id)
+         DO UPDATE SET last_project_id = EXCLUDED.last_project_id`,
         [req.user.id, id],
       );
     }
 
-    // Jika peran guru: sertakan daftar submission siswa untuk proyek ini
     if (req.user.role === "guru" || req.user.role === "admin") {
       const [submissions] = await db.execute(
         `
@@ -2511,7 +2539,7 @@ app.get("/api/projects/:id", authenticateToken, async (req, res) => {
         FROM submission s
         JOIN users u ON s.user_id = u.id
         LEFT JOIN grades g ON g.submission_id = s.id
-        WHERE s.proyek_id = ?
+        WHERE s.proyek_id = $1
         ORDER BY s.submitted_at DESC
       `,
         [id],
@@ -2535,8 +2563,6 @@ app.get("/api/projects/:id", authenticateToken, async (req, res) => {
 });
 
 // POST: Menambahkan proyek baru (Guru / Admin)
-// - Guru membuat proyek atau tugas
-// - Proyek ditujukan ke kelas tertentu
 app.post(
   "/api/projects",
   authenticateToken,
@@ -2573,10 +2599,9 @@ app.post(
         });
       }
 
-      // Validasi kelas jika dicantumkan
       if (class_id) {
         const [cls] = await db.execute(
-          "SELECT id, nama, kelompok, guru_id FROM classes WHERE id = ? LIMIT 1",
+          "SELECT id, nama, kelompok, guru_id FROM classes WHERE id = $1 LIMIT 1",
           [class_id],
         );
         if (cls.length === 0) {
@@ -2586,7 +2611,6 @@ app.post(
           });
         }
 
-        // Guru hanya boleh menugaskan ke kelas miliknya atau kelas umum
         if (
           req.user.role === "guru" &&
           cls[0].guru_id &&
@@ -2607,9 +2631,10 @@ app.post(
             ? Number(req.body.guru_id)
             : req.user.id;
 
-      const [result] = await db.execute(
+      const [rows] = await db.execute(
         `INSERT INTO projects (judul, batas, deskripsi, guru_id, class_id, status)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id`,
         [judul, batas, deskripsi, guru_id, class_id, status],
       );
 
@@ -2617,7 +2642,7 @@ app.post(
         success: true,
         message: "Proyek pembelajaran berhasil dibuat.",
         data: {
-          id: result.insertId,
+          id: rows[0].id,
           judul,
           batas,
           deskripsi,
@@ -2653,7 +2678,7 @@ app.put(
       }
 
       const [existing] = await db.execute(
-        "SELECT id, guru_id FROM projects WHERE id = ? LIMIT 1",
+        "SELECT id, guru_id FROM projects WHERE id = $1 LIMIT 1",
         [id],
       );
 
@@ -2664,7 +2689,6 @@ app.put(
         });
       }
 
-      // Guru hanya boleh mengubah proyek miliknya sendiri
       if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
         return res.status(403).json({
           success: false,
@@ -2705,7 +2729,7 @@ app.put(
 
       if (class_id) {
         const [cls] = await db.execute(
-          "SELECT id, guru_id FROM classes WHERE id = ? LIMIT 1",
+          "SELECT id, guru_id FROM classes WHERE id = $1 LIMIT 1",
           [class_id],
         );
         if (cls.length === 0) {
@@ -2729,8 +2753,8 @@ app.put(
 
       await db.execute(
         `UPDATE projects
-         SET judul = ?, batas = ?, deskripsi = ?, class_id = ?, status = ?
-         WHERE id = ?`,
+         SET judul = $1, batas = $2, deskripsi = $3, class_id = $4, status = $5
+         WHERE id = $6`,
         [judul, batas, deskripsi, class_id, status, id],
       );
 
@@ -2765,7 +2789,7 @@ app.delete(
       }
 
       const [existing] = await db.execute(
-        "SELECT id, judul, guru_id FROM projects WHERE id = ? LIMIT 1",
+        "SELECT id, judul, guru_id FROM projects WHERE id = $1 LIMIT 1",
         [id],
       );
 
@@ -2776,7 +2800,6 @@ app.delete(
         });
       }
 
-      // Guru hanya boleh menghapus proyek miliknya sendiri
       if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
         return res.status(403).json({
           success: false,
@@ -2785,7 +2808,7 @@ app.delete(
         });
       }
 
-      await db.execute("DELETE FROM projects WHERE id = ?", [id]);
+      await db.execute("DELETE FROM projects WHERE id = $1", [id]);
 
       return res.status(200).json({
         success: true,
@@ -2813,16 +2836,16 @@ app.get(
   async (req, res) => {
     try {
       const [[{ total_guru }]] = await db.execute(
-        `SELECT COUNT(*) AS total_guru FROM users WHERE role = 'guru'`,
+        `SELECT COUNT(*)::int AS total_guru FROM users WHERE role = 'guru'`,
       );
       const [[{ total_siswa }]] = await db.execute(
-        `SELECT COUNT(*) AS total_siswa FROM users WHERE role = 'siswa'`,
+        `SELECT COUNT(*)::int AS total_siswa FROM users WHERE role = 'siswa'`,
       );
       const [[{ total_materi }]] = await db.execute(
-        `SELECT COUNT(*) AS total_materi FROM materials`,
+        `SELECT COUNT(*)::int AS total_materi FROM materials`,
       );
       const [[{ total_proyek }]] = await db.execute(
-        `SELECT COUNT(*) AS total_proyek FROM projects`,
+        `SELECT COUNT(*)::int AS total_proyek FROM projects`,
       );
 
       return res.json({
@@ -2853,24 +2876,21 @@ app.get(
     try {
       const guruId = req.user.id;
 
-      // Jumlah submission menunggu penilaian dari proyek milik guru ini
       const [[{ menunggu_penilaian }]] = await db.execute(
-        `SELECT COUNT(*) AS menunggu_penilaian
+        `SELECT COUNT(*)::int AS menunggu_penilaian
          FROM submission s
          JOIN projects p ON s.proyek_id = p.id
-         WHERE p.guru_id = ? AND s.status = 'menunggu_penilaian'`,
+         WHERE p.guru_id = $1 AND s.status = 'menunggu_penilaian'`,
         [guruId],
       );
 
-      // Jumlah materi yang dibuat guru ini
       const [[{ total_materi }]] = await db.execute(
-        `SELECT COUNT(*) AS total_materi FROM materials WHERE guru_id = ?`,
+        `SELECT COUNT(*)::int AS total_materi FROM materials WHERE guru_id = $1`,
         [guruId],
       );
 
-      // Jumlah proyek aktif milik guru ini
       const [[{ proyek_aktif }]] = await db.execute(
-        `SELECT COUNT(*) AS proyek_aktif FROM projects WHERE guru_id = ? AND status = 'aktif'`,
+        `SELECT COUNT(*)::int AS proyek_aktif FROM projects WHERE guru_id = $1 AND status = 'aktif'`,
         [guruId],
       );
 
@@ -2901,12 +2921,11 @@ app.get(
     try {
       const siswaId = req.user.id;
 
-      // Ambil kelas siswa
       const [classInfo] = await db.execute(
         `SELECT cm.class_id, c.nama AS nama_kelas, c.kelompok
          FROM class_members cm
          JOIN classes c ON cm.class_id = c.id
-         WHERE cm.siswa_id = ? LIMIT 1`,
+         WHERE cm.siswa_id = $1 LIMIT 1`,
         [siswaId],
       );
 
@@ -2923,20 +2942,18 @@ app.get(
 
       const { class_id } = classInfo[0];
 
-      // Cek aktivitas terakhir yang dibuka siswa
       const [actRows] = await db.execute(
-        `SELECT last_material_id, last_project_id FROM student_last_activity WHERE user_id = ? LIMIT 1`,
+        `SELECT last_material_id, last_project_id FROM student_last_activity WHERE user_id = $1 LIMIT 1`,
         [siswaId],
       );
       const activity = actRows.length > 0 ? actRows[0] : {};
 
-      // Proyek aktif: prioritaskan proyek yang terakhir dibuka siswa
       let proyekAktif = null;
       if (activity.last_project_id) {
         const [lastProj] = await db.execute(
-          `SELECT p.id, p.judul, DATE_FORMAT(p.batas, '%d %b %Y') AS batas, 1 AS is_last_opened
+          `SELECT p.id, p.judul, TO_CHAR(p.batas, 'DD Mon YYYY') AS batas, 1 AS is_last_opened
            FROM projects p
-           WHERE p.id = ? AND (p.class_id = ? OR p.class_id IS NULL) AND p.status = 'aktif'
+           WHERE p.id = $1 AND (p.class_id = $2 OR p.class_id IS NULL) AND p.status = 'aktif'
            LIMIT 1`,
           [activity.last_project_id, class_id],
         );
@@ -2944,22 +2961,21 @@ app.get(
       }
       if (!proyekAktif) {
         const [proyekRows] = await db.execute(
-          `SELECT p.id, p.judul, DATE_FORMAT(p.batas, '%d %b %Y') AS batas, 0 AS is_last_opened
+          `SELECT p.id, p.judul, TO_CHAR(p.batas, 'DD Mon YYYY') AS batas, 0 AS is_last_opened
            FROM projects p
-           WHERE (p.class_id = ? OR p.class_id IS NULL) AND p.status = 'aktif'
+           WHERE (p.class_id = $1 OR p.class_id IS NULL) AND p.status = 'aktif'
            ORDER BY p.batas ASC LIMIT 1`,
           [class_id],
         );
         if (proyekRows.length > 0) proyekAktif = proyekRows[0];
       }
 
-      // Materi: prioritaskan materi yang terakhir dibuka siswa
       let materiTerakhir = null;
       if (activity.last_material_id) {
         const [lastMat] = await db.execute(
           `SELECT m.id, m.judul, m.pertemuan, 1 AS is_last_opened
            FROM materials m
-           WHERE m.id = ? AND (m.class_id = ? OR m.class_id IS NULL)
+           WHERE m.id = $1 AND (m.class_id = $2 OR m.class_id IS NULL)
            LIMIT 1`,
           [activity.last_material_id, class_id],
         );
@@ -2967,7 +2983,7 @@ app.get(
       }
       if (!materiTerakhir) {
         const [quizRows] = await db.execute(
-          `SELECT pertemuan FROM formative_quiz_results WHERE user_id = ?`,
+          `SELECT pertemuan FROM formative_quiz_results WHERE user_id = $1`,
           [siswaId],
         );
         const completedSet = new Set(quizRows.map((r) => Number(r.pertemuan)));
@@ -2978,20 +2994,19 @@ app.get(
         const [materiRows] = await db.execute(
           `SELECT m.id, m.judul, m.pertemuan, 0 AS is_last_opened
            FROM materials m
-           WHERE (m.class_id = ? OR m.class_id IS NULL) AND m.pertemuan <= ?
+           WHERE (m.class_id = $1 OR m.class_id IS NULL) AND m.pertemuan <= $2
            ORDER BY m.pertemuan DESC LIMIT 1`,
           [class_id, maxUnlocked],
         );
         if (materiRows.length > 0) materiTerakhir = materiRows[0];
       }
 
-      // Nilai terbaru siswa (proyek atau akumulasi kuis formatif)
       const [nilaiRows] = await db.execute(
         `SELECT g.nilai, p.judul AS nama_proyek
          FROM grades g
          JOIN submission s ON g.submission_id = s.id
          JOIN projects p ON s.proyek_id = p.id
-         WHERE s.user_id = ?
+         WHERE s.user_id = $1
          ORDER BY g.graded_at DESC LIMIT 1`,
         [siswaId],
       );
@@ -3001,7 +3016,7 @@ app.get(
         const [ctrlRows] = await db.execute(
           `SELECT test_type, score, correct_count, total_questions
            FROM control_test_results
-           WHERE user_id = ?
+           WHERE user_id = $1
            ORDER BY submitted_at DESC LIMIT 1`,
           [siswaId],
         );
@@ -3015,8 +3030,8 @@ app.get(
       }
       if (!nilaiTerbaru) {
         const [quizRows] = await db.execute(
-          `SELECT COALESCE(SUM(correct_count), 0) AS total_benar, COUNT(*) AS pertemuan_selesai
-           FROM formative_quiz_results WHERE user_id = ?`,
+          `SELECT COALESCE(SUM(correct_count), 0) AS total_benar, COUNT(*)::int AS pertemuan_selesai
+           FROM formative_quiz_results WHERE user_id = $1`,
           [siswaId],
         );
         if (quizRows.length > 0 && Number(quizRows[0].pertemuan_selesai) > 0) {
@@ -3054,7 +3069,7 @@ async function getFormativeQuizSummary(userId) {
   const [rows] = await db.execute(
     `SELECT pertemuan, correct_count, total_questions, score, answers_json, submitted_at
      FROM formative_quiz_results
-     WHERE user_id = ?
+     WHERE user_id = $1
      ORDER BY pertemuan ASC`,
     [userId],
   );
@@ -3117,7 +3132,7 @@ app.post(
       }
 
       const [existingAttempt] = await db.execute(
-        `SELECT id FROM formative_quiz_results WHERE user_id = ? AND pertemuan = ? LIMIT 1`,
+        `SELECT id FROM formative_quiz_results WHERE user_id = $1 AND pertemuan = $2 LIMIT 1`,
         [req.user.id, pertemuan],
       );
 
@@ -3134,7 +3149,7 @@ app.post(
 
       await db.execute(
         `INSERT INTO formative_quiz_results (user_id, pertemuan, correct_count, total_questions, score, answers_json)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+         VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           req.user.id,
           pertemuan,
@@ -3201,6 +3216,7 @@ app.get(
 
       const [projectGrades] = await db.execute(
         `SELECT DISTINCT p.id AS proyek_id, p.judul AS nama_proyek, s.nama_kelompok, s.status AS submission_status,
+                s.submitted_at,
                 sm.role_kelompok,
                 COALESCE(sm.nilai, g.nilai) AS nilai,
                 COALESCE(sm.feedback, g.feedback) AS feedback,
@@ -3208,10 +3224,10 @@ app.get(
                 u.nama AS nama_guru
          FROM submission s
          JOIN projects p ON s.proyek_id = p.id
-         LEFT JOIN submission_members sm ON sm.submission_id = s.id AND sm.user_id = ?
+         LEFT JOIN submission_members sm ON sm.submission_id = s.id AND sm.user_id = $1
          LEFT JOIN grades g ON g.submission_id = s.id
          LEFT JOIN users u ON COALESCE(sm.guru_id, g.guru_id) = u.id
-         WHERE s.user_id = ? OR sm.user_id = ?
+         WHERE s.user_id = $2 OR sm.user_id = $3
          ORDER BY s.submitted_at DESC`,
         [req.user.id, req.user.id, req.user.id],
       );
@@ -3219,7 +3235,7 @@ app.get(
       const [controlRows] = await db.execute(
         `SELECT test_type, correct_count, total_questions, score, submitted_at
          FROM control_test_results
-         WHERE user_id = ?`,
+         WHERE user_id = $1`,
         [req.user.id],
       );
       const controlTests = {
@@ -3252,15 +3268,13 @@ app.get(
 async function ensureControlTestFeedbackColumns() {
   const cols = [
     "ADD COLUMN IF NOT EXISTS feedback TEXT NULL",
-    "ADD COLUMN IF NOT EXISTS guru_id INT NULL",
-    "ADD COLUMN IF NOT EXISTS feedback_at TIMESTAMP NULL",
+    "ADD COLUMN IF NOT EXISTS guru_id BIGINT NULL",
+    "ADD COLUMN IF NOT EXISTS feedback_at TIMESTAMPTZ NULL",
   ];
   for (const col of cols) {
     try {
       await db.execute(`ALTER TABLE control_test_results ${col}`);
-    } catch (_) {
-      // Ignore if column already exists on older MySQL
-    }
+    } catch (_) {}
   }
 }
 
@@ -3271,7 +3285,7 @@ async function getControlTestSummary(userId) {
             c.feedback, c.feedback_at, g.nama AS guru_nama
      FROM control_test_results c
      LEFT JOIN users g ON g.id = c.guru_id
-     WHERE c.user_id = ?`,
+     WHERE c.user_id = $1`,
     [userId],
   );
   return {
@@ -3311,12 +3325,10 @@ app.post(
         : null;
 
       if (!["pretest", "posttest"].includes(test_type)) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: "Jenis tes harus pretest atau posttest.",
-          });
+        return res.status(400).json({
+          success: false,
+          message: "Jenis tes harus pretest atau posttest.",
+        });
       }
       if (
         !Number.isInteger(total_questions) ||
@@ -3331,7 +3343,7 @@ app.post(
       }
 
       const [existing] = await db.execute(
-        `SELECT id FROM control_test_results WHERE user_id = ? AND test_type = ? LIMIT 1`,
+        `SELECT id FROM control_test_results WHERE user_id = $1 AND test_type = $2 LIMIT 1`,
         [req.user.id, test_type],
       );
       if (existing.length > 0) {
@@ -3344,7 +3356,7 @@ app.post(
 
       if (test_type === "posttest") {
         const [preRows] = await db.execute(
-          `SELECT id FROM control_test_results WHERE user_id = ? AND test_type = 'pretest' LIMIT 1`,
+          `SELECT id FROM control_test_results WHERE user_id = $1 AND test_type = 'pretest' LIMIT 1`,
           [req.user.id],
         );
         if (preRows.length === 0) {
@@ -3359,7 +3371,7 @@ app.post(
       const score = Math.round((correct_count / total_questions) * 100);
       await db.execute(
         `INSERT INTO control_test_results (user_id, test_type, correct_count, total_questions, score, answers_json)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+         VALUES ($1, $2, $3, $4, $5, $6)`,
         [
           req.user.id,
           test_type,
@@ -3394,12 +3406,13 @@ app.get(
     try {
       await ensureControlTestFeedbackColumns();
       const [rows] = await db.execute(
-        `SELECT c.id, c.user_id, u.nama AS siswa_nama, u.nis, cl.nama_kelas,
+        `SELECT c.id, c.user_id, u.nama AS siswa_nama, u.nis, cl.nama AS nama_kelas,
                 c.test_type, c.correct_count, c.total_questions, c.score,
                 c.submitted_at, c.feedback, c.feedback_at, g.nama AS guru_nama
          FROM control_test_results c
          JOIN users u ON u.id = c.user_id
-         LEFT JOIN classes cl ON cl.id = u.kelas_id
+         LEFT JOIN class_members cm ON cm.siswa_id = u.id
+         LEFT JOIN classes cl ON cl.id = cm.class_id
          LEFT JOIN users g ON g.id = c.guru_id
          ORDER BY c.submitted_at DESC`,
       );
@@ -3421,7 +3434,9 @@ app.post(
     try {
       await ensureControlTestFeedbackColumns();
       const id = Number(req.body.id);
-      const feedback = req.body.feedback ? String(req.body.feedback).trim() : "";
+      const feedback = req.body.feedback
+        ? String(req.body.feedback).trim()
+        : "";
       if (!Number.isInteger(id) || id <= 0) {
         return res
           .status(400)
@@ -3429,8 +3444,8 @@ app.post(
       }
       await db.execute(
         `UPDATE control_test_results
-         SET feedback = ?, guru_id = ?, feedback_at = CURRENT_TIMESTAMP
-         WHERE id = ?`,
+         SET feedback = $1, guru_id = $2, feedback_at = CURRENT_TIMESTAMP
+         WHERE id = $3`,
         [feedback || null, req.user.id, id],
       );
       return res.json({
@@ -3488,8 +3503,6 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
   let uploadedFileId = null;
 
   try {
-    // A. Upload file ke Google Drive
-
     const bufferStream = new PassThrough();
 
     bufferStream.end(req.file.buffer);
@@ -3516,7 +3529,6 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
       throw new Error("Link file Google Drive tidak ditemukan.");
     }
 
-    // B. Simpan data ke MySQL (termasuk nama_kelompok & anggota per role)
     const nama_kelompok = req.body.nama_kelompok
       ? String(req.body.nama_kelompok).trim()
       : null;
@@ -3539,19 +3551,20 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
     }
 
     const sql = `
-                INSERT INTO submission
-                (
-                    user_id,
-                    proyek_id,
-                    nama_kelompok,
-                    tautan_video,
-                    file_laporan,
-                    status
-                )
-                VALUES (?, ?, ?, ?, ?, 'menunggu_penilaian')
-            `;
+      INSERT INTO submission
+      (
+        user_id,
+        proyek_id,
+        nama_kelompok,
+        tautan_video,
+        file_laporan,
+        status
+      )
+      VALUES ($1, $2, $3, $4, $5, 'menunggu_penilaian')
+      RETURNING id
+    `;
 
-    const [result] = await db.execute(sql, [
+    const [rows] = await db.execute(sql, [
       user_id,
       proyek_id,
       nama_kelompok,
@@ -3559,7 +3572,7 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
       file_laporan_url,
     ]);
 
-    const submissionId = result.insertId;
+    const submissionId = rows[0].id;
 
     if (parsedMembers.length === 0) {
       parsedMembers = [{ user_id, role_kelompok: "Ketua" }];
@@ -3572,12 +3585,10 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
       seenUsers.add(uid);
       await db.execute(
         `INSERT INTO submission_members (submission_id, user_id, role_kelompok)
-         VALUES (?, ?, ?)`,
+         VALUES ($1, $2, $3)`,
         [submissionId, uid, mem.role_kelompok],
       );
     }
-
-    // C. Berikan respons berhasil
 
     return res.status(201).json({
       success: true,
@@ -3587,8 +3598,6 @@ app.post("/api/submission", upload.single("file_laporan"), async (req, res) => {
     });
   } catch (error) {
     console.error("Submission error:", error.message);
-
-    // Hapus file Drive jika penyimpanan database gagal
 
     if (uploadedFileId) {
       try {
@@ -3621,14 +3630,13 @@ app.get(
       const guruId = req.user.id;
       const isGuru = req.user.role === "guru";
 
-      // 1. Progress Kuis Formatif per Siswa (20 soal across 8 pertemuan)
       const [students] = await db.execute(
         `SELECT u.id, u.nama, u.nis, c.id AS class_id, c.nama AS nama_kelas, c.kelompok
          FROM users u
          JOIN class_members cm ON cm.siswa_id = u.id
          JOIN classes c ON cm.class_id = c.id
          WHERE u.role = 'siswa'
-           ${isGuru ? "AND (c.guru_id = ? OR c.guru_id IS NULL)" : ""}
+           ${isGuru ? "AND (c.guru_id = $1 OR c.guru_id IS NULL)" : ""}
          ORDER BY c.nama ASC, u.nama ASC`,
         isGuru ? [guruId] : [],
       );
@@ -3662,7 +3670,6 @@ app.get(
         };
       });
 
-      // 2. Penugasan Kelompok & Anggota per Role (Ketua, Programing, Documenting)
       const [submissions] = await db.execute(
         `SELECT s.id AS submission_id, s.proyek_id, p.judul AS judul_proyek,
                 s.nama_kelompok, s.user_id AS pengumpul_id, u.nama AS pengumpul_nama, u.nis AS pengumpul_nis,
@@ -3674,7 +3681,7 @@ app.get(
          LEFT JOIN class_members cm ON cm.siswa_id = u.id
          LEFT JOIN classes c ON cm.class_id = c.id
          LEFT JOIN grades g ON g.submission_id = s.id
-         ${isGuru ? "WHERE p.guru_id = ?" : ""}
+         ${isGuru ? "WHERE p.guru_id = $1" : ""}
          ORDER BY s.submitted_at DESC`,
         isGuru ? [guruId] : [],
       );
@@ -3682,13 +3689,18 @@ app.get(
       const subIds = submissions.map((s) => s.submission_id);
       let membersBySub = {};
       if (subIds.length > 0) {
-        const placeholders = subIds.map(() => "?").join(",");
+        const placeholders = subIds.map((_, idx) => `$${idx + 1}`).join(",");
         const [memRows] = await db.execute(
           `SELECT sm.submission_id, sm.user_id, u.nama, u.nis, sm.role_kelompok, sm.nilai, sm.feedback, sm.graded_at
            FROM submission_members sm
            JOIN users u ON sm.user_id = u.id
            WHERE sm.submission_id IN (${placeholders})
-           ORDER BY FIELD(sm.role_kelompok, 'Ketua', 'Programing', 'Documenting'), u.nama ASC`,
+           ORDER BY CASE sm.role_kelompok
+             WHEN 'Ketua' THEN 1
+             WHEN 'Programing' THEN 2
+             WHEN 'Documenting' THEN 3
+             ELSE 4
+           END, u.nama ASC`,
           subIds,
         );
         for (const m of memRows) {
@@ -3755,49 +3767,41 @@ app.post(
           .json({ success: false, message: "ID submission tidak valid." });
       }
       if (member_grades.length === 0) {
-        return res
-          .status(400)
-          .json({
-            success: false,
-            message: "Data nilai anggota kelompok wajib diisi.",
-          });
+        return res.status(400).json({
+          success: false,
+          message: "Data nilai anggota kelompok wajib diisi.",
+        });
       }
 
       for (const mg of member_grades) {
         const n = Number(mg.nilai);
         if (Number.isNaN(n) || n < 0 || n > 100) {
-          return res
-            .status(400)
-            .json({
-              success: false,
-              message: "Setiap skor anggota harus berada di antara 0 dan 100.",
-            });
+          return res.status(400).json({
+            success: false,
+            message: "Setiap skor anggota harus berada di antara 0 dan 100.",
+          });
         }
       }
 
       const [subRows] = await connection.execute(
-        `SELECT s.id, p.guru_id FROM submission s JOIN projects p ON s.proyek_id = p.id WHERE s.id = ? LIMIT 1`,
+        `SELECT s.id, p.guru_id FROM submission s JOIN projects p ON s.proyek_id = p.id WHERE s.id = $1 LIMIT 1`,
         [submission_id],
       );
       if (subRows.length === 0) {
-        return res
-          .status(404)
-          .json({
-            success: false,
-            message: "Data submission tidak ditemukan.",
-          });
+        return res.status(404).json({
+          success: false,
+          message: "Data submission tidak ditemukan.",
+        });
       }
       if (
         req.user.role === "guru" &&
         subRows[0].guru_id &&
         subRows[0].guru_id !== req.user.id
       ) {
-        return res
-          .status(403)
-          .json({
-            success: false,
-            message: "Anda tidak memiliki izin menilai proyek ini.",
-          });
+        return res.status(403).json({
+          success: false,
+          message: "Anda tidak memiliki izin menilai proyek ini.",
+        });
       }
 
       await connection.beginTransaction();
@@ -3814,11 +3818,13 @@ app.post(
 
         await connection.execute(
           `INSERT INTO submission_members (submission_id, user_id, role_kelompok, nilai, feedback, guru_id, graded_at)
-           VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-           ON DUPLICATE KEY UPDATE
-             nilai = VALUES(nilai),
-             feedback = VALUES(feedback),
-             guru_id = VALUES(guru_id),
+           VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP)
+           ON CONFLICT (submission_id, user_id)
+           DO UPDATE SET
+             role_kelompok = EXCLUDED.role_kelompok,
+             nilai = EXCLUDED.nilai,
+             feedback = EXCLUDED.feedback,
+             guru_id = EXCLUDED.guru_id,
              graded_at = CURRENT_TIMESTAMP`,
           [submission_id, uid, role, nilai, feedback, req.user.id],
         );
@@ -3840,23 +3846,23 @@ app.post(
           .join(" | ") || null;
 
       const [existingGrade] = await connection.execute(
-        `SELECT id FROM grades WHERE submission_id = ? LIMIT 1`,
+        `SELECT id FROM grades WHERE submission_id = $1 LIMIT 1`,
         [submission_id],
       );
       if (existingGrade.length > 0) {
         await connection.execute(
-          `UPDATE grades SET guru_id = ?, nilai = ?, feedback = ?, graded_at = CURRENT_TIMESTAMP WHERE submission_id = ?`,
+          `UPDATE grades SET guru_id = $1, nilai = $2, feedback = $3, graded_at = CURRENT_TIMESTAMP WHERE submission_id = $4`,
           [req.user.id, avgNilai, summaryFeedback, submission_id],
         );
       } else {
         await connection.execute(
-          `INSERT INTO grades (submission_id, guru_id, nilai, feedback) VALUES (?, ?, ?, ?)`,
+          `INSERT INTO grades (submission_id, guru_id, nilai, feedback) VALUES ($1, $2, $3, $4)`,
           [submission_id, req.user.id, avgNilai, summaryFeedback],
         );
       }
 
       await connection.execute(
-        `UPDATE submission SET status = ? WHERE id = ?`,
+        `UPDATE submission SET status = $1 WHERE id = $2`,
         [status, submission_id],
       );
       await connection.commit();
@@ -3885,17 +3891,20 @@ app.post(
 
 async function startServer() {
   try {
-    // Tes koneksi MySQL sebelum server berjalan
-
     await db.query("SELECT 1");
 
     console.log("====");
     console.log("ARDU-LABS BACKEND");
     console.log("====");
-    console.log("MySQL berhasil terhubung!");
-    console.log("Database: ardulabs_db");
+    console.log("Supabase PostgreSQL berhasil terhubung!");
+    console.log("Database: postgres (supabase)");
 
-    const [tables] = await db.query("SHOW TABLES");
+    const [tables] = await db.query(
+      `SELECT tablename
+       FROM pg_tables
+       WHERE schemaname = 'public'
+       ORDER BY tablename ASC`,
+    );
 
     console.log(`Jumlah tabel: ${tables.length}`);
 

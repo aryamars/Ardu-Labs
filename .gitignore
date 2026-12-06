@@ -1,0 +1,14 @@
+# Dependensi Node.js (terlalu besar & bisa di-install ulang pakai npm install)
+node_modules/
+backend/node_modules/
+
+# File rahasia & environment
+.env
+backend/.env
+backend/credentials.json
+
+# Log & file sampah sistem/editor
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
