@@ -17,13 +17,15 @@ const JWT_SECRET = process.env.JWT_SECRET;
 //
 // 1. KONFIGURASI DASAR SERVER
 //
-
+const BASE_UPLOAD_DIR = process.env.VERCEL
+  ? path.join("/tmp", "uploads")
+  : path.join(__dirname, "uploads");
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
-const MATERIAL_UPLOAD_DIR = path.join(__dirname, "uploads", "materials");
+const MATERIAL_UPLOAD_DIR = path.join(BASE_UPLOAD_DIR, "materials");
 fs.mkdirSync(MATERIAL_UPLOAD_DIR, { recursive: true });
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/uploads", express.static(BASE_UPLOAD_DIR));
 
 const materialStorage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, MATERIAL_UPLOAD_DIR),
@@ -74,7 +76,7 @@ function handleMaterialUpload(req, res, next) {
   });
 }
 
-const PROFILE_UPLOAD_DIR = path.join(__dirname, "uploads", "profiles");
+const PROFILE_UPLOAD_DIR = path.join(BASE_UPLOAD_DIR, "profiles");
 fs.mkdirSync(PROFILE_UPLOAD_DIR, { recursive: true });
 
 const profileStorage = multer.diskStorage({
