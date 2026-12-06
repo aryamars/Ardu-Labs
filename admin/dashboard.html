@@ -85,7 +85,7 @@
         if (!token) return;
 
         try {
-          const res = await fetch("http://localhost:3000/api/dashboard/admin", {
+          const res = await fetch("/api/dashboard/admin", {
             headers: { Authorization: `Bearer ${token}` },
           });
           const result = await res.json();
@@ -117,7 +117,7 @@
         }
 
         try {
-          const response = await fetch("http://localhost:3000/api/auth/me", {
+          const response = await fetch("/api/auth/me", {
             method: "GET",
             headers: {
               Authorization: `Bearer ${token}`,
