@@ -4,22 +4,36 @@ const { Pool } = require("pg");
 const multer = require("multer");
 const cors = require("cors");
 const path = require("path");
-const { google } = require("googleapis");
-const { Readable } = require("stream");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { createClient } = require("@supabase/supabase-js");
 
-const supabaseStorage = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY,
-);
+const app = express();
+const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET;
+
+//
+// 1. KONFIGURASI SUPABASE STORAGE
+//
+function getSupabaseStorageClient() {
+  const supabaseUrl = (process.env.SUPABASE_URL || "").trim();
+  const serviceRoleKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error(
+      "SUPABASE_URL atau SUPABASE_SERVICE_ROLE_KEY belum diatur di Environment Variables.",
+    );
+  }
+
+  return createClient(supabaseUrl, serviceRoleKey);
+}
 
 async function uploadToSupabaseBucket(bucketName, file, subFolder = "") {
   if (!file || !file.buffer) {
     throw new Error("File tidak ditemukan pada request.");
   }
 
+  const supabase = getSupabaseStorageClient();
   const ext = path.extname(file.originalname || "").toLowerCase() || ".bin";
   const baseName = path
     .basename(file.originalname || "file", ext)
@@ -28,7 +42,7 @@ async function uploadToSupabaseBucket(bucketName, file, subFolder = "") {
   const uniqueName = `${Date.now()}_${Math.round(Math.random() * 1e6)}_${baseName}${ext}`;
   const filePath = subFolder ? `${subFolder}/${uniqueName}` : uniqueName;
 
-  const { error } = await supabaseStorage.storage
+  const { error } = await supabase.storage
     .from(bucketName)
     .upload(filePath, file.buffer, {
       contentType: file.mimetype || "application/octet-stream",
@@ -41,26 +55,33 @@ async function uploadToSupabaseBucket(bucketName, file, subFolder = "") {
     );
   }
 
-  const { data } = supabaseStorage.storage
-    .from(bucketName)
-    .getPublicUrl(filePath);
+  const { data } = supabase.storage.from(bucketName).getPublicUrl(filePath);
 
-  return data.publicUrl;
+  return {
+    publicUrl: data.publicUrl,
+    filePath,
+  };
 }
 
-const app = express();
-const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET;
+async function removeFromSupabaseBucket(bucketName, filePath) {
+  if (!filePath) return;
+  try {
+    const supabase = getSupabaseStorageClient();
+    await supabase.storage.from(bucketName).remove([filePath]);
+  } catch (err) {
+    console.error(`Gagal cleanup file Supabase (${bucketName}):`, err.message);
+  }
+}
 
 //
-// 1. KONFIGURASI DASAR SERVER
+// 2. KONFIGURASI DASAR SERVER
 //
 app.use(cors());
 app.use(express.json({ limit: "4mb" }));
 app.use(express.urlencoded({ extended: true, limit: "4mb" }));
 
 //
-// 2. KONEKSI DATABASE SUPABASE (POSTGRESQL)
+// 3. KONEKSI DATABASE SUPABASE (POSTGRESQL)
 //
 if (!process.env.DATABASE_URL) {
   console.warn("Peringatan: DATABASE_URL belum diatur di environment (.env).");
@@ -115,123 +136,7 @@ const db = {
 };
 
 //
-// 3. GOOGLE DRIVE API & HELPER UPLOAD TERPUSAT (OAUTH2 + FALLBACK SERVICE ACCOUNT)
-//
-const KEYFILEPATH = path.join(__dirname, "credentials.json");
-const SCOPES = ["https://www.googleapis.com/auth/drive.file"];
-const GOOGLE_DRIVE_FOLDER_ID = (
-  process.env.GOOGLE_DRIVE_FOLDER_ID || "1usx-UmNsBpSlbRoq0NyY6P8v2Jw_2Ars"
-).trim();
-
-function parseServiceAccountCredentials(rawEnv) {
-  let cleaned = String(rawEnv || "").trim();
-  if (
-    (cleaned.startsWith("'") && cleaned.endsWith("'")) ||
-    (cleaned.startsWith('"') && cleaned.endsWith('"'))
-  ) {
-    cleaned = cleaned.slice(1, -1);
-  }
-  const parsed = JSON.parse(cleaned);
-  if (parsed && typeof parsed.private_key === "string") {
-    parsed.private_key = parsed.private_key.replace(/\\n/g, "\n");
-  }
-  return parsed;
-}
-
-function getDriveClient() {
-  if (
-    process.env.GOOGLE_CLIENT_ID &&
-    process.env.GOOGLE_CLIENT_SECRET &&
-    process.env.GOOGLE_REFRESH_TOKEN
-  ) {
-    const oauth2Client = new google.auth.OAuth2(
-      process.env.GOOGLE_CLIENT_ID.trim(),
-      process.env.GOOGLE_CLIENT_SECRET.trim(),
-    );
-
-    oauth2Client.setCredentials({
-      refresh_token: process.env.GOOGLE_REFRESH_TOKEN.trim(),
-    });
-
-    return google.drive({
-      version: "v3",
-      auth: oauth2Client,
-    });
-  }
-
-  const authOptions = {
-    scopes: SCOPES,
-  };
-
-  if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
-    authOptions.credentials = parseServiceAccountCredentials(
-      process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
-    );
-  } else {
-    authOptions.keyFile = KEYFILEPATH;
-  }
-
-  const driveAuth = new google.auth.GoogleAuth(authOptions);
-  return google.drive({
-    version: "v3",
-    auth: driveAuth,
-  });
-}
-
-async function uploadBufferToDrive(file, options = {}) {
-  const {
-    folderId = GOOGLE_DRIVE_FOLDER_ID,
-    prefix = "file",
-    makePublic = false,
-    directImageUrl = false,
-  } = options;
-
-  const driveClient = getDriveClient();
-  const safeName = path
-    .basename(file.originalname || "upload")
-    .replace(/[^a-zA-Z0-9._-]/g, "_");
-
-  const stream = Readable.from(file.buffer);
-  const created = await driveClient.files.create({
-    requestBody: {
-      name: `${prefix}_${Date.now()}_${safeName}`,
-      parents: folderId ? [folderId] : undefined,
-    },
-    media: {
-      mimeType: file.mimetype || "application/octet-stream",
-      body: stream,
-    },
-    fields: "id, webViewLink, webContentLink",
-    supportsAllDrives: true,
-  });
-
-  const fileId = created.data.id;
-
-  if (makePublic) {
-    await driveClient.permissions.create({
-      fileId,
-      requestBody: {
-        role: "reader",
-        type: "anyone",
-      },
-      supportsAllDrives: true,
-    });
-  }
-
-  const finalUrl = directImageUrl
-    ? `https://lh3.googleusercontent.com/d/${fileId}`
-    : created.data.webViewLink ||
-      `https://drive.google.com/file/d/${fileId}/view`;
-
-  return {
-    fileId,
-    url: finalUrl,
-    webViewLink: created.data.webViewLink,
-  };
-}
-
-//
-// 4. KONFIGURASI UPLOAD FILE (MEMORY STORAGE -> GOOGLE DRIVE)
+// 4. KONFIGURASI UPLOAD FILE (MEMORY STORAGE -> SUPABASE STORAGE)
 // Batas payload Vercel Serverless Function adalah 4.5 MB
 //
 const MAX_VERCEL_UPLOAD_BYTES = 4 * 1024 * 1024;
@@ -271,7 +176,7 @@ function handleMaterialUpload(req, res, next) {
     if (err) {
       const msg =
         err.code === "LIMIT_FILE_SIZE"
-          ? "Ukuran file terlalu besar (maksimal 4 MB di server Vercel). Gunakan tautan Google Drive/YouTube untuk file besar."
+          ? "Ukuran file terlalu besar (maksimal 4 MB di server Vercel). Gunakan tautan YouTube/eksternal untuk video besar."
           : err.message;
       return res.status(400).json({ success: false, message: msg });
     }
@@ -347,13 +252,11 @@ app.get("/api/health", async (req, res) => {
       success: true,
       message: "Backend aktif dan Supabase PostgreSQL terhubung.",
       database: "postgres (supabase)",
-      driveConfigured: Boolean(
-        (process.env.GOOGLE_CLIENT_ID &&
-          process.env.GOOGLE_CLIENT_SECRET &&
-          process.env.GOOGLE_REFRESH_TOKEN) ||
-        process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
+      storageProvider: "supabase-storage",
+      storageConfigured: Boolean(
+        process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY,
       ),
-      driveFolderId: GOOGLE_DRIVE_FOLDER_ID,
+      buckets: ["avatars", "materials", "submissions"],
       tableCount: tableNames.length,
       tables: tableNames,
     });
@@ -654,11 +557,12 @@ app.put(
 
       let fotoProfil = currentUser.foto_profil;
       if (req.file) {
-        fotoProfil = await uploadToSupabaseBucket(
+        const uploaded = await uploadToSupabaseBucket(
           "avatars",
           req.file,
           `user_${currentUser.id}`,
         );
+        fotoProfil = uploaded.publicUrl;
       } else if (body.clear_foto === "true") {
         fotoProfil = null;
       }
@@ -904,12 +808,12 @@ app.put(
 
       let fotoProfil = guru[0].foto_profil;
       if (req.file) {
-        const uploaded = await uploadBufferToDrive(req.file, {
-          prefix: "avatar_guru",
-          makePublic: true,
-          directImageUrl: true,
-        });
-        fotoProfil = uploaded.url;
+        const uploaded = await uploadToSupabaseBucket(
+          "avatars",
+          req.file,
+          `guru_${id}`,
+        );
+        fotoProfil = uploaded.publicUrl;
       } else if (body.clear_foto === "true") {
         fotoProfil = null;
       }
@@ -941,7 +845,7 @@ app.put(
 
       return res.status(500).json({
         success: false,
-        message: "Gagal memperbarui data Guru.",
+        message: `Gagal memperbarui data Guru: ${error.message}`,
       });
     }
   },
@@ -1284,12 +1188,12 @@ app.put(
 
       let fotoProfil = siswa[0].foto_profil;
       if (req.file) {
-        const uploaded = await uploadBufferToDrive(req.file, {
-          prefix: "avatar_siswa",
-          makePublic: true,
-          directImageUrl: true,
-        });
-        fotoProfil = uploaded.url;
+        const uploaded = await uploadToSupabaseBucket(
+          "avatars",
+          req.file,
+          `siswa_${id}`,
+        );
+        fotoProfil = uploaded.publicUrl;
       } else if (body.clear_foto === "true") {
         fotoProfil = null;
       }
@@ -1349,7 +1253,7 @@ app.put(
 
       return res.status(500).json({
         success: false,
-        message: "Gagal memperbarui data Siswa.",
+        message: `Gagal memperbarui data Siswa: ${error.message}`,
       });
     } finally {
       connection.release();
@@ -2068,20 +1972,22 @@ app.post(
 
       let video_url = body.video_url ? String(body.video_url).trim() : null;
       if (uploadedVideo) {
-        video_url = await uploadToSupabaseBucket(
+        const upVid = await uploadToSupabaseBucket(
           "materials",
           uploadedVideo,
           "videos",
         );
+        video_url = upVid.publicUrl;
       }
 
       let pdf_url = body.pdf_url ? String(body.pdf_url).trim() : null;
       if (uploadedPdf) {
-        pdf_url = await uploadToSupabaseBucket(
+        const upPdf = await uploadToSupabaseBucket(
           "materials",
           uploadedPdf,
           "pdfs",
         );
+        pdf_url = upPdf.publicUrl;
       }
 
       if (!judul || judul.length > 180) {
@@ -2226,22 +2132,24 @@ app.put(
 
       let video_url = existing[0].video_url;
       if (uploadedVideo) {
-        video_url = await uploadToSupabaseBucket(
+        const upVid = await uploadToSupabaseBucket(
           "materials",
           uploadedVideo,
           "videos",
         );
+        video_url = upVid.publicUrl;
       } else if (body.video_url !== undefined) {
         video_url = body.video_url ? String(body.video_url).trim() : null;
       }
 
       let pdf_url = existing[0].pdf_url;
       if (uploadedPdf) {
-        pdf_url = await uploadToSupabaseBucket(
+        const upPdf = await uploadToSupabaseBucket(
           "materials",
           uploadedPdf,
           "pdfs",
         );
+        pdf_url = upPdf.publicUrl;
       } else if (body.clear_pdf === "true") {
         pdf_url = null;
       } else if (body.pdf_url !== undefined) {
@@ -2373,7 +2281,7 @@ app.delete(
 );
 
 //
-// 6. INTEGRASI DATA PROYEK (PjBL)
+// 9. INTEGRASI DATA PROYEK (PjBL)
 //
 app.get(
   "/api/projects/classmates",
@@ -2950,7 +2858,7 @@ app.delete(
 );
 
 //
-// API STATISTIK DASHBOARD (DATA REAL)
+// 10. API STATISTIK DASHBOARD (DATA REAL)
 //
 app.get(
   "/api/dashboard/admin",
@@ -3183,7 +3091,7 @@ app.get(
 );
 
 //
-// API KUIS FORMATIF (AKUMULASI 8 PERTEMUAN / 20 SOAL) & NILAI SISWA
+// 11. API KUIS FORMATIF (AKUMULASI 8 PERTEMUAN / 20 SOAL) & NILAI SISWA
 //
 async function getFormativeQuizSummary(userId) {
   const [rows] = await db.execute(
@@ -3379,7 +3287,7 @@ app.get(
 );
 
 //
-// API TES KELAS KONTROL (PRETEST & POSTTEST 20 SOAL)
+// 12. API TES KELAS KONTROL (PRETEST & POSTTEST 20 SOAL)
 //
 async function ensureControlTestFeedbackColumns() {
   const cols = [
@@ -3578,7 +3486,7 @@ app.post(
 );
 
 //
-// 6. TEST API
+// 13. TEST API
 //
 app.get("/api", (req, res) => {
   res.json({
@@ -3588,7 +3496,7 @@ app.get("/api", (req, res) => {
 });
 
 //
-// 7. API PENGUMPULAN TUGAS
+// 14. API PENGUMPULAN TUGAS
 //
 app.post("/api/submission", handleSubmissionUpload, async (req, res) => {
   const user_id = Number(req.body.user_id);
@@ -3614,14 +3522,17 @@ app.post("/api/submission", handleSubmissionUpload, async (req, res) => {
     });
   }
 
-  let uploadedFileId = null;
+  let uploadedStoragePath = null;
 
   try {
-    const file_laporan_url = await uploadToSupabaseBucket(
+    const uploaded = await uploadToSupabaseBucket(
       "submissions",
       req.file,
       `project_${proyek_id}`,
     );
+
+    uploadedStoragePath = uploaded.filePath;
+    const file_laporan_url = uploaded.publicUrl;
 
     if (!file_laporan_url) {
       throw new Error("Link file Supabase Storage tidak ditemukan.");
@@ -3697,16 +3608,8 @@ app.post("/api/submission", handleSubmissionUpload, async (req, res) => {
   } catch (error) {
     console.error("Submission error:", error.message);
 
-    if (uploadedFileId) {
-      try {
-        const driveClient = getDriveClient();
-        await driveClient.files.delete({
-          fileId: uploadedFileId,
-          supportsAllDrives: true,
-        });
-      } catch (cleanupError) {
-        console.error("Gagal menghapus file Drive:", cleanupError.message);
-      }
+    if (uploadedStoragePath) {
+      await removeFromSupabaseBucket("submissions", uploadedStoragePath);
     }
 
     return res.status(500).json({
@@ -3717,7 +3620,7 @@ app.post("/api/submission", handleSubmissionUpload, async (req, res) => {
 });
 
 //
-// API PENILAIAN & MONITORING PROGRESS GURU
+// 15. API PENILAIAN & MONITORING PROGRESS GURU
 //
 app.get(
   "/api/guru/penilaian",
@@ -3983,7 +3886,7 @@ app.post(
 );
 
 //
-// 8. MENJALANKAN SERVER LOKAL & EKSPOR HANDLER VERCEL
+// 16. MENJALANKAN SERVER LOKAL & EKSPOR HANDLER VERCEL
 //
 if (require.main === module) {
   (async () => {
