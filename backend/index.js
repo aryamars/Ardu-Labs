@@ -8,6 +8,45 @@ const { google } = require("googleapis");
 const { Readable } = require("stream");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { createClient } = require("@supabase/supabase-js");
+
+const supabaseStorage = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+);
+
+async function uploadToSupabaseBucket(bucketName, file, subFolder = "") {
+  if (!file || !file.buffer) {
+    throw new Error("File tidak ditemukan pada request.");
+  }
+
+  const ext = path.extname(file.originalname || "").toLowerCase() || ".bin";
+  const baseName = path
+    .basename(file.originalname || "file", ext)
+    .replace(/[^a-zA-Z0-9_-]/g, "_")
+    .slice(0, 40);
+  const uniqueName = `${Date.now()}_${Math.round(Math.random() * 1e6)}_${baseName}${ext}`;
+  const filePath = subFolder ? `${subFolder}/${uniqueName}` : uniqueName;
+
+  const { error } = await supabaseStorage.storage
+    .from(bucketName)
+    .upload(filePath, file.buffer, {
+      contentType: file.mimetype || "application/octet-stream",
+      upsert: false,
+    });
+
+  if (error) {
+    throw new Error(
+      `Gagal upload ke Supabase (${bucketName}): ${error.message}`,
+    );
+  }
+
+  const { data } = supabaseStorage.storage
+    .from(bucketName)
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+}
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -76,7 +115,7 @@ const db = {
 };
 
 //
-// 3. GOOGLE DRIVE API & HELPER UPLOAD TERPUSAT
+// 3. GOOGLE DRIVE API & HELPER UPLOAD TERPUSAT (OAUTH2 + FALLBACK SERVICE ACCOUNT)
 //
 const KEYFILEPATH = path.join(__dirname, "credentials.json");
 const SCOPES = ["https://www.googleapis.com/auth/drive.file"];
@@ -100,6 +139,26 @@ function parseServiceAccountCredentials(rawEnv) {
 }
 
 function getDriveClient() {
+  if (
+    process.env.GOOGLE_CLIENT_ID &&
+    process.env.GOOGLE_CLIENT_SECRET &&
+    process.env.GOOGLE_REFRESH_TOKEN
+  ) {
+    const oauth2Client = new google.auth.OAuth2(
+      process.env.GOOGLE_CLIENT_ID.trim(),
+      process.env.GOOGLE_CLIENT_SECRET.trim(),
+    );
+
+    oauth2Client.setCredentials({
+      refresh_token: process.env.GOOGLE_REFRESH_TOKEN.trim(),
+    });
+
+    return google.drive({
+      version: "v3",
+      auth: oauth2Client,
+    });
+  }
+
   const authOptions = {
     scopes: SCOPES,
   };
@@ -288,7 +347,12 @@ app.get("/api/health", async (req, res) => {
       success: true,
       message: "Backend aktif dan Supabase PostgreSQL terhubung.",
       database: "postgres (supabase)",
-      driveConfigured: Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_JSON),
+      driveConfigured: Boolean(
+        (process.env.GOOGLE_CLIENT_ID &&
+          process.env.GOOGLE_CLIENT_SECRET &&
+          process.env.GOOGLE_REFRESH_TOKEN) ||
+        process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
+      ),
       driveFolderId: GOOGLE_DRIVE_FOLDER_ID,
       tableCount: tableNames.length,
       tables: tableNames,
@@ -590,12 +654,11 @@ app.put(
 
       let fotoProfil = currentUser.foto_profil;
       if (req.file) {
-        const uploaded = await uploadBufferToDrive(req.file, {
-          prefix: "avatar",
-          makePublic: true,
-          directImageUrl: true,
-        });
-        fotoProfil = uploaded.url;
+        fotoProfil = await uploadToSupabaseBucket(
+          "avatars",
+          req.file,
+          `user_${currentUser.id}`,
+        );
       } else if (body.clear_foto === "true") {
         fotoProfil = null;
       }
@@ -2005,20 +2068,20 @@ app.post(
 
       let video_url = body.video_url ? String(body.video_url).trim() : null;
       if (uploadedVideo) {
-        const upVid = await uploadBufferToDrive(uploadedVideo, {
-          prefix: "materi_video",
-          makePublic: true,
-        });
-        video_url = upVid.url;
+        video_url = await uploadToSupabaseBucket(
+          "materials",
+          uploadedVideo,
+          "videos",
+        );
       }
 
       let pdf_url = body.pdf_url ? String(body.pdf_url).trim() : null;
       if (uploadedPdf) {
-        const upPdf = await uploadBufferToDrive(uploadedPdf, {
-          prefix: "materi_pdf",
-          makePublic: true,
-        });
-        pdf_url = upPdf.url;
+        pdf_url = await uploadToSupabaseBucket(
+          "materials",
+          uploadedPdf,
+          "pdfs",
+        );
       }
 
       if (!judul || judul.length > 180) {
@@ -2163,22 +2226,22 @@ app.put(
 
       let video_url = existing[0].video_url;
       if (uploadedVideo) {
-        const upVid = await uploadBufferToDrive(uploadedVideo, {
-          prefix: "materi_video",
-          makePublic: true,
-        });
-        video_url = upVid.url;
+        video_url = await uploadToSupabaseBucket(
+          "materials",
+          uploadedVideo,
+          "videos",
+        );
       } else if (body.video_url !== undefined) {
         video_url = body.video_url ? String(body.video_url).trim() : null;
       }
 
       let pdf_url = existing[0].pdf_url;
       if (uploadedPdf) {
-        const upPdf = await uploadBufferToDrive(uploadedPdf, {
-          prefix: "materi_pdf",
-          makePublic: true,
-        });
-        pdf_url = upPdf.url;
+        pdf_url = await uploadToSupabaseBucket(
+          "materials",
+          uploadedPdf,
+          "pdfs",
+        );
       } else if (body.clear_pdf === "true") {
         pdf_url = null;
       } else if (body.pdf_url !== undefined) {
@@ -3554,16 +3617,14 @@ app.post("/api/submission", handleSubmissionUpload, async (req, res) => {
   let uploadedFileId = null;
 
   try {
-    const uploaded = await uploadBufferToDrive(req.file, {
-      prefix: "submission",
-      makePublic: true,
-    });
-
-    uploadedFileId = uploaded.fileId;
-    const file_laporan_url = uploaded.url;
+    const file_laporan_url = await uploadToSupabaseBucket(
+      "submissions",
+      req.file,
+      `project_${proyek_id}`,
+    );
 
     if (!file_laporan_url) {
-      throw new Error("Link file Google Drive tidak ditemukan.");
+      throw new Error("Link file Supabase Storage tidak ditemukan.");
     }
 
     const nama_kelompok = req.body.nama_kelompok

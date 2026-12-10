@@ -5899,8 +5899,10 @@ async function initDetailProyekSiswaPage() {
         btn.textContent = "Mengunggah file ke Google Drive...";
 
         try {
+          const token = sessionStorage.getItem("token");
           const subRes = await fetch(apiUrl("/api/submission"), {
             method: "POST",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
             body: formData,
           });
 
