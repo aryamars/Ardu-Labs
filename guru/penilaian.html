@@ -236,6 +236,40 @@
           </div>
         </section>
 
+        <!-- Section: Rekap Penilaian Terstruktur (Pretest, Posttest, Kuis Formatif, Proyek) -->
+        <section class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-xl font-bold text-gray-800">Rekap Penilaian Penelitian (Eksperimen vs Kontrol)</h2>
+              <p class="text-xs text-gray-500">Perbandingan skor Pretest, Posttest, Kuis Formatif, dan Proyek per siswa.</p>
+            </div>
+            <select id="filterKelompokRekap" class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+              <option value="all">Semua Kelompok</option>
+              <option value="eksperimen">Eksperimen</option>
+              <option value="kontrol">Kontrol</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs md:text-sm border-collapse">
+              <thead>
+                <tr class="border-b bg-gray-50 text-gray-600">
+                  <th class="p-2.5">Nama Siswa</th>
+                  <th class="p-2.5">Kelas</th>
+                  <th class="p-2.5">Kelompok</th>
+                  <th class="p-2.5">Pretest</th>
+                  <th class="p-2.5">Posttest</th>
+                  <th class="p-2.5">Selisih</th>
+                  <th class="p-2.5">Kuis Formatif</th>
+                  <th class="p-2.5">Proyek</th>
+                </tr>
+              </thead>
+              <tbody id="rekapTableBody">
+                <tr><td colspan="8" class="p-4 text-center text-gray-400">Memuat rekap penilaian...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- Section: Feedback Tes Kelas Kontrol -->
         <section
           class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 p-6"
@@ -917,6 +951,40 @@
                 </div>
               </div>
             </form>
+          </div>
+        </section>
+
+        <!-- Section: Rekap Penilaian Terstruktur (Pretest, Posttest, Kuis Formatif, Proyek) -->
+        <section class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-xl font-bold text-gray-800">Rekap Penilaian Penelitian (Eksperimen vs Kontrol)</h2>
+              <p class="text-xs text-gray-500">Perbandingan skor Pretest, Posttest, Kuis Formatif, dan Proyek per siswa.</p>
+            </div>
+            <select id="filterKelompokRekap" class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+              <option value="all">Semua Kelompok</option>
+              <option value="eksperimen">Eksperimen</option>
+              <option value="kontrol">Kontrol</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs md:text-sm border-collapse">
+              <thead>
+                <tr class="border-b bg-gray-50 text-gray-600">
+                  <th class="p-2.5">Nama Siswa</th>
+                  <th class="p-2.5">Kelas</th>
+                  <th class="p-2.5">Kelompok</th>
+                  <th class="p-2.5">Pretest</th>
+                  <th class="p-2.5">Posttest</th>
+                  <th class="p-2.5">Selisih</th>
+                  <th class="p-2.5">Kuis Formatif</th>
+                  <th class="p-2.5">Proyek</th>
+                </tr>
+              </thead>
+              <tbody id="rekapTableBody">
+                <tr><td colspan="8" class="p-4 text-center text-gray-400">Memuat rekap penilaian...</td></tr>
+              </tbody>
+            </table>
           </div>
         </section>
 
