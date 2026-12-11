@@ -4091,7 +4091,7 @@ async function initModulSiswaPage() {
     let quizSummary = {
       total_benar: 0,
       total_soal_keseluruhan: 20,
-      total_pertemuan: 8,
+      total_pertemuan: Array.isArray(allMaterials) ? allMaterials.length : 0,
       pertemuan_selesai: 0,
       nilai_akumulasi: 0,
       per_pertemuan: [],
@@ -4249,7 +4249,7 @@ async function initModulSiswaPage() {
                 <span>📝</span> Kuis Formatif Pertemuan ${m.pertemuan}
               </h2>
               <p class="text-xs text-gray-500 mt-0.5">
-                ${quizQuestions.length} soal pertemuan ini · Bagian dari akumulasi 20 soal (8 pertemuan)
+                ${quizQuestions.length} soal kuis formatif materi ini
               </p>
             </div>
             <div id="quizAccumBadge" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-100">
