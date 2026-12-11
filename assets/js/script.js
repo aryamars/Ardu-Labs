@@ -4091,7 +4091,7 @@ async function initModulSiswaPage() {
     let quizSummary = {
       total_benar: 0,
       total_soal_keseluruhan: 20,
-      total_pertemuan: Array.isArray(allMaterials) ? allMaterials.length : 0,
+      total_pertemuan: typeof allMaterials !== "undefined" && Array.isArray(allMaterials) ? allMaterials.length : 0,
       pertemuan_selesai: 0,
       nilai_akumulasi: 0,
       per_pertemuan: [],
