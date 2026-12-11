@@ -22,6 +22,30 @@
       <div id="sidebar" data-active="materi"></div>
       <main class="flex-1 p-4 md:p-8 overflow-y-auto">
         <div id="crud"></div>
+
+        <!-- Builder Kuis Formatif per Materi (Guru & Admin) -->
+        <section class="mt-8 bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl font-bold text-gray-800">Kelola Kuis Formatif per Materi</h2>
+              <p class="text-xs text-gray-500">Pilih materi lalu tambahkan, ubah, atau hapus butir soal kuis formatif.</p>
+            </div>
+            <select id="quizMaterialSelect" class="px-3 py-2 border border-gray-300 rounded-lg text-sm min-w-[240px]">
+              <option value="">-- Pilih Materi --</option>
+            </select>
+          </div>
+          <div id="quizBuilderContainer" class="hidden space-y-4">
+            <div id="quizQuestionRows" class="space-y-3"></div>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button type="button" id="btnAddQuizRow" class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold px-4 py-2 rounded-lg">
+                + Tambah Butir Soal
+              </button>
+              <button type="button" id="btnSaveQuizRows" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-5 py-2 rounded-lg">
+                Simpan Kuis Formatif
+              </button>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
     <script src="assets/js/script.js"></script>
@@ -32,6 +56,110 @@
       } else {
         initMateriGuruPage();
       }
+
+      (async function initMateriQuizBuilder() {
+        const token = sessionStorage.getItem("token");
+        const selectEl = document.getElementById("quizMaterialSelect");
+        const containerEl = document.getElementById("quizBuilderContainer");
+        const rowsEl = document.getElementById("quizQuestionRows");
+        if (!token || !selectEl) return;
+
+        let quizRows = [];
+
+        async function loadMaterialsDropdown() {
+          try {
+            const res = await fetch(apiUrl("/api/materials"), {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await res.json();
+            const list = data.data || [];
+            selectEl.innerHTML =
+              `<option value="">-- Pilih Materi --</option>` +
+              list.map((m) => `<option value="${m.id}">Pertemuan ${m.pertemuan}: ${escapeHTMLGlobal(m.judul)}</option>`).join("");
+          } catch (_) {}
+        }
+
+        function renderQuizRows() {
+          if (quizRows.length === 0) {
+            rowsEl.innerHTML = `<p class="text-xs text-gray-400">Belum ada soal kuis formatif untuk materi ini. Klik "+ Tambah Butir Soal".</p>`;
+            return;
+          }
+          rowsEl.innerHTML = quizRows
+            .map(
+              (q, idx) => `
+            <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/50 space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-gray-700">Soal #${idx + 1}</span>
+                <button type="button" onclick="removeQuizRow(${idx})" class="text-red-600 hover:underline font-semibold">Hapus</button>
+              </div>
+              <input type="text" value="${escapeHTMLGlobal(q.pertanyaan || "")}" onchange="updateQuizRow(${idx}, 'pertanyaan', this.value)" placeholder="Pertanyaan..." class="field" />
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <input type="text" value="${escapeHTMLGlobal(q.opsi_a || "")}" onchange="updateQuizRow(${idx}, 'opsi_a', this.value)" placeholder="Opsi A" class="field" />
+                <input type="text" value="${escapeHTMLGlobal(q.opsi_b || "")}" onchange="updateQuizRow(${idx}, 'opsi_b', this.value)" placeholder="Opsi B" class="field" />
+                <input type="text" value="${escapeHTMLGlobal(q.opsi_c || "")}" onchange="updateQuizRow(${idx}, 'opsi_c', this.value)" placeholder="Opsi C" class="field" />
+                <input type="text" value="${escapeHTMLGlobal(q.opsi_d || "")}" onchange="updateQuizRow(${idx}, 'opsi_d', this.value)" placeholder="Opsi D" class="field" />
+              </div>
+              <div class="flex items-center gap-4">
+                <label class="flex items-center gap-1">Kunci:
+                  <select onchange="updateQuizRow(${idx}, 'kunci_jawaban', this.value)" class="border rounded px-2 py-1">
+                    ${["A", "B", "C", "D"].map((k) => `<option value="${k}" ${q.kunci_jawaban === k ? "selected" : ""}>${k}</option>`).join("")}
+                  </select>
+                </label>
+                <label class="flex items-center gap-1">Bobot:
+                  <input type="number" min="1" value="${q.bobot || 10}" onchange="updateQuizRow(${idx}, 'bobot', Number(this.value))" class="border rounded px-2 py-1 w-20" />
+                </label>
+              </div>
+            </div>`,
+            )
+            .join("");
+        }
+
+        window.updateQuizRow = (idx, field, val) => {
+          if (quizRows[idx]) quizRows[idx][field] = val;
+        };
+        window.removeQuizRow = (idx) => {
+          quizRows.splice(idx, 1);
+          renderQuizRows();
+        };
+
+        selectEl.addEventListener("change", async () => {
+          const matId = selectEl.value;
+          if (!matId) {
+            containerEl.classList.add("hidden");
+            return;
+          }
+          containerEl.classList.remove("hidden");
+          const res = await fetch(apiUrl(`/api/materials/${matId}/quiz`), {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json();
+          quizRows = data.data || [];
+          renderQuizRows();
+        });
+
+        document.getElementById("btnAddQuizRow").addEventListener("click", () => {
+          quizRows.push({ pertanyaan: "", opsi_a: "", opsi_b: "", opsi_c: "", opsi_d: "", kunci_jawaban: "A", bobot: 10 });
+          renderQuizRows();
+        });
+
+        document.getElementById("btnSaveQuizRows").addEventListener("click", async () => {
+          const matId = selectEl.value;
+          if (!matId) return;
+          const res = await fetch(apiUrl(`/api/materials/${matId}/quiz`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ questions: quizRows }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            alert(data.message || "Gagal menyimpan kuis formatif.");
+            return;
+          }
+          alert("Soal kuis formatif berhasil disimpan!");
+        });
+
+        await loadMaterialsDropdown();
+      })();
     </script>
     <script src="assets/js/animate.js"></script>
   </body>
