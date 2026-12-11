@@ -330,6 +330,33 @@ function renderSidebar() {
   }
   refreshLucideIcons();
 
+  const avatarEl = el.querySelector(".avatar");
+  if (avatarEl && photoUrl) {
+    avatarEl.title = "Klik untuk perbesar foto profil";
+    avatarEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      let lb = document.getElementById("avatarLightboxModal");
+      if (!lb) {
+        lb = document.createElement("div");
+        lb.id = "avatarLightboxModal";
+        lb.className =
+          "fixed inset-0 z-[100] bg-black/90 flex flex-col items-center justify-center p-4 backdrop-blur-sm";
+        document.body.appendChild(lb);
+      }
+      lb.innerHTML = `
+        <button type="button" id="closeAvatarLightbox" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-xl flex items-center justify-center">&times;</button>
+        <img src="${escapeHTMLGlobal(photoUrl)}" alt="${escapeHTMLGlobal(displayName)}" class="max-w-[90vw] max-h-[80vh] rounded-2xl object-contain shadow-2xl" />
+        <p class="text-white/90 text-sm font-medium mt-3">${escapeHTMLGlobal(displayName)}</p>
+      `;
+      lb.classList.remove("hidden");
+      const closeLb = () => lb.classList.add("hidden");
+      lb.querySelector("#closeAvatarLightbox").onclick = closeLb;
+      lb.onclick = (ev) => {
+        if (ev.target === lb) closeLb();
+      };
+    });
+  }
+
   const profileBtn = el.querySelector("#sidebarProfileBtn");
   if (profileBtn) {
     profileBtn.addEventListener("click", () => {
