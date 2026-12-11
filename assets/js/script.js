@@ -4093,12 +4093,12 @@ async function initModulSiswaPage() {
       if (mqRes.ok) {
         const mqData = await mqRes.json();
         if (mqData.success && Array.isArray(mqData.data)) {
-          quizQuestions = mqData.data.map((q) => [
-            q.pertanyaan,
-            [q.opsi_a, q.opsi_b, q.opsi_c, q.opsi_d],
-            0,
-            q.id,
-          ]);
+          quizQuestions = mqData.data.map((q) => ({
+            q: q.pertanyaan,
+            opts: [q.opsi_a, q.opsi_b, q.opsi_c, q.opsi_d],
+            ans: 0,
+            id: q.id,
+          }));
         }
       }
     } catch (e) {}
