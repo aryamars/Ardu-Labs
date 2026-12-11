@@ -4085,7 +4085,23 @@ async function initModulSiswaPage() {
     };
 
     const pertNum = Number(m.pertemuan);
-    const quizQuestions = FORMATIVE_QUIZZES[pertNum] || FORMATIVE_QUIZZES[5];
+    let quizQuestions = [];
+    try {
+      const mqRes = await fetch(apiUrl(`/api/materials/${m.id}/quiz`), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (mqRes.ok) {
+        const mqData = await mqRes.json();
+        if (mqData.success && Array.isArray(mqData.data)) {
+          quizQuestions = mqData.data.map((q) => [
+            q.pertanyaan,
+            [q.opsi_a, q.opsi_b, q.opsi_c, q.opsi_d],
+            0,
+            q.id,
+          ]);
+        }
+      }
+    } catch (e) {}
 
     // Ambil ringkasan akumulasi kuis formatif siswa dari backend
     let quizSummary = {
