@@ -1250,8 +1250,25 @@ async function initGuruPage() {
     <label class="block text-xs font-bold text-gray-600 mb-2">
       Mata Pelajaran
     </label>
-    <input type="text" id="guruMapel" required
-      class="w-full border border-blue-300 rounded-lg px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+    <div class="flex gap-2">
+      <select id="guruMapelSelect"
+        class="w-full border border-blue-300 rounded-lg px-3 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 bg-white">
+        <option value="">-- Pilih Mata Pelajaran --</option>
+      </select>
+      <button type="button" id="btnShowNewMapel"
+        class="shrink-0 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold rounded-lg border border-blue-200">
+        + Baru
+      </button>
+    </div>
+    <div id="newMapelBox" class="hidden flex gap-2 mt-2">
+      <input type="text" id="guruMapelNew" placeholder="Ketik nama mapel baru..."
+        class="w-full border border-blue-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-blue-600">
+      <button type="button" id="btnSaveNewMapel"
+        class="shrink-0 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg">
+        Tambah
+      </button>
+    </div>
+    <input type="hidden" id="guruMapel" required>
   </div>
 
   <div id="guruEditExtras" class="hidden md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-blue-100">
