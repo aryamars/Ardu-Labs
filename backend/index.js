@@ -2110,7 +2110,7 @@ app.put(
         });
       }
 
-      if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
+      if (req.user.role === "guru" && !(await canGuruAccessRecord(req.user, existing[0].guru_id))) {
         return res.status(403).json({
           success: false,
           message:
@@ -2256,7 +2256,7 @@ app.delete(
         });
       }
 
-      if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
+      if (req.user.role === "guru" && !(await canGuruAccessRecord(req.user, existing[0].guru_id))) {
         return res.status(403).json({
           success: false,
           message:
@@ -2723,7 +2723,7 @@ app.put(
         });
       }
 
-      if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
+      if (req.user.role === "guru" && !(await canGuruAccessRecord(req.user, existing[0].guru_id))) {
         return res.status(403).json({
           success: false,
           message:
@@ -2833,7 +2833,7 @@ app.delete(
         });
       }
 
-      if (req.user.role === "guru" && existing[0].guru_id !== req.user.id) {
+      if (req.user.role === "guru" && !(await canGuruAccessRecord(req.user, existing[0].guru_id))) {
         return res.status(403).json({
           success: false,
           message:
@@ -4340,6 +4340,20 @@ app.get("/api/student/subjects", authenticateToken, requireRole("siswa"), async 
     return res.status(500).json({ success: false, message: "Gagal mengambil daftar mapel siswa." });
   }
 });
+
+async function canGuruAccessRecord(reqUser, recordGuruId) {
+  if (!reqUser || reqUser.role !== "guru") return true;
+  if (Number(recordGuruId) === Number(reqUser.id)) return true;
+  const [rows] = await db.execute(
+    `SELECT LOWER(TRIM(COALESCE(u1.mapel, ''))) AS m1,
+            LOWER(TRIM(COALESCE(u2.mapel, ''))) AS m2
+     FROM users u1, users u2
+     WHERE u1.id = $1 AND u2.id = $2 LIMIT 1`,
+    [reqUser.id, recordGuruId],
+  );
+  if (rows.length > 0 && rows[0].m1 && rows[0].m1 === rows[0].m2) return true;
+  return false;
+}
 
 if (require.main === module) {
   (async () => {

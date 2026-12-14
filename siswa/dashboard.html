@@ -192,14 +192,16 @@
     </script>
 
     <script src="../assets/js/animate.js"></script>
-      <script>
-      (async function initSubjectPicker() {
+          <script>
+      (async function initMapelDashboard() {
         const token = sessionStorage.getItem("token");
-        const modal = document.getElementById("subjectPickerModal");
-        const listEl = document.getElementById("subjectPickerList");
-        const btnChange = document.getElementById("btnChangeSubject");
-        const activeLabel = document.getElementById("activeSubjectLabel");
-        if (!token || !modal || !listEl) return;
+        const gridEl = document.getElementById("subjectCardsGrid");
+        const modal = document.getElementById("mapelDetailModal");
+        const closeBtn = document.getElementById("closeMapelModal");
+        if (!token || !gridEl || !modal) return;
+
+        if (closeBtn) closeBtn.onclick = () => modal.classList.add("hidden");
+        modal.onclick = (e) => { if (e.target === modal) modal.classList.add("hidden"); };
 
         try {
           const res = await fetch(apiUrl("/api/student/subjects"), {
@@ -207,46 +209,39 @@
           });
           const data = await res.json();
           const subjects = data.data || [];
-          if (subjects.length === 0) return;
 
-          const saved = sessionStorage.getItem("selectedSubject");
-          const current = subjects.find((s) => String(s.class_id) === saved);
-
-          function selectSubject(s) {
-            sessionStorage.setItem("selectedSubject", String(s.class_id));
-            sessionStorage.setItem("selectedMapel", s.mapel);
-            if (activeLabel) activeLabel.textContent = s.mapel;
-            if (btnChange) btnChange.classList.remove("hidden");
-            modal.classList.add("hidden");
+          if (subjects.length === 0) {
+            gridEl.innerHTML = `<div class="bg-white rounded-xl shadow p-6 text-sm text-gray-500 col-span-full">Belum ada mata pelajaran yang terdaftar untuk kelas Anda.</div>`;
+            return;
           }
 
-          listEl.innerHTML = subjects
+          gridEl.innerHTML = subjects
             .map(
               (s) => `
-              <button type="button" data-cid="${s.class_id}" class="w-full text-left p-3.5 rounded-xl border border-gray-200 hover:border-blue-500 hover:bg-blue-50/50 transition">
-                <div class="font-semibold text-gray-800 text-sm">${escapeHTMLGlobal(s.mapel)}</div>
-                <div class="text-xs text-gray-500 mt-0.5">Kelas ${escapeHTMLGlobal(s.nama_kelas)} · Guru: ${escapeHTMLGlobal(s.guru_nama || "-")}</div>
+              <button type="button" data-cid="${s.class_id}" class="text-left bg-white rounded-2xl shadow-sm hover:shadow-md border border-gray-200 hover:border-blue-500 p-6 transition group">
+                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 mb-3">${escapeHTMLGlobal(s.kelompok || "Kelas")}</span>
+                <h2 class="text-lg font-bold text-gray-800 group-hover:text-blue-600 transition">${escapeHTMLGlobal(s.mapel)}</h2>
+                <p class="text-xs text-gray-500 mt-1">Kelas: ${escapeHTMLGlobal(s.nama_kelas)}</p>
+                <p class="text-xs text-gray-400 mt-0.5">Guru: ${escapeHTMLGlobal(s.guru_nama || "-")}</p>
+                <span class="inline-block mt-4 text-xs font-semibold text-blue-600">Buka Kelas &rarr;</span>
               </button>`
             )
             .join("");
 
-          listEl.querySelectorAll("button[data-cid]").forEach((btn) => {
+          gridEl.querySelectorAll("button[data-cid]").forEach((btn) => {
             btn.onclick = () => {
-              const found = subjects.find((s) => String(s.class_id) === btn.dataset.cid);
-              if (found) selectSubject(found);
+              const s = subjects.find((x) => String(x.class_id) === btn.dataset.cid);
+              if (!s) return;
+              sessionStorage.setItem("selectedSubject", String(s.class_id));
+              sessionStorage.setItem("selectedMapel", s.mapel);
+              document.getElementById("modalMapelTitle").textContent = s.mapel;
+              document.getElementById("modalMapelSub").textContent = `Kelas ${s.nama_kelas} · Guru: ${s.guru_nama || "-"}`;
+              modal.classList.remove("hidden");
             };
           });
-
-          if (btnChange) btnChange.onclick = () => modal.classList.remove("hidden");
-
-          if (current) {
-            selectSubject(current);
-          } else if (subjects.length === 1) {
-            selectSubject(subjects[0]);
-          } else {
-            modal.classList.remove("hidden");
-          }
-        } catch (_) {}
+        } catch (_) {
+          gridEl.innerHTML = `<div class="bg-white rounded-xl shadow p-6 text-sm text-red-500 col-span-full">Gagal memuat daftar mata pelajaran.</div>`;
+        }
       })();
     </script>
   </body>
