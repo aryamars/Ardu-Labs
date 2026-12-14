@@ -4268,6 +4268,79 @@ app.get("/api/guru/penilaian-rekap", authenticateToken, requireRole("guru", "adm
   }
 });
 
+//
+// 7C. MASTER MATA PELAJARAN (SUBJECTS) & DAFTAR MAPEL SISWA
+//
+async function ensureSubjectsTable() {
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS subjects (
+      id SERIAL PRIMARY KEY,
+      nama VARCHAR(120) NOT NULL UNIQUE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await db.query(`
+    INSERT INTO subjects (nama)
+    SELECT DISTINCT TRIM(mapel)
+    FROM users
+    WHERE role = 'guru' AND mapel IS NOT NULL AND TRIM(mapel) <> ''
+    ON CONFLICT (nama) DO NOTHING
+  `);
+}
+
+app.get("/api/subjects", authenticateToken, async (req, res) => {
+  try {
+    await ensureSubjectsTable();
+    const [rows] = await db.execute(
+      `SELECT id, nama FROM subjects ORDER BY nama ASC`,
+    );
+    return res.json({ success: true, data: rows });
+  } catch (error) {
+    console.error("Get subjects error:", error);
+    return res.status(500).json({ success: false, message: "Gagal mengambil daftar mata pelajaran." });
+  }
+});
+
+app.post("/api/subjects", authenticateToken, requireRole("admin", "guru"), async (req, res) => {
+  try {
+    await ensureSubjectsTable();
+    const nama = String(req.body?.nama || "").trim();
+    if (!nama) {
+      return res.status(400).json({ success: false, message: "Nama mata pelajaran wajib diisi." });
+    }
+    const [rows] = await db.execute(
+      `INSERT INTO subjects (nama) VALUES ($1)
+       ON CONFLICT (nama) DO UPDATE SET nama = EXCLUDED.nama
+       RETURNING id, nama`,
+      [nama],
+    );
+    return res.json({ success: true, message: "Mata pelajaran berhasil disimpan.", data: rows[0] });
+  } catch (error) {
+    console.error("Create subject error:", error);
+    return res.status(500).json({ success: false, message: "Gagal menambahkan mata pelajaran." });
+  }
+});
+
+app.get("/api/student/subjects", authenticateToken, requireRole("siswa"), async (req, res) => {
+  try {
+    const [rows] = await db.execute(
+      `SELECT DISTINCT c.id AS class_id, c.nama AS nama_kelas, c.kelompok,
+              COALESCE(NULLIF(TRIM(g.mapel), ''), 'DPK TKJ - Arduino Uno') AS mapel,
+              g.nama AS guru_nama
+       FROM class_members cm
+       JOIN classes c ON c.id = cm.class_id
+       LEFT JOIN users g ON g.id = c.guru_id
+       WHERE cm.siswa_id = $1
+       ORDER BY c.nama ASC`,
+      [req.user.id],
+    );
+    return res.json({ success: true, data: rows });
+  } catch (error) {
+    console.error("Get student subjects error:", error);
+    return res.status(500).json({ success: false, message: "Gagal mengambil daftar mapel siswa." });
+  }
+});
+
 if (require.main === module) {
   (async () => {
     try {

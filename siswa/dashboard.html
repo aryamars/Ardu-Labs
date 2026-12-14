@@ -192,5 +192,62 @@
     </script>
 
     <script src="../assets/js/animate.js"></script>
+      <script>
+      (async function initSubjectPicker() {
+        const token = sessionStorage.getItem("token");
+        const modal = document.getElementById("subjectPickerModal");
+        const listEl = document.getElementById("subjectPickerList");
+        const btnChange = document.getElementById("btnChangeSubject");
+        const activeLabel = document.getElementById("activeSubjectLabel");
+        if (!token || !modal || !listEl) return;
+
+        try {
+          const res = await fetch(apiUrl("/api/student/subjects"), {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const data = await res.json();
+          const subjects = data.data || [];
+          if (subjects.length === 0) return;
+
+          const saved = sessionStorage.getItem("selectedSubject");
+          const current = subjects.find((s) => String(s.class_id) === saved);
+
+          function selectSubject(s) {
+            sessionStorage.setItem("selectedSubject", String(s.class_id));
+            sessionStorage.setItem("selectedMapel", s.mapel);
+            if (activeLabel) activeLabel.textContent = s.mapel;
+            if (btnChange) btnChange.classList.remove("hidden");
+            modal.classList.add("hidden");
+          }
+
+          listEl.innerHTML = subjects
+            .map(
+              (s) => `
+              <button type="button" data-cid="${s.class_id}" class="w-full text-left p-3.5 rounded-xl border border-gray-200 hover:border-blue-500 hover:bg-blue-50/50 transition">
+                <div class="font-semibold text-gray-800 text-sm">${escapeHTMLGlobal(s.mapel)}</div>
+                <div class="text-xs text-gray-500 mt-0.5">Kelas ${escapeHTMLGlobal(s.nama_kelas)} · Guru: ${escapeHTMLGlobal(s.guru_nama || "-")}</div>
+              </button>`
+            )
+            .join("");
+
+          listEl.querySelectorAll("button[data-cid]").forEach((btn) => {
+            btn.onclick = () => {
+              const found = subjects.find((s) => String(s.class_id) === btn.dataset.cid);
+              if (found) selectSubject(found);
+            };
+          });
+
+          if (btnChange) btnChange.onclick = () => modal.classList.remove("hidden");
+
+          if (current) {
+            selectSubject(current);
+          } else if (subjects.length === 1) {
+            selectSubject(subjects[0]);
+          } else {
+            modal.classList.remove("hidden");
+          }
+        } catch (_) {}
+      })();
+    </script>
   </body>
 </html>
