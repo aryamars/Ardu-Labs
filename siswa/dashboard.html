@@ -235,7 +235,7 @@
               const s = subjects.find((x) => String(x.subject_id) === btn.dataset.sid);
               if (!s) return;
               sessionStorage.setItem("selectedSubject", String(s.subject_id));
-              sessionStorage.setItem("selectedMapel", s.mapel);
+              sessionStorage.setItem("selectedGuruId", String(s.subject_id)); sessionStorage.setItem("selectedMapel", s.mapel);
               document.getElementById("modalMapelTitle").textContent = s.mapel;
               document.getElementById("modalMapelSub").textContent = `Kelas ${s.nama_kelas} · Guru: ${s.guru_nama || "-"}`;
               modal.classList.remove("hidden");

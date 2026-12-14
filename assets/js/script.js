@@ -2803,7 +2803,8 @@ async function initMateriGuruPage() {
   const container = document.getElementById("crud");
   if (!container) return;
 
-  const API = apiUrl("/api/materials");
+  const selectedGuruId = sessionStorage.getItem("selectedGuruId");
+  const API = apiUrl(selectedGuruId ? `/api/materials?guru_id=${encodeURIComponent(selectedGuruId)}` : "/api/materials");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -3348,7 +3349,8 @@ async function initMateriAdminPage() {
   const container = document.getElementById("crud");
   if (!container) return;
 
-  const API = apiUrl("/api/materials");
+  const selectedGuruId = sessionStorage.getItem("selectedGuruId");
+  const API = apiUrl(selectedGuruId ? `/api/materials?guru_id=${encodeURIComponent(selectedGuruId)}` : "/api/materials");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -3642,7 +3644,8 @@ async function initMateriSiswaPage() {
   const container = document.getElementById("materi-container");
   if (!container) return;
 
-  const API = apiUrl("/api/materials");
+  const selectedGuruId = sessionStorage.getItem("selectedGuruId");
+  const API = apiUrl(selectedGuruId ? `/api/materials?guru_id=${encodeURIComponent(selectedGuruId)}` : "/api/materials");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -3852,7 +3855,8 @@ async function initModulSiswaPage() {
   const container = document.getElementById("modul-content");
   if (!container) return;
 
-  const API = apiUrl("/api/materials");
+  const selectedGuruId = sessionStorage.getItem("selectedGuruId");
+  const API = apiUrl(selectedGuruId ? `/api/materials?guru_id=${encodeURIComponent(selectedGuruId)}` : "/api/materials");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -4440,7 +4444,8 @@ async function initProyekGuruPage() {
   const container = document.getElementById("crud");
   if (!container) return;
 
-  const API = apiUrl("/api/projects");
+  const selectedGuruId = sessionStorage.getItem("selectedGuruId");
+  const API = apiUrl(selectedGuruId ? `/api/projects?guru_id=${encodeURIComponent(selectedGuruId)}` : "/api/projects");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -4989,7 +4994,8 @@ async function initProyekAdminPage() {
   const container = document.getElementById("crud");
   if (!container) return;
 
-  const API = apiUrl("/api/projects");
+  const selectedGuruId = sessionStorage.getItem("selectedGuruId");
+  const API = apiUrl(selectedGuruId ? `/api/projects?guru_id=${encodeURIComponent(selectedGuruId)}` : "/api/projects");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -5376,7 +5382,8 @@ async function initProyekSiswaPage() {
   const container = document.getElementById("proyek-container");
   if (!container) return;
 
-  const API = apiUrl("/api/projects");
+  const selectedGuruId = sessionStorage.getItem("selectedGuruId");
+  const API = apiUrl(selectedGuruId ? `/api/projects?guru_id=${encodeURIComponent(selectedGuruId)}` : "/api/projects");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -5553,7 +5560,8 @@ async function initDetailProyekSiswaPage() {
   const container = document.getElementById("detail-proyek-container");
   if (!container) return;
 
-  const API = apiUrl("/api/projects");
+  const selectedGuruId = sessionStorage.getItem("selectedGuruId");
+  const API = apiUrl(selectedGuruId ? `/api/projects?guru_id=${encodeURIComponent(selectedGuruId)}` : "/api/projects");
   const token = sessionStorage.getItem("token");
 
   if (!token) {
