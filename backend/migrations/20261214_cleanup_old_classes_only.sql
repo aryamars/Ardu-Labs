@@ -1,4 +1,4 @@
--- Skrip Pembersihan Sisa Data Lama Kelas & Migrasi Tabel Guru Pengajar (Jalankan di Supabase SQL Editor)
+-- Skrip Pembersihan Data Lama Kelas & Guru Pengajar (Jalankan di Supabase SQL Editor)
 -- TIDAK menghapus materials, material_quiz_questions, prepost_questions, maupun akun users
 
 DROP TABLE IF EXISTS class_subjects CASCADE;
@@ -11,5 +11,4 @@ CREATE TABLE IF NOT EXISTS class_teachers (
   UNIQUE (class_id, guru_id)
 );
 
--- Opsional: jika ingin mereset seluruh anggota kelas & data kelas lama tanpa menghapus materi/soal:
--- TRUNCATE TABLE class_teachers, class_members, classes RESTART IDENTITY CASCADE;
+TRUNCATE TABLE class_teachers, class_members, classes RESTART IDENTITY CASCADE;
