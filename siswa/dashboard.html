@@ -232,7 +232,7 @@
 
           gridEl.querySelectorAll("button[data-sid]").forEach((btn) => {
             btn.onclick = () => {
-              const s = subjects.find((x) => String(x.class_id) === btn.dataset.sid);
+              const s = subjects.find((x) => String(x.subject_id) === btn.dataset.sid);
               if (!s) return;
               sessionStorage.setItem("selectedSubject", String(s.subject_id));
               sessionStorage.setItem("selectedMapel", s.mapel);
