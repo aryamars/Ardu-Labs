@@ -295,7 +295,7 @@ app.post("/api/auth/login", async (req, res) => {
     const [users] = await db.execute(
       `SELECT id, username, password_hash, role, nama, email, nip, nis, mapel, foto_profil
        FROM users
-       WHERE username = $1
+       WHERE LOWER(username) = LOWER($1)
        LIMIT 1`,
       [String(username).trim()],
     );
@@ -695,7 +695,7 @@ app.post(
       while (true) {
         const [existingUsername] = await db.execute(
           `SELECT id FROM users
-           WHERE username = $1
+           WHERE LOWER(username) = LOWER($1)
            LIMIT 1`,
           [username],
         );
@@ -1038,7 +1038,7 @@ app.post(
       while (true) {
         const [existingUsername] = await connection.execute(
           `SELECT id FROM users
-           WHERE username = $1
+           WHERE LOWER(username) = LOWER($1)
            LIMIT 1`,
           [username],
         );
@@ -2110,7 +2110,10 @@ app.put(
         });
       }
 
-      if (req.user.role === "guru" && !(await canGuruAccessRecord(req.user, existing[0].guru_id))) {
+      if (
+        req.user.role === "guru" &&
+        !(await canGuruAccessRecord(req.user, existing[0].guru_id))
+      ) {
         return res.status(403).json({
           success: false,
           message:
@@ -2256,7 +2259,10 @@ app.delete(
         });
       }
 
-      if (req.user.role === "guru" && !(await canGuruAccessRecord(req.user, existing[0].guru_id))) {
+      if (
+        req.user.role === "guru" &&
+        !(await canGuruAccessRecord(req.user, existing[0].guru_id))
+      ) {
         return res.status(403).json({
           success: false,
           message:
@@ -2723,7 +2729,10 @@ app.put(
         });
       }
 
-      if (req.user.role === "guru" && !(await canGuruAccessRecord(req.user, existing[0].guru_id))) {
+      if (
+        req.user.role === "guru" &&
+        !(await canGuruAccessRecord(req.user, existing[0].guru_id))
+      ) {
         return res.status(403).json({
           success: false,
           message:
@@ -2833,7 +2842,10 @@ app.delete(
         });
       }
 
-      if (req.user.role === "guru" && !(await canGuruAccessRecord(req.user, existing[0].guru_id))) {
+      if (
+        req.user.role === "guru" &&
+        !(await canGuruAccessRecord(req.user, existing[0].guru_id))
+      ) {
         return res.status(403).json({
           success: false,
           message:
@@ -3948,7 +3960,9 @@ app.get("/api/materials/:id/quiz", authenticateToken, async (req, res) => {
     await ensureResearchTables();
     const materialId = Number(req.params.id);
     if (!Number.isInteger(materialId) || materialId <= 0) {
-      return res.status(400).json({ success: false, message: "ID materi tidak valid." });
+      return res
+        .status(400)
+        .json({ success: false, message: "ID materi tidak valid." });
     }
     const isStaff = ["guru", "admin"].includes(req.user.role);
     const cols = isStaff
@@ -3961,286 +3975,399 @@ app.get("/api/materials/:id/quiz", authenticateToken, async (req, res) => {
     return res.json({ success: true, data: rows });
   } catch (error) {
     console.error("Get material quiz error:", error);
-    return res.status(500).json({ success: false, message: "Gagal mengambil soal kuis materi." });
+    return res
+      .status(500)
+      .json({ success: false, message: "Gagal mengambil soal kuis materi." });
   }
 });
 
-app.put("/api/materials/:id/quiz", authenticateToken, requireRole("guru", "admin"), async (req, res) => {
-  try {
-    await ensureResearchTables();
-    const materialId = Number(req.params.id);
-    const questions = Array.isArray(req.body.questions) ? req.body.questions : [];
-    if (!Number.isInteger(materialId) || materialId <= 0) {
-      return res.status(400).json({ success: false, message: "ID materi tidak valid." });
-    }
-    await db.execute(`DELETE FROM material_quiz_questions WHERE material_id = $1`, [materialId]);
-    for (let i = 0; i < questions.length; i++) {
-      const q = questions[i];
-      if (!q.pertanyaan || !q.opsi_a || !q.opsi_b || !q.opsi_c || !q.opsi_d) continue;
-      const kunci = ["A", "B", "C", "D"].includes(String(q.kunci_jawaban || "").toUpperCase())
-        ? String(q.kunci_jawaban).toUpperCase()
-        : "A";
-      const bobot = Number(q.bobot) > 0 ? Number(q.bobot) : 10;
+app.put(
+  "/api/materials/:id/quiz",
+  authenticateToken,
+  requireRole("guru", "admin"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const materialId = Number(req.params.id);
+      const questions = Array.isArray(req.body.questions)
+        ? req.body.questions
+        : [];
+      if (!Number.isInteger(materialId) || materialId <= 0) {
+        return res
+          .status(400)
+          .json({ success: false, message: "ID materi tidak valid." });
+      }
       await db.execute(
-        `INSERT INTO material_quiz_questions
+        `DELETE FROM material_quiz_questions WHERE material_id = $1`,
+        [materialId],
+      );
+      for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        if (!q.pertanyaan || !q.opsi_a || !q.opsi_b || !q.opsi_c || !q.opsi_d)
+          continue;
+        const kunci = ["A", "B", "C", "D"].includes(
+          String(q.kunci_jawaban || "").toUpperCase(),
+        )
+          ? String(q.kunci_jawaban).toUpperCase()
+          : "A";
+        const bobot = Number(q.bobot) > 0 ? Number(q.bobot) : 10;
+        await db.execute(
+          `INSERT INTO material_quiz_questions
          (material_id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, bobot, urutan)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [
-          materialId,
-          String(q.pertanyaan).trim(),
-          String(q.opsi_a).trim(),
-          String(q.opsi_b).trim(),
-          String(q.opsi_c).trim(),
-          String(q.opsi_d).trim(),
-          kunci,
-          bobot,
-          i + 1,
-        ],
-      );
+          [
+            materialId,
+            String(q.pertanyaan).trim(),
+            String(q.opsi_a).trim(),
+            String(q.opsi_b).trim(),
+            String(q.opsi_c).trim(),
+            String(q.opsi_d).trim(),
+            kunci,
+            bobot,
+            i + 1,
+          ],
+        );
+      }
+      return res.json({
+        success: true,
+        message: "Soal kuis formatif berhasil disimpan.",
+      });
+    } catch (error) {
+      console.error("Save material quiz error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Gagal menyimpan soal kuis formatif.",
+      });
     }
-    return res.json({ success: true, message: "Soal kuis formatif berhasil disimpan." });
-  } catch (error) {
-    console.error("Save material quiz error:", error);
-    return res.status(500).json({ success: false, message: "Gagal menyimpan soal kuis formatif." });
-  }
-});
+  },
+);
 
-app.get("/api/guru/prepost-questions", authenticateToken, requireRole("guru", "admin"), async (req, res) => {
-  try {
-    await ensureResearchTables();
-    const [rows] = await db.execute(
-      `SELECT q.*, c.nama AS nama_kelas
+app.get(
+  "/api/guru/prepost-questions",
+  authenticateToken,
+  requireRole("guru", "admin"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const [rows] = await db.execute(
+        `SELECT q.*, c.nama AS nama_kelas
        FROM prepost_questions q
        LEFT JOIN classes c ON c.id = q.class_id
        ORDER BY q.test_type ASC, q.id ASC`,
-    );
-    return res.json({ success: true, data: rows });
-  } catch (error) {
-    console.error("Get prepost questions error:", error);
-    return res.status(500).json({ success: false, message: "Gagal mengambil soal Pretest/Posttest." });
-  }
-});
-
-app.post("/api/guru/prepost-questions", authenticateToken, requireRole("guru", "admin"), async (req, res) => {
-  try {
-    await ensureResearchTables();
-    const b = req.body || {};
-    const test_type = ["pretest", "posttest"].includes(String(b.test_type).toLowerCase())
-      ? String(b.test_type).toLowerCase()
-      : "pretest";
-    const target_kelompok = ["all", "eksperimen", "kontrol"].includes(String(b.target_kelompok).toLowerCase())
-      ? String(b.target_kelompok).toLowerCase()
-      : "all";
-    const class_id = b.class_id ? Number(b.class_id) : null;
-    const kunci = ["A", "B", "C", "D"].includes(String(b.kunci_jawaban || "").toUpperCase())
-      ? String(b.kunci_jawaban).toUpperCase()
-      : "A";
-    const poin = Number(b.poin) > 0 ? Number(b.poin) : 5;
-    const is_active = b.is_active !== false;
-
-    if (!b.pertanyaan || !b.opsi_a || !b.opsi_b || !b.opsi_c || !b.opsi_d) {
-      return res.status(400).json({ success: false, message: "Pertanyaan dan semua opsi (A-D) wajib diisi." });
+      );
+      return res.json({ success: true, data: rows });
+    } catch (error) {
+      console.error("Get prepost questions error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Gagal mengambil soal Pretest/Posttest.",
+      });
     }
+  },
+);
 
-    const [rows] = await db.execute(
-      `INSERT INTO prepost_questions
+app.post(
+  "/api/guru/prepost-questions",
+  authenticateToken,
+  requireRole("guru", "admin"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const b = req.body || {};
+      const test_type = ["pretest", "posttest"].includes(
+        String(b.test_type).toLowerCase(),
+      )
+        ? String(b.test_type).toLowerCase()
+        : "pretest";
+      const target_kelompok = ["all", "eksperimen", "kontrol"].includes(
+        String(b.target_kelompok).toLowerCase(),
+      )
+        ? String(b.target_kelompok).toLowerCase()
+        : "all";
+      const class_id = b.class_id ? Number(b.class_id) : null;
+      const kunci = ["A", "B", "C", "D"].includes(
+        String(b.kunci_jawaban || "").toUpperCase(),
+      )
+        ? String(b.kunci_jawaban).toUpperCase()
+        : "A";
+      const poin = Number(b.poin) > 0 ? Number(b.poin) : 5;
+      const is_active = b.is_active !== false;
+
+      if (!b.pertanyaan || !b.opsi_a || !b.opsi_b || !b.opsi_c || !b.opsi_d) {
+        return res.status(400).json({
+          success: false,
+          message: "Pertanyaan dan semua opsi (A-D) wajib diisi.",
+        });
+      }
+
+      const [rows] = await db.execute(
+        `INSERT INTO prepost_questions
        (test_type, target_kelompok, class_id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, poin, is_active, created_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING *`,
-      [
-        test_type,
-        target_kelompok,
-        class_id,
-        String(b.pertanyaan).trim(),
-        String(b.opsi_a).trim(),
-        String(b.opsi_b).trim(),
-        String(b.opsi_c).trim(),
-        String(b.opsi_d).trim(),
-        kunci,
-        poin,
-        is_active,
-        req.user.id,
-      ],
-    );
-    return res.json({ success: true, message: "Soal berhasil ditambahkan.", data: rows[0] });
-  } catch (error) {
-    console.error("Create prepost question error:", error);
-    return res.status(500).json({ success: false, message: "Gagal menambahkan soal." });
-  }
-});
+        [
+          test_type,
+          target_kelompok,
+          class_id,
+          String(b.pertanyaan).trim(),
+          String(b.opsi_a).trim(),
+          String(b.opsi_b).trim(),
+          String(b.opsi_c).trim(),
+          String(b.opsi_d).trim(),
+          kunci,
+          poin,
+          is_active,
+          req.user.id,
+        ],
+      );
+      return res.json({
+        success: true,
+        message: "Soal berhasil ditambahkan.",
+        data: rows[0],
+      });
+    } catch (error) {
+      console.error("Create prepost question error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal menambahkan soal." });
+    }
+  },
+);
 
-app.put("/api/guru/prepost-questions/:id", authenticateToken, requireRole("guru", "admin"), async (req, res) => {
-  try {
-    await ensureResearchTables();
-    const id = Number(req.params.id);
-    const b = req.body || {};
-    const test_type = ["pretest", "posttest"].includes(String(b.test_type).toLowerCase())
-      ? String(b.test_type).toLowerCase()
-      : "pretest";
-    const target_kelompok = ["all", "eksperimen", "kontrol"].includes(String(b.target_kelompok).toLowerCase())
-      ? String(b.target_kelompok).toLowerCase()
-      : "all";
-    const class_id = b.class_id ? Number(b.class_id) : null;
-    const kunci = ["A", "B", "C", "D"].includes(String(b.kunci_jawaban || "").toUpperCase())
-      ? String(b.kunci_jawaban).toUpperCase()
-      : "A";
-    const poin = Number(b.poin) > 0 ? Number(b.poin) : 5;
-    const is_active = b.is_active !== false;
+app.put(
+  "/api/guru/prepost-questions/:id",
+  authenticateToken,
+  requireRole("guru", "admin"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const id = Number(req.params.id);
+      const b = req.body || {};
+      const test_type = ["pretest", "posttest"].includes(
+        String(b.test_type).toLowerCase(),
+      )
+        ? String(b.test_type).toLowerCase()
+        : "pretest";
+      const target_kelompok = ["all", "eksperimen", "kontrol"].includes(
+        String(b.target_kelompok).toLowerCase(),
+      )
+        ? String(b.target_kelompok).toLowerCase()
+        : "all";
+      const class_id = b.class_id ? Number(b.class_id) : null;
+      const kunci = ["A", "B", "C", "D"].includes(
+        String(b.kunci_jawaban || "").toUpperCase(),
+      )
+        ? String(b.kunci_jawaban).toUpperCase()
+        : "A";
+      const poin = Number(b.poin) > 0 ? Number(b.poin) : 5;
+      const is_active = b.is_active !== false;
 
-    await db.execute(
-      `UPDATE prepost_questions
+      await db.execute(
+        `UPDATE prepost_questions
        SET test_type = $1, target_kelompok = $2, class_id = $3, pertanyaan = $4,
            opsi_a = $5, opsi_b = $6, opsi_c = $7, opsi_d = $8, kunci_jawaban = $9,
            poin = $10, is_active = $11
        WHERE id = $12`,
-      [
-        test_type,
-        target_kelompok,
-        class_id,
-        String(b.pertanyaan || "").trim(),
-        String(b.opsi_a || "").trim(),
-        String(b.opsi_b || "").trim(),
-        String(b.opsi_c || "").trim(),
-        String(b.opsi_d || "").trim(),
-        kunci,
-        poin,
-        is_active,
-        id,
-      ],
-    );
-    return res.json({ success: true, message: "Soal berhasil diperbarui." });
-  } catch (error) {
-    console.error("Update prepost question error:", error);
-    return res.status(500).json({ success: false, message: "Gagal memperbarui soal." });
-  }
-});
+        [
+          test_type,
+          target_kelompok,
+          class_id,
+          String(b.pertanyaan || "").trim(),
+          String(b.opsi_a || "").trim(),
+          String(b.opsi_b || "").trim(),
+          String(b.opsi_c || "").trim(),
+          String(b.opsi_d || "").trim(),
+          kunci,
+          poin,
+          is_active,
+          id,
+        ],
+      );
+      return res.json({ success: true, message: "Soal berhasil diperbarui." });
+    } catch (error) {
+      console.error("Update prepost question error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal memperbarui soal." });
+    }
+  },
+);
 
-app.delete("/api/guru/prepost-questions/:id", authenticateToken, requireRole("guru", "admin"), async (req, res) => {
-  try {
-    await ensureResearchTables();
-    const id = Number(req.params.id);
-    await db.execute(`DELETE FROM prepost_questions WHERE id = $1`, [id]);
-    return res.json({ success: true, message: "Soal berhasil dihapus." });
-  } catch (error) {
-    console.error("Delete prepost question error:", error);
-    return res.status(500).json({ success: false, message: "Gagal menghapus soal." });
-  }
-});
+app.delete(
+  "/api/guru/prepost-questions/:id",
+  authenticateToken,
+  requireRole("guru", "admin"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const id = Number(req.params.id);
+      await db.execute(`DELETE FROM prepost_questions WHERE id = $1`, [id]);
+      return res.json({ success: true, message: "Soal berhasil dihapus." });
+    } catch (error) {
+      console.error("Delete prepost question error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal menghapus soal." });
+    }
+  },
+);
 
-app.get("/api/prepost/questions", authenticateToken, requireRole("siswa"), async (req, res) => {
-  try {
-    await ensureResearchTables();
-    const testType = String(req.query.type || "pretest").toLowerCase();
-    const [clsRows] = await db.execute(
-      `SELECT c.id AS class_id, LOWER(COALESCE(c.kelompok, '')) AS kelompok
+app.get(
+  "/api/prepost/questions",
+  authenticateToken,
+  requireRole("siswa"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const testType = String(req.query.type || "pretest").toLowerCase();
+      const [clsRows] = await db.execute(
+        `SELECT c.id AS class_id, LOWER(COALESCE(c.kelompok, '')) AS kelompok
        FROM class_members cm
        JOIN classes c ON c.id = cm.class_id
        WHERE cm.siswa_id = $1 LIMIT 1`,
-      [req.user.id],
-    );
-    const kelompok = clsRows[0]?.kelompok || "eksperimen";
-    const classId = clsRows[0]?.class_id || null;
+        [req.user.id],
+      );
+      const kelompok = clsRows[0]?.kelompok || "eksperimen";
+      const classId = clsRows[0]?.class_id || null;
 
-    const [rows] = await db.execute(
-      `SELECT id, test_type, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, poin
+      const [rows] = await db.execute(
+        `SELECT id, test_type, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, poin
        FROM prepost_questions
        WHERE test_type = $1
          AND is_active = TRUE
          AND (target_kelompok = 'all' OR target_kelompok = $2)
          AND (class_id IS NULL OR class_id = $3)
        ORDER BY id ASC`,
-      [testType, kelompok, classId],
-    );
-    return res.json({ success: true, data: rows });
-  } catch (error) {
-    console.error("Get student prepost questions error:", error);
-    return res.status(500).json({ success: false, message: "Gagal mengambil soal tes." });
-  }
-});
+        [testType, kelompok, classId],
+      );
+      return res.json({ success: true, data: rows });
+    } catch (error) {
+      console.error("Get student prepost questions error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal mengambil soal tes." });
+    }
+  },
+);
 
-app.get("/api/prepost/summary", authenticateToken, requireRole("siswa"), async (req, res) => {
-  try {
-    await ensureResearchTables();
-    const [rows] = await db.execute(
-      `SELECT r.id, r.test_type, r.correct_count, r.total_questions, r.score, r.submitted_at,
+app.get(
+  "/api/prepost/summary",
+  authenticateToken,
+  requireRole("siswa"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const [rows] = await db.execute(
+        `SELECT r.id, r.test_type, r.correct_count, r.total_questions, r.score, r.submitted_at,
               r.feedback, r.feedback_at, g.nama AS guru_nama
        FROM prepost_results r
        LEFT JOIN users g ON g.id = r.guru_id
        WHERE r.user_id = $1`,
-      [req.user.id],
-    );
-    return res.json({
-      success: true,
-      data: {
-        pretest: rows.find((r) => r.test_type === "pretest") || null,
-        posttest: rows.find((r) => r.test_type === "posttest") || null,
-      },
-    });
-  } catch (error) {
-    console.error("Prepost summary error:", error);
-    return res.status(500).json({ success: false, message: "Gagal mengambil ringkasan tes." });
-  }
-});
-
-app.post("/api/prepost/submit", authenticateToken, requireRole("siswa"), async (req, res) => {
-  try {
-    await ensureResearchTables();
-    const test_type = String(req.body.test_type || "").toLowerCase();
-    const answers = req.body.answers || {};
-    if (!["pretest", "posttest"].includes(test_type)) {
-      return res.status(400).json({ success: false, message: "Jenis tes tidak valid." });
-    }
-    const [existing] = await db.execute(
-      `SELECT id FROM prepost_results WHERE user_id = $1 AND test_type = $2 LIMIT 1`,
-      [req.user.id, test_type],
-    );
-    if (existing.length > 0) {
-      return res.status(409).json({
-        success: false,
-        message: `${test_type === "pretest" ? "Pretest" : "Posttest"} sudah pernah dikerjakan.`,
+        [req.user.id],
+      );
+      return res.json({
+        success: true,
+        data: {
+          pretest: rows.find((r) => r.test_type === "pretest") || null,
+          posttest: rows.find((r) => r.test_type === "posttest") || null,
+        },
       });
+    } catch (error) {
+      console.error("Prepost summary error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal mengambil ringkasan tes." });
     }
+  },
+);
 
-    const [questions] = await db.execute(
-      `SELECT id, kunci_jawaban, poin FROM prepost_questions WHERE test_type = $1 AND is_active = TRUE`,
-      [test_type],
-    );
-
-    let correctCount = 0;
-    let totalQuestions = questions.length;
-    if (totalQuestions > 0) {
-      for (const q of questions) {
-        const ans = String(answers[q.id] || "").toUpperCase();
-        if (ans === String(q.kunci_jawaban).toUpperCase()) correctCount++;
+app.post(
+  "/api/prepost/submit",
+  authenticateToken,
+  requireRole("siswa"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const test_type = String(req.body.test_type || "").toLowerCase();
+      const answers = req.body.answers || {};
+      if (!["pretest", "posttest"].includes(test_type)) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Jenis tes tidak valid." });
       }
-    } else {
-      correctCount = Number(req.body.correct_count || 0);
-      totalQuestions = Number(req.body.total_questions || 0);
-    }
+      const [existing] = await db.execute(
+        `SELECT id FROM prepost_results WHERE user_id = $1 AND test_type = $2 LIMIT 1`,
+        [req.user.id, test_type],
+      );
+      if (existing.length > 0) {
+        return res.status(409).json({
+          success: false,
+          message: `${test_type === "pretest" ? "Pretest" : "Posttest"} sudah pernah dikerjakan.`,
+        });
+      }
 
-    const score = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
-    await db.execute(
-      `INSERT INTO prepost_results (user_id, test_type, correct_count, total_questions, score, answers_json)
+      const [questions] = await db.execute(
+        `SELECT id, kunci_jawaban, poin FROM prepost_questions WHERE test_type = $1 AND is_active = TRUE`,
+        [test_type],
+      );
+
+      let correctCount = 0;
+      let totalQuestions = questions.length;
+      if (totalQuestions > 0) {
+        for (const q of questions) {
+          const ans = String(answers[q.id] || "").toUpperCase();
+          if (ans === String(q.kunci_jawaban).toUpperCase()) correctCount++;
+        }
+      } else {
+        correctCount = Number(req.body.correct_count || 0);
+        totalQuestions = Number(req.body.total_questions || 0);
+      }
+
+      const score =
+        totalQuestions > 0
+          ? Math.round((correctCount / totalQuestions) * 100)
+          : 0;
+      await db.execute(
+        `INSERT INTO prepost_results (user_id, test_type, correct_count, total_questions, score, answers_json)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [req.user.id, test_type, correctCount, totalQuestions, score, JSON.stringify(answers)],
-    );
+        [
+          req.user.id,
+          test_type,
+          correctCount,
+          totalQuestions,
+          score,
+          JSON.stringify(answers),
+        ],
+      );
 
-    return res.json({
-      success: true,
-      message: `${test_type === "pretest" ? "Pretest" : "Posttest"} berhasil disimpan!`,
-      attempt: { test_type, correct_count: correctCount, total_questions: totalQuestions, score },
-    });
-  } catch (error) {
-    console.error("Prepost submit error:", error);
-    return res.status(500).json({ success: false, message: "Gagal menyimpan hasil tes." });
-  }
-});
+      return res.json({
+        success: true,
+        message: `${test_type === "pretest" ? "Pretest" : "Posttest"} berhasil disimpan!`,
+        attempt: {
+          test_type,
+          correct_count: correctCount,
+          total_questions: totalQuestions,
+          score,
+        },
+      });
+    } catch (error) {
+      console.error("Prepost submit error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal menyimpan hasil tes." });
+    }
+  },
+);
 
-app.get("/api/guru/penilaian-rekap", authenticateToken, requireRole("guru", "admin"), async (req, res) => {
-  try {
-    await ensureResearchTables();
-    const [students] = await db.execute(
-      `SELECT u.id, u.nama, u.nis, c.nama AS nama_kelas, COALESCE(c.kelompok, 'Eksperimen') AS kelompok,
+app.get(
+  "/api/guru/penilaian-rekap",
+  authenticateToken,
+  requireRole("guru", "admin"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const [students] = await db.execute(
+        `SELECT u.id, u.nama, u.nis, c.nama AS nama_kelas, COALESCE(c.kelompok, 'Eksperimen') AS kelompok,
               pre.score AS pretest_score, post.score AS posttest_score,
               COALESCE(qz.avg_quiz, NULL) AS kuis_avg, COALESCE(qz.quiz_count, 0) AS kuis_count,
               COALESCE(pr.avg_proyek, NULL) AS proyek_avg, COALESCE(pr.proyek_count, 0) AS proyek_count
@@ -4260,13 +4387,16 @@ app.get("/api/guru/penilaian-rekap", authenticateToken, requireRole("guru", "adm
        ) pr ON pr.user_id = u.id
        WHERE u.role = 'siswa'
        ORDER BY c.kelompok ASC, c.nama ASC, u.nama ASC`,
-    );
-    return res.json({ success: true, data: students });
-  } catch (error) {
-    console.error("Get penilaian rekap error:", error);
-    return res.status(500).json({ success: false, message: "Gagal mengambil rekap penilaian." });
-  }
-});
+      );
+      return res.json({ success: true, data: students });
+    } catch (error) {
+      console.error("Get penilaian rekap error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal mengambil rekap penilaian." });
+    }
+  },
+);
 
 //
 // 7C. MASTER MATA PELAJARAN (SUBJECTS) & DAFTAR MAPEL SISWA
@@ -4297,34 +4427,55 @@ app.get("/api/subjects", authenticateToken, async (req, res) => {
     return res.json({ success: true, data: rows });
   } catch (error) {
     console.error("Get subjects error:", error);
-    return res.status(500).json({ success: false, message: "Gagal mengambil daftar mata pelajaran." });
+    return res.status(500).json({
+      success: false,
+      message: "Gagal mengambil daftar mata pelajaran.",
+    });
   }
 });
 
-app.post("/api/subjects", authenticateToken, requireRole("admin", "guru"), async (req, res) => {
-  try {
-    await ensureSubjectsTable();
-    const nama = String(req.body?.nama || "").trim();
-    if (!nama) {
-      return res.status(400).json({ success: false, message: "Nama mata pelajaran wajib diisi." });
-    }
-    const [rows] = await db.execute(
-      `INSERT INTO subjects (nama) VALUES ($1)
+app.post(
+  "/api/subjects",
+  authenticateToken,
+  requireRole("admin", "guru"),
+  async (req, res) => {
+    try {
+      await ensureSubjectsTable();
+      const nama = String(req.body?.nama || "").trim();
+      if (!nama) {
+        return res.status(400).json({
+          success: false,
+          message: "Nama mata pelajaran wajib diisi.",
+        });
+      }
+      const [rows] = await db.execute(
+        `INSERT INTO subjects (nama) VALUES ($1)
        ON CONFLICT (nama) DO UPDATE SET nama = EXCLUDED.nama
        RETURNING id, nama`,
-      [nama],
-    );
-    return res.json({ success: true, message: "Mata pelajaran berhasil disimpan.", data: rows[0] });
-  } catch (error) {
-    console.error("Create subject error:", error);
-    return res.status(500).json({ success: false, message: "Gagal menambahkan mata pelajaran." });
-  }
-});
+        [nama],
+      );
+      return res.json({
+        success: true,
+        message: "Mata pelajaran berhasil disimpan.",
+        data: rows[0],
+      });
+    } catch (error) {
+      console.error("Create subject error:", error);
+      return res
+        .status(500)
+        .json({ success: false, message: "Gagal menambahkan mata pelajaran." });
+    }
+  },
+);
 
-app.get("/api/student/subjects", authenticateToken, requireRole("siswa"), async (req, res) => {
-  try {
-    const [rows] = await db.execute(
-      `SELECT DISTINCT c.id AS class_id, c.nama AS nama_kelas, c.kelompok,
+app.get(
+  "/api/student/subjects",
+  authenticateToken,
+  requireRole("siswa"),
+  async (req, res) => {
+    try {
+      const [rows] = await db.execute(
+        `SELECT DISTINCT c.id AS class_id, c.nama AS nama_kelas, c.kelompok,
               COALESCE(NULLIF(TRIM(g.mapel), ''), 'DPK TKJ - Arduino Uno') AS mapel,
               g.nama AS guru_nama
        FROM class_members cm
@@ -4332,14 +4483,18 @@ app.get("/api/student/subjects", authenticateToken, requireRole("siswa"), async 
        LEFT JOIN users g ON g.id = c.guru_id
        WHERE cm.siswa_id = $1
        ORDER BY c.nama ASC`,
-      [req.user.id],
-    );
-    return res.json({ success: true, data: rows });
-  } catch (error) {
-    console.error("Get student subjects error:", error);
-    return res.status(500).json({ success: false, message: "Gagal mengambil daftar mapel siswa." });
-  }
-});
+        [req.user.id],
+      );
+      return res.json({ success: true, data: rows });
+    } catch (error) {
+      console.error("Get student subjects error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Gagal mengambil daftar mapel siswa.",
+      });
+    }
+  },
+);
 
 async function canGuruAccessRecord(reqUser, recordGuruId) {
   if (!reqUser || reqUser.role !== "guru") return true;
