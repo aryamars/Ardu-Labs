@@ -62,7 +62,7 @@
         let allGurus = [];
         try {
           const [cRes, gRes] = await Promise.all([
-            fetch(apiUrl("/api/classes"), { headers: { Authorization: `Bearer ${token}` } }),
+            fetch(apiUrl("/api/admin/kelas"), { headers: { Authorization: `Bearer ${token}` } }),
             fetch(apiUrl("/api/admin/guru"), { headers: { Authorization: `Bearer ${token}` } }),
           ]);
           const cData = await cRes.json();

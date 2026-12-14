@@ -2741,7 +2741,7 @@ async function initKelasPage() {
       nama: document.getElementById("kelas-nama").value.trim(),
       kelompok: document.getElementById("kelas-kelompok").value,
       guru_id: document.getElementById("kelas-guru").value || null,
-      mapel: document.getElementById("kelas-mapel")?.value?.trim() || "",
+      mapel: document.getElementById("kelas-mapel")?.value?.trim() || "Umum",
       kapasitas: Number(document.getElementById("kelas-kapasitas").value),
     };
 
