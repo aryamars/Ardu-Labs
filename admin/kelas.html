@@ -25,12 +25,102 @@
       <div id="sidebar" data-role="admin" data-active="kelas"></div>
       <main class="flex-1 p-4 md:p-8 overflow-y-auto">
         <div id="crud"></div>
+
+        <!-- Tambah Banyak Guru Pengajar per Kelas -->
+        <section class="mt-8 bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl font-bold text-gray-800">Guru Pengajar per Kelas</h2>
+              <p class="text-xs text-gray-500">Pilih kelas lalu centang guru pengajar (bisa lebih dari satu) agar materi &amp; mapel guru tersebut tampil di dashboard siswa kelas ini.</p>
+            </div>
+            <select id="ctClassSelect" class="px-3 py-2 border border-gray-300 rounded-lg text-sm min-w-[220px]">
+              <option value="">-- Pilih Kelas --</option>
+            </select>
+          </div>
+          <div id="ctTeacherBox" class="hidden space-y-4">
+            <div id="ctTeacherList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 text-sm"></div>
+            <button type="button" id="btnSaveClassTeachers" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-5 py-2 rounded-lg">
+              Simpan Guru Pengajar
+            </button>
+          </div>
+        </section>
       </main>
     </div>
     <script src="../assets/js/script.js"></script>
     <script>
 
       initKelasPage();
+
+      (async function initClassTeachersPanel() {
+        const token = sessionStorage.getItem("token");
+        const classSel = document.getElementById("ctClassSelect");
+        const box = document.getElementById("ctTeacherBox");
+        const listEl = document.getElementById("ctTeacherList");
+        const btnSave = document.getElementById("btnSaveClassTeachers");
+        if (!token || !classSel || !box || !listEl || !btnSave) return;
+
+        let allGurus = [];
+        try {
+          const [cRes, gRes] = await Promise.all([
+            fetch(apiUrl("/api/classes"), { headers: { Authorization: `Bearer ${token}` } }),
+            fetch(apiUrl("/api/guru"), { headers: { Authorization: `Bearer ${token}` } }),
+          ]);
+          const cData = await cRes.json();
+          const gData = await gRes.json();
+          const classes = cData.data || [];
+          allGurus = gData.data || [];
+          classSel.innerHTML =
+            `<option value="">-- Pilih Kelas --</option>` +
+            classes.map((c) => `<option value="${c.id}">${escapeHTMLGlobal(c.nama)} (${escapeHTMLGlobal(c.kelompok || "-")})</option>`).join("");
+        } catch (_) {}
+
+        classSel.addEventListener("change", async () => {
+          const cid = classSel.value;
+          if (!cid) {
+            box.classList.add("hidden");
+            return;
+          }
+          box.classList.remove("hidden");
+          let selectedIds = [];
+          try {
+            const res = await fetch(apiUrl(`/api/classes/${cid}/teachers`), {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await res.json();
+            selectedIds = (data.data || []).map((x) => Number(x.guru_id));
+          } catch (_) {}
+
+          listEl.innerHTML = allGurus
+            .map(
+              (g) => `
+            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-gray-200 hover:bg-blue-50/40 cursor-pointer">
+              <input type="checkbox" value="${g.id}" ${selectedIds.includes(Number(g.id)) ? "checked" : ""} class="ct-guru-cb w-4 h-4" />
+              <div>
+                <div class="font-semibold text-gray-800 text-xs">${escapeHTMLGlobal(g.nama)}</div>
+                <div class="text-[11px] text-gray-500">${escapeHTMLGlobal(g.mapel || "-")}</div>
+              </div>
+            </label>`,
+            )
+            .join("");
+        });
+
+        btnSave.addEventListener("click", async () => {
+          const cid = classSel.value;
+          if (!cid) return;
+          const guru_ids = Array.from(listEl.querySelectorAll(".ct-guru-cb:checked")).map((cb) => Number(cb.value));
+          const res = await fetch(apiUrl(`/api/classes/${cid}/teachers`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ guru_ids }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            alert(data.message || "Gagal menyimpan guru pengajar.");
+            return;
+          }
+          alert("Guru pengajar kelas berhasil disimpan!");
+        });
+      })();
     </script>
       <script src="../assets/js/animate.js"></script>
   </body>
