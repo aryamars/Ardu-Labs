@@ -89,7 +89,7 @@
             const res = await fetch(apiUrl(`/api/classes/${cid}/teachers`), {
               headers: { Authorization: `Bearer ${token}` },
             });
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
             selectedIds = (data.data || []).map((x) => Number(x.guru_id));
           } catch (_) {}
 
@@ -120,7 +120,7 @@
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
               body: JSON.stringify({ guru_ids }),
             });
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.success) {
               throw new Error(data.message || "Gagal menyimpan guru pengajar.");
             }
