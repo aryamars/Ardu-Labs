@@ -2456,19 +2456,7 @@ async function initKelasPage() {
                                 </select>
                             </div>
 
-                            <div>
-                                <label class="block text-sm font-medium
-                                              text-gray-700 mb-1">
-                                    Mata Pelajaran
-                                </label>
-                                <input type="text" id="kelas-mapel"
-                                    required maxlength="100"
-                                    placeholder="Contoh: DPK TKJ"
-                                    class="w-full border border-blue-300
-                                           rounded-lg px-3 py-2 text-sm
-                                           focus:outline-none focus:border-blue-600
-                                           focus:ring-2 focus:ring-blue-100">
-                            </div>
+                            
 
                             <div>
                                 <label class="block text-sm font-medium
