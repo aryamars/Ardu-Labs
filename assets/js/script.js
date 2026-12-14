@@ -2640,7 +2640,8 @@ async function initKelasPage() {
     document.getElementById("kelas-id").value = kelas?.id || "";
     document.getElementById("kelas-nama").value = kelas?.nama || "";
     document.getElementById("kelas-kelompok").value = kelas?.kelompok || "";
-    document.getElementById("kelas-mapel").value = kelas?.mapel || "";
+    const mapelEl = document.getElementById("kelas-mapel");
+    if (mapelEl) mapelEl.value = kelas?.mapel || "";
     document.getElementById("kelas-kapasitas").value = kelas?.kapasitas || 30;
 
     document.getElementById("kelas-guru").innerHTML = `
@@ -2740,7 +2741,7 @@ async function initKelasPage() {
       nama: document.getElementById("kelas-nama").value.trim(),
       kelompok: document.getElementById("kelas-kelompok").value,
       guru_id: document.getElementById("kelas-guru").value || null,
-      mapel: document.getElementById("kelas-mapel").value.trim(),
+      mapel: document.getElementById("kelas-mapel")?.value?.trim() || "",
       kapasitas: Number(document.getElementById("kelas-kapasitas").value),
     };
 
