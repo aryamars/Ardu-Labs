@@ -2533,7 +2533,6 @@ async function initKelasPage() {
                                     <th class="p-3">Nama Kelas</th>
                                     <th class="p-3">Kelompok</th>
                                     <th class="p-3">Guru Wali</th>
-                                    <th class="p-3">Mata Pelajaran</th>
                                     <th class="p-3">Jumlah Siswa</th>
                                     <th class="p-3">Kapasitas</th>
                                     <th class="p-3 text-right">Aksi</th>
