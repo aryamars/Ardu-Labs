@@ -119,13 +119,13 @@ function renderSidebar() {
     displayInfo = user && user.email ? user.email : "Pengelola Sistem";
   } else if (role === "guru") {
     displayAvatarIcon = "user-check";
-    displayName = user && user.nama ? user.nama : "Guru Pengampu";
+    displayName = user && user.nama ? user.nama : "Guru Wali";
     if (user && user.mapel) {
       displayInfo = `Guru ${user.mapel}`;
     } else if (user && user.nip) {
       displayInfo = `Guru · NIP: ${user.nip}`;
     } else {
-      displayInfo = "Guru Pengampu";
+      displayInfo = "Guru Wali";
     }
   } else {
     // Siswa
@@ -976,7 +976,7 @@ CFG.kelas = {
   fields: [
     { k: "nama", l: "Nama kelas" },
     { k: "kelompok", l: "Kelompok", opts: ["Eksperimen", "Kontrol"] },
-    { k: "guru", l: "Guru pengampu" },
+    { k: "guru", l: "Guru Wali" },
     { k: "mapel", l: "Mata pelajaran" },
     { k: "jml", l: "Jumlah siswa", t: "number" },
   ],
@@ -1010,7 +1010,7 @@ CFG.kelas = {
   warn: "Hapus kelas ini? Siswa di kelas ini akan kehilangan keterkaitan kelas.",
   fields: [
     { k: "nama", l: "Nama kelas" },
-    { k: "guru", l: "Guru pengampu" },
+    { k: "guru", l: "Guru Wali" },
     { k: "mapel", l: "Mata pelajaran" },
     { k: "jml", l: "Jumlah siswa", t: "number" },
   ],
@@ -2384,7 +2384,7 @@ async function initKelasPage() {
                             Data Kelas
                         </h1>
                         <p class="text-sm text-gray-500 mt-1">
-                            Kelola kelas, kelompok penelitian, dan guru pengampu.
+                            Kelola kelas, kelompok penelitian, dan Guru Wali.
                         </p>
                     </div>
 
@@ -2444,7 +2444,7 @@ async function initKelasPage() {
                             <div>
                                 <label class="block text-sm font-medium
                                               text-gray-700 mb-1">
-                                    Guru Pengampu
+                                    Guru Wali
                                 </label>
                                 <select id="kelas-guru"
                                     class="w-full border border-blue-300
@@ -2532,7 +2532,7 @@ async function initKelasPage() {
                                     <th class="p-3">No</th>
                                     <th class="p-3">Nama Kelas</th>
                                     <th class="p-3">Kelompok</th>
-                                    <th class="p-3">Guru Pengampu</th>
+                                    <th class="p-3">Guru Wali</th>
                                     <th class="p-3">Mata Pelajaran</th>
                                     <th class="p-3">Jumlah Siswa</th>
                                     <th class="p-3">Kapasitas</th>
@@ -3421,7 +3421,7 @@ async function initMateriAdminPage() {
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div>
           <h1 class="text-3xl font-bold text-gray-800">Monitoring Materi Pembelajaran</h1>
-          <p class="text-gray-500 mt-1">Pantau seluruh modul mikrokontroler Arduino Uno yang dibuat oleh guru pengampu.</p>
+          <p class="text-gray-500 mt-1">Pantau seluruh modul mikrokontroler Arduino Uno yang dibuat oleh Guru Wali.</p>
         </div>
         <button id="btn-refresh-admin-materi" class="inline-flex items-center gap-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl text-sm transition">
           ${lucideIcon("refresh-cw", "w-4 h-4")} Refresh
@@ -3436,7 +3436,7 @@ async function initMateriAdminPage() {
           <p class="text-xs text-gray-500 mt-1">Materi aktif tersimpan</p>
         </div>
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Guru Pengampu</p>
+          <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Guru Wali</p>
           <p class="text-3xl font-bold text-indigo-600 mt-1">${guruSet.size}</p>
           <p class="text-xs text-gray-500 mt-1">Penyusun modul pembelajaran</p>
         </div>
@@ -3756,7 +3756,7 @@ async function initMateriSiswaPage() {
         <div class="bg-white rounded-2xl p-8 border text-center max-w-2xl">
           <div class="text-4xl mb-3">📖</div>
           <h3 class="font-bold text-gray-800 text-lg">Belum Ada Materi Pembelajaran</h3>
-          <p class="text-sm text-gray-500 mt-1">Guru pengampu belum mengunggah materi pembelajaran untuk kelas Anda.</p>
+          <p class="text-sm text-gray-500 mt-1">Guru Wali belum mengunggah materi pembelajaran untuk kelas Anda.</p>
         </div>
       `;
       return;
@@ -4287,7 +4287,7 @@ async function initModulSiswaPage() {
             <span>📖</span> Uraian Materi
           </h2>
           <div class="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap font-sans">
-            ${escapeHTML(m.konten || "Uraian materi belum diunggah oleh guru pengampu.")}
+            ${escapeHTML(m.konten || "Uraian materi belum diunggah oleh Guru Wali.")}
           </div>
         </div>
 
@@ -5094,7 +5094,7 @@ async function initProyekAdminPage() {
       <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div>
           <h1 class="text-3xl font-bold text-gray-800">Monitoring Proyek Pembelajaran</h1>
-          <p class="text-gray-500 mt-1">Pantau seluruh proyek PjBL mikrokontroler Arduino Uno yang ditugaskan oleh guru pengampu ke setiap kelas.</p>
+          <p class="text-gray-500 mt-1">Pantau seluruh proyek PjBL mikrokontroler Arduino Uno yang ditugaskan oleh Guru Wali ke setiap kelas.</p>
         </div>
         <button id="btn-refresh-admin-proyek" class="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl text-sm transition">
           🔄 Refresh
@@ -5114,7 +5114,7 @@ async function initProyekAdminPage() {
           <p class="text-xs text-gray-500 mt-1">Sedang dikerjakan</p>
         </div>
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Guru Pengampu</p>
+          <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Guru Wali</p>
           <p class="text-3xl font-bold text-indigo-600 mt-1">${guruSet.size}</p>
           <p class="text-xs text-gray-500 mt-1">Pemberi penugasan</p>
         </div>
@@ -5468,7 +5468,7 @@ async function initProyekSiswaPage() {
           <div class="text-4xl mb-3">📋</div>
           <h3 class="font-bold text-gray-800 text-lg">Belum Ada Proyek Ditugaskan</h3>
           <p class="text-sm text-gray-500 mt-1">
-            Guru pengampu belum menugaskan proyek pembelajaran untuk kelas ${escapeHTML(studentClass.nama || "Anda")}.
+            Guru Wali belum menugaskan proyek pembelajaran untuk kelas ${escapeHTML(studentClass.nama || "Anda")}.
           </p>
         </div>
       `;
@@ -5707,7 +5707,7 @@ async function initDetailProyekSiswaPage() {
         <h1 class="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
           ${escapeHTML(p.judul)}
         </h1>
-        <p class="text-xs text-gray-400 mb-3">Guru Pengampu: ${escapeHTML(p.nama_guru || "Guru")}</p>
+        <p class="text-xs text-gray-400 mb-3">Guru Wali: ${escapeHTML(p.nama_guru || "Guru")}</p>
         <p class="text-gray-600 text-sm leading-relaxed max-w-3xl whitespace-pre-wrap">
           ${escapeHTML(p.deskripsi)}
         </p>
@@ -5749,7 +5749,7 @@ async function initDetailProyekSiswaPage() {
           <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
             <h3 class="font-bold text-gray-800 text-base">4. Monitoring Proyek</h3>
             <p class="text-sm text-gray-600 my-1 leading-relaxed">
-              Konsultasikan kendala teknis atau error sketch dengan guru pengampu untuk memastikan prototipe berfungsi stabil.
+              Konsultasikan kendala teknis atau error sketch dengan Guru Wali untuk memastikan prototipe berfungsi stabil.
             </p>
           </div>
 
