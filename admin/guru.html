@@ -54,48 +54,54 @@
       } catch (_) {}
     }
 
-    setTimeout(async () => {
-      await loadSubjects();
-      const sel = document.getElementById("guruMapelSelect");
-      const hidden = document.getElementById("guruMapel");
-      const btnShow = document.getElementById("btnShowNewMapel");
-      const box = document.getElementById("newMapelBox");
-      const inputNew = document.getElementById("guruMapelNew");
-      const btnSave = document.getElementById("btnSaveNewMapel");
-
-      if (sel && hidden) {
-        sel.addEventListener("change", () => {
-          hidden.value = sel.value;
-        });
+    document.addEventListener("change", (e) => {
+      if (e.target && e.target.id === "guruMapelSelect") {
+        const hidden = document.getElementById("guruMapel");
+        if (hidden) hidden.value = e.target.value;
       }
-      if (btnShow && box) {
-        btnShow.addEventListener("click", () => {
+    });
+
+    document.addEventListener("click", async (e) => {
+      if (e.target && e.target.id === "btnShowNewMapel") {
+        const box = document.getElementById("newMapelBox");
+        const inputNew = document.getElementById("guruMapelNew");
+        if (box) {
           box.classList.toggle("hidden");
           if (!box.classList.contains("hidden") && inputNew) inputNew.focus();
-        });
+        }
       }
-      if (btnSave && inputNew && sel && hidden) {
-        btnSave.addEventListener("click", async () => {
-          const nama = inputNew.value.trim();
-          if (!nama) return;
-          const res = await fetch(apiUrl("/api/subjects"), {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ nama }),
-          });
-          const data = await res.json();
-          if (!res.ok || !data.success) {
-            alert(data.message || "Gagal menambahkan mapel.");
-            return;
-          }
-          await loadSubjects();
-          sel.value = data.data.nama;
-          hidden.value = data.data.nama;
-          inputNew.value = "";
-          box.classList.add("hidden");
+      if (e.target && e.target.id === "btnSaveNewMapel") {
+        const inputNew = document.getElementById("guruMapelNew");
+        const sel = document.getElementById("guruMapelSelect");
+        const hidden = document.getElementById("guruMapel");
+        const box = document.getElementById("newMapelBox");
+        const nama = inputNew ? inputNew.value.trim() : "";
+        if (!nama) return;
+        const res = await fetch(apiUrl("/api/subjects"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ nama }),
         });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          alert(data.message || "Gagal menambahkan mapel.");
+          return;
+        }
+        await loadSubjects();
+        if (sel) sel.value = data.data.nama;
+        if (hidden) hidden.value = data.data.nama;
+        if (inputNew) inputNew.value = "";
+        if (box) box.classList.add("hidden");
       }
-    }, 300);
+    });
+
+    const obs = new MutationObserver(() => {
+      if (document.getElementById("guruMapelSelect") && document.getElementById("guruMapelSelect").options.length <= 1) {
+        loadSubjects();
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+    loadSubjects();
   })();
 </script>
       <script src="../assets/js/animate.js"></script>
