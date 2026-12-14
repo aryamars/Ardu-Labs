@@ -21,48 +21,50 @@
   <body>
     <div class="flex min-h-screen">
       <div id="sidebar" data-active="dashboard"></div>
-      <main class="flex-1 p-4 md:p-8 overflow-y-auto">
-        <h1
-          id="dashboardGreeting"
-          class="text-3xl font-bold text-gray-800 mb-8"
-        >
-          Selamat datang, Siswa!
-        </h1>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="bg-white rounded-xl shadow-lg p-6">
-            <h2 class="text-lg font-semibold mb-2">Proyek aktif</h2>
+            <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+        <div class="mb-8">
+          <h1 id="dashboardGreeting" class="text-3xl font-bold text-gray-800">
+            Selamat datang, Siswa!
+          </h1>
+          <p class="text-sm text-gray-500 mt-1">Pilih mata pelajaran di bawah ini untuk mengakses Materi, Proyek Akhir, dan Nilai Terbaru.</p>
+        </div>
 
-            <p id="statProyekJudul" class="text-gray-600 text-sm">-</p>
-            <p id="statProyekBatas" class="text-xs text-gray-400 mt-1"></p>
-            <a
-              id="btnProyekDashboard"
-              href="proyek.html"
-              class="inline-block mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm"
-              >Lanjutkan proyek</a
-            >
-          </div>
-          <div class="bg-white rounded-xl shadow-lg p-6">
-            <h2 class="text-lg font-semibold mb-2">Materi</h2>
-            <p id="statMateriJudul" class="text-gray-600 text-sm">-</p>
-            <p id="statMateriSub" class="text-xs text-gray-400 mt-1"></p>
-            <a
-              id="btnMateriDashboard"
-              href="materi.html"
-              class="inline-block mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm"
-              >Buka materi</a
-            >
-          </div>
-          <div class="bg-white rounded-xl shadow-lg p-6">
-            <h2 class="text-lg font-semibold mb-2">Nilai terbaru</h2>
+        <div id="subjectCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-xl shadow p-6 text-sm text-gray-400">Memuat daftar mata pelajaran...</div>
+        </div>
 
-            <p id="statNilai" class="text-3xl font-bold text-blue-600">--”</p>
-            <p id="statNilaiProyek" class="text-xs text-gray-400"></p>
-
-            <a
-              href="nilai.html"
-              class="inline-block mt-3 text-blue-600 text-sm hover:underline"
-              >Lihat semua nilai</a
-            >
+        <!-- Pop-up detail mapel: Materi, Proyek Akhir, Nilai Terbaru -->
+        <div id="mapelDetailModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+              <div>
+                <h2 id="modalMapelTitle" class="text-xl font-bold text-gray-800">Mata Pelajaran</h2>
+                <p id="modalMapelSub" class="text-xs text-gray-500"></p>
+              </div>
+              <button type="button" id="closeMapelModal" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center">&times;</button>
+            </div>
+            <div class="space-y-3">
+              <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/70">
+                <h3 class="text-sm font-semibold text-gray-800">Materi</h3>
+                <p id="statMateriJudul" class="text-gray-600 text-xs mt-1">-</p>
+                <p id="statMateriSub" class="text-xs text-gray-400"></p>
+                <a id="btnMateriDashboard" href="materi.html" class="inline-block mt-2.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium">Buka Materi</a>
+              </div>
+              <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/70">
+                <h3 class="text-sm font-semibold text-gray-800">Proyek Akhir</h3>
+                <p id="statProyekJudul" class="text-gray-600 text-xs mt-1">-</p>
+                <p id="statProyekBatas" class="text-xs text-gray-400"></p>
+                <a id="btnProyekDashboard" href="proyek.html" class="inline-block mt-2.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-medium">Lanjutkan Proyek</a>
+              </div>
+              <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/70 flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-semibold text-gray-800">Nilai Terbaru</h3>
+                  <p id="statNilaiProyek" class="text-xs text-gray-400"></p>
+                  <a href="nilai.html" class="inline-block mt-1 text-blue-600 text-xs hover:underline">Lihat semua nilai</a>
+                </div>
+                <p id="statNilai" class="text-3xl font-bold text-blue-600">-</p>
+              </div>
+            </div>
           </div>
         </div>
       </main>
