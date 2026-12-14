@@ -220,7 +220,7 @@
           gridEl.innerHTML = subjects
             .map(
               (s) => `
-              <button type="button" data-cid="${s.class_id}" class="text-left bg-white rounded-2xl shadow-sm hover:shadow-md border border-gray-200 hover:border-blue-500 p-6 transition group">
+              <button type="button" data-sid="${s.subject_id}" class="text-left bg-white rounded-2xl shadow-sm hover:shadow-md border border-gray-200 hover:border-blue-500 p-6 transition group">
                 <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 mb-3">${escapeHTMLGlobal(s.kelompok || "Kelas")}</span>
                 <h2 class="text-lg font-bold text-gray-800 group-hover:text-blue-600 transition">${escapeHTMLGlobal(s.mapel)}</h2>
                 <p class="text-xs text-gray-500 mt-1">Kelas: ${escapeHTMLGlobal(s.nama_kelas)}</p>
@@ -230,11 +230,11 @@
             )
             .join("");
 
-          gridEl.querySelectorAll("button[data-cid]").forEach((btn) => {
+          gridEl.querySelectorAll("button[data-sid]").forEach((btn) => {
             btn.onclick = () => {
-              const s = subjects.find((x) => String(x.class_id) === btn.dataset.cid);
+              const s = subjects.find((x) => String(x.class_id) === btn.dataset.sid);
               if (!s) return;
-              sessionStorage.setItem("selectedSubject", String(s.class_id));
+              sessionStorage.setItem("selectedSubject", String(s.subject_id));
               sessionStorage.setItem("selectedMapel", s.mapel);
               document.getElementById("modalMapelTitle").textContent = s.mapel;
               document.getElementById("modalMapelSub").textContent = `Kelas ${s.nama_kelas} · Guru: ${s.guru_nama || "-"}`;
