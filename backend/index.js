@@ -4591,6 +4591,14 @@ app.put(
   },
 );
 
+const adminRouter = require("./routes/admin");
+const guruRouter = require("./routes/guru");
+const siswaRouter = require("./routes/siswa");
+
+app.use("/api/admin-module", adminRouter);
+app.use("/api/guru-module", guruRouter);
+app.use("/api/siswa-module", siswaRouter);
+
 if (require.main === module) {
   (async () => {
     try {
