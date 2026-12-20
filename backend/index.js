@@ -1691,7 +1691,8 @@ app.get(
       const params = [];
 
       if (req.user.role === "guru") {
-        query += ` WHERE guru_id = $1 OR guru_id IS NULL`;
+        await ensureClassTeachersTable();
+        query += ` WHERE guru_id = $1 OR guru_id IS NULL OR id IN (SELECT class_id FROM class_teachers WHERE guru_id = $1)`;
         params.push(req.user.id);
       }
 
@@ -2336,7 +2337,8 @@ app.get(
       const params = [];
 
       if (req.user.role === "guru") {
-        query += ` WHERE guru_id = $1 OR guru_id IS NULL`;
+        await ensureClassTeachersTable();
+        query += ` WHERE guru_id = $1 OR guru_id IS NULL OR id IN (SELECT class_id FROM class_teachers WHERE guru_id = $1)`;
         params.push(req.user.id);
       }
 
@@ -4524,43 +4526,70 @@ async function ensureClassTeachersTable() {
   `);
 }
 
-app.get("/api/classes/:id/teachers", authenticateToken, requireRole("admin", "guru"), async (req, res) => {
-  try {
-    await ensureClassTeachersTable();
-    const classId = Number(req.params.id);
-    const [rows] = await db.execute(
-      `SELECT ct.guru_id, u.nama, u.mapel
+app.get(
+  "/api/classes/:id/teachers",
+  authenticateToken,
+  requireRole("admin", "guru"),
+  async (req, res) => {
+    try {
+      await ensureClassTeachersTable();
+      const classId = Number(req.params.id);
+      const [rows] = await db.execute(
+        `SELECT ct.guru_id, u.nama, u.mapel
        FROM class_teachers ct
        JOIN users u ON u.id = ct.guru_id
        WHERE ct.class_id = $1
        ORDER BY u.nama ASC`,
-      [classId],
-    );
-    return res.json({ success: true, data: rows });
-  } catch (error) {
-    console.error("Get class teachers error:", error);
-    return res.status(500).json({ success: false, message: "Gagal mengambil guru pengajar kelas." });
-  }
-});
-
-app.put("/api/classes/:id/teachers", authenticateToken, requireRole("admin"), async (req, res) => {
-  try {
-    await ensureClassTeachersTable();
-    const classId = Number(req.params.id);
-    const guruIds = Array.isArray(req.body?.guru_ids) ? req.body.guru_ids.map(Number).filter((x) => x > 0) : [];
-    await db.execute(`DELETE FROM class_teachers WHERE class_id = $1`, [classId]);
-    for (const gid of guruIds) {
-      await db.execute(
-        `INSERT INTO class_teachers (class_id, guru_id) VALUES ($1, $2) ON CONFLICT (class_id, guru_id) DO NOTHING`,
-        [classId, gid],
+        [classId],
       );
+      return res.json({ success: true, data: rows });
+    } catch (error) {
+      console.error("Get class teachers error:", error);
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Gagal mengambil guru pengajar kelas.",
+        });
     }
-    return res.json({ success: true, message: "Guru pengajar kelas berhasil disimpan." });
-  } catch (error) {
-    console.error("Save class teachers error:", error);
-    return res.status(500).json({ success: false, message: "Gagal menyimpan guru pengajar kelas." });
-  }
-});
+  },
+);
+
+app.put(
+  "/api/classes/:id/teachers",
+  authenticateToken,
+  requireRole("admin"),
+  async (req, res) => {
+    try {
+      await ensureClassTeachersTable();
+      const classId = Number(req.params.id);
+      const guruIds = Array.isArray(req.body?.guru_ids)
+        ? req.body.guru_ids.map(Number).filter((x) => x > 0)
+        : [];
+      await db.execute(`DELETE FROM class_teachers WHERE class_id = $1`, [
+        classId,
+      ]);
+      for (const gid of guruIds) {
+        await db.execute(
+          `INSERT INTO class_teachers (class_id, guru_id) VALUES ($1, $2) ON CONFLICT (class_id, guru_id) DO NOTHING`,
+          [classId, gid],
+        );
+      }
+      return res.json({
+        success: true,
+        message: "Guru pengajar kelas berhasil disimpan.",
+      });
+    } catch (error) {
+      console.error("Save class teachers error:", error);
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Gagal menyimpan guru pengajar kelas.",
+        });
+    }
+  },
+);
 
 if (require.main === module) {
   (async () => {
