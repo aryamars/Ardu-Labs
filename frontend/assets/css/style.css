@@ -154,6 +154,38 @@ tbody tr:hover {
   background-color: rgba(255, 255, 255, 0.06) !important;
 }
 
+/* Badges, Level Chips & Pastel Containers in Liquid Glass */
+.bg-blue-50, .bg-blue-100 {
+  background-color: rgba(56, 189, 248, 0.18) !important;
+  color: #7dd3fc !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+.bg-indigo-50, .bg-indigo-100, .bg-purple-100 {
+  background-color: rgba(167, 139, 250, 0.18) !important;
+  color: #c4b5fd !important;
+  border-color: rgba(167, 139, 250, 0.35) !important;
+}
+.bg-emerald-50, .bg-emerald-100, .bg-green-50, .bg-green-100 {
+  background-color: rgba(52, 211, 153, 0.18) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+.bg-amber-50, .bg-amber-100, .bg-yellow-50, .bg-yellow-100 {
+  background-color: rgba(251, 191, 36, 0.18) !important;
+  color: #fcd34d !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}
+.bg-red-50, .bg-red-100 {
+  background-color: rgba(248, 113, 113, 0.18) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+.bg-gray-100, .bg-slate-100 {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
 /* 3) Sidebar (dibuat oleh renderSidebar() di script.js) */
 .sidebar {
   display: flex;
