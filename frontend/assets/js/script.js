@@ -4572,8 +4572,8 @@ async function initProyekGuruPage() {
           <button id="btn-tambah-proyek" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-sm shadow transition">
             + Tambah Proyek
           </button>
-          <button id="btn-refresh-proyek" class="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl text-sm transition">
-            🔄 Refresh
+          <button id="btn-refresh-proyek" class="inline-flex items-center gap-1.5 border border-white/20 bg-white/10 hover:bg-white/20 text-slate-100 px-4 py-2 rounded-xl text-sm backdrop-blur transition">
+            ${lucideIcon("refresh-cw", "w-4 h-4")} Refresh
           </button>
         </div>
       </div>
