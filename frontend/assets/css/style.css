@@ -13,12 +13,15 @@
 
 /* 1) Variabel tema */
 :root {
-  --primary: #2563eb;
-  --primary-dark: #1d4ed8;
-  --indigo: #4338ca;
-  --bg: #f9fafb;
-  --border: #d1d5db;
-  --font: "Poppins", sans-serif;
+  --primary: #0f766e;
+  --primary-dark: #115e59;
+  --indigo: #0f172a;
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --font: "Poppins", system-ui, -apple-system, sans-serif;
 }
 
 /* 2) Dasar */
@@ -26,8 +29,27 @@ html,
 body {
   font-family: var(--font);
   background: var(--bg);
+  color: var(--text);
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+main h1 {
+  letter-spacing: -0.025em;
+  color: #0f172a;
+}
+
+/* Override generic heavy AI-slop shadows with crisp hairline borders */
+.bg-white.rounded-xl,
+.bg-white.rounded-2xl {
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.bg-white.rounded-xl:hover,
+.bg-white.rounded-2xl:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
 }
 
 /* 3) Sidebar (dibuat oleh renderSidebar() di script.js) */
@@ -42,7 +64,8 @@ body {
   max-width: 82vw;
   padding: 1.25rem;
   color: #fff;
-  background: linear-gradient(to bottom right, var(--primary), var(--indigo));
+  background: #0f172a;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -79,7 +102,8 @@ body {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 0.75rem;
-  background: linear-gradient(to bottom right, var(--primary), var(--indigo));
+  background: #0f172a;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   color: #fff;
   display: inline-flex;
   align-items: center;
@@ -246,7 +270,8 @@ body {
 
 /* 5) Utilitas */
 .gradient-bg {
-  background: linear-gradient(to bottom right, var(--primary), var(--indigo));
+  background: #0f172a;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* =
