@@ -11,29 +11,31 @@
    berulang di banyak halaman.
    == */
 
-/* 1) Variabel tema - Aurora Dark */
+/* 1) Variabel tema - Liquid Glass */
 :root {
-  --primary: #06b6d4;
-  --primary-dark: #0891b2;
-  --indigo: #8b5cf6;
-  --emerald: #10b981;
-  --bg: #060913;
-  --surface: rgba(15, 23, 42, 0.72);
-  --border: rgba(148, 163, 184, 0.18);
+  --primary: #38bdf8;
+  --primary-dark: #0284c7;
+  --indigo: #a78bfa;
+  --emerald: #34d399;
+  --bg: #050814;
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-hover: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.16);
+  --specular: rgba(255, 255, 255, 0.35);
   --text: #f8fafc;
-  --muted: #94a3b8;
+  --muted: #cbd5e1;
   --font: "Poppins", system-ui, -apple-system, sans-serif;
 }
 
-/* 2) Dasar + Aurora Background */
+/* 2) Dasar + Liquid Glass Ambient Backdrop */
 html,
 body {
   font-family: var(--font);
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(16, 185, 129, 0.18), transparent),
-    radial-gradient(ellipse 65% 45% at 85% 0%, rgba(139, 92, 246, 0.2), transparent),
-    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(6, 182, 212, 0.14), transparent);
+    radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.24), transparent 38%),
+    radial-gradient(circle at 86% 12%, rgba(167, 139, 250, 0.24), transparent 40%),
+    radial-gradient(circle at 50% 88%, rgba(52, 211, 153, 0.16), transparent 45%);
   background-attachment: fixed;
   color: var(--text);
   overflow-x: clip;
@@ -44,87 +46,112 @@ body {
 main h1,
 main h2,
 main h3 {
-  letter-spacing: -0.02em;
-  color: #f8fafc !important;
+  letter-spacing: -0.025em;
+  color: #ffffff !important;
 }
 
-/* Glassmorphic Aurora Cards */
+/* Liquid Glass Cards & Surfaces */
 .bg-white,
 .bg-gray-50,
 .bg-gray-50\/50,
 .bg-gray-50\/70 {
-  background-color: var(--surface) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-color: var(--border) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  ) !important;
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--border) !important;
+  box-shadow:
+    inset 0 1px 0 0 var(--specular),
+    0 12px 32px rgba(0, 0, 0, 0.35) !important;
   color: var(--text);
 }
 
 .bg-white.rounded-xl,
 .bg-white.rounded-2xl {
-  border: 1px solid var(--border) !important;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35) !important;
+  border-radius: 1.25rem !important;
 }
 
 .bg-white.rounded-xl:hover,
 .bg-white.rounded-2xl:hover {
-  border-color: rgba(6, 182, 212, 0.4) !important;
-  box-shadow: 0 10px 36px rgba(6, 182, 212, 0.12) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
 }
 
-/* Text colors for dark surface */
+/* Text colors for Liquid Glass */
 .text-gray-800,
 .text-gray-700 {
-  color: #e2e8f0 !important;
+  color: #f1f5f9 !important;
 }
 .text-gray-600,
 .text-gray-500,
 .text-gray-400 {
-  color: #94a3b8 !important;
+  color: #cbd5e1 !important;
 }
 .text-blue-600,
 .text-blue-700 {
-  color: #22d3ee !important;
+  color: #38bdf8 !important;
 }
 
-/* Aurora Buttons */
+/* Liquid Glass Pill Buttons */
 .bg-blue-600,
 .bg-indigo-600 {
-  background: linear-gradient(135deg, #06b6d4 0%, #10b981 100%) !important;
-  color: #042f2e !important;
+  background: linear-gradient(
+    135deg,
+    rgba(56, 189, 248, 0.85) 0%,
+    rgba(167, 139, 250, 0.85) 100%
+  ) !important;
+  backdrop-filter: blur(12px);
+  color: #ffffff !important;
   font-weight: 600;
-  border: none !important;
-  box-shadow: 0 4px 14px rgba(6, 182, 212, 0.3);
-  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 20px rgba(56, 189, 248, 0.3) !important;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 .bg-blue-600:hover,
 .bg-indigo-600:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 8px 26px rgba(167, 139, 250, 0.4) !important;
   transform: translateY(-1px);
 }
 
-/* Inputs, Selects, Textareas */
+/* Liquid Glass Inputs, Selects, Textareas */
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 select,
 textarea,
 .field {
-  background-color: rgba(15, 23, 42, 0.85) !important;
-  color: #f8fafc !important;
-  border-color: rgba(148, 163, 184, 0.28) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  backdrop-filter: blur(12px);
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+select option {
+  background-color: #0f172a;
+  color: #f8fafc;
 }
 input::placeholder,
 textarea::placeholder {
-  color: #64748b !important;
+  color: #94a3b8 !important;
 }
 
 /* Tables */
 thead tr,
 .border-b {
-  border-color: rgba(148, 163, 184, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
 }
 tbody tr:hover {
-  background-color: rgba(30, 41, 59, 0.55) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 /* 3) Sidebar (dibuat oleh renderSidebar() di script.js) */
