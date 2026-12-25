@@ -3909,7 +3909,7 @@ app.post(
 //
 async function ensureResearchTables() {
   await db.query(`
-    CREATE TABLE IF NOT EXISTS material_quiz_questions (
+    CREATE TABLE IF NOT EXISTS quiz_formative (
       id SERIAL PRIMARY KEY,
       material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
       pertanyaan TEXT NOT NULL,
@@ -3973,7 +3973,7 @@ app.get("/api/materials/:id/quiz", authenticateToken, async (req, res) => {
       ? "id, material_id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, bobot, urutan"
       : "id, material_id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, bobot, urutan";
     const [rows] = await db.execute(
-      `SELECT ${cols} FROM material_quiz_questions WHERE material_id = $1 ORDER BY urutan ASC, id ASC`,
+      `SELECT ${cols} FROM quiz_formative WHERE material_id = $1 ORDER BY urutan ASC, id ASC`,
       [materialId],
     );
     return res.json({ success: true, data: rows });
@@ -4002,7 +4002,7 @@ app.put(
           .json({ success: false, message: "ID materi tidak valid." });
       }
       await db.execute(
-        `DELETE FROM material_quiz_questions WHERE material_id = $1`,
+        `DELETE FROM quiz_formative WHERE material_id = $1`,
         [materialId],
       );
       for (let i = 0; i < questions.length; i++) {
@@ -4016,7 +4016,7 @@ app.put(
           : "A";
         const bobot = Number(q.bobot) > 0 ? Number(q.bobot) : 10;
         await db.execute(
-          `INSERT INTO material_quiz_questions
+          `INSERT INTO quiz_formative
          (material_id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, bobot, urutan)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
           [
