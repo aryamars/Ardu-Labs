@@ -55,6 +55,8 @@ main h3 {
 .bg-gray-50,
 .bg-gray-50\/50,
 .bg-gray-50\/70 {
+  transform: translateZ(0);
+  backface-visibility: hidden;
   background: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.1) 0%,
