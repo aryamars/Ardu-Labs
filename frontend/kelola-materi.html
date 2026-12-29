@@ -117,9 +117,17 @@
         window.updateQuizRow = (idx, field, val) => {
           if (quizRows[idx]) quizRows[idx][field] = val;
         };
-        window.removeQuizRow = (idx) => {
+        window.removeQuizRow = async (idx) => {
           quizRows.splice(idx, 1);
           renderQuizRows();
+          const matId = selectEl.value;
+          if (matId) {
+            await fetch(apiUrl(`/api/materials/${matId}/quiz`), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ questions: quizRows }),
+            });
+          }
         };
 
         selectEl.addEventListener("change", async () => {
