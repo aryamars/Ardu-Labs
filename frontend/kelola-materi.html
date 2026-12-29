@@ -138,6 +138,7 @@
           }
           containerEl.classList.remove("hidden");
           const res = await fetch(apiUrl(`/api/materials/${matId}/quiz`), {
+            cache: "no-store",
             headers: { Authorization: `Bearer ${token}` },
           });
           const data = await res.json();
