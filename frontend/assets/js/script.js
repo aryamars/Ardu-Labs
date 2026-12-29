@@ -3920,7 +3920,7 @@ async function initModulSiswaPage() {
       }
     }
 
-    const res = await fetch(`${API}/${materialId}`, {
+    const res = await fetch(apiUrl(`/api/materials/${materialId}`), {
       headers: { Authorization: `Bearer ${token}` },
     });
 
@@ -5632,7 +5632,7 @@ async function initDetailProyekSiswaPage() {
       }
     }
 
-    const res = await fetch(`${API}/${projectId}`, {
+    const res = await fetch(apiUrl(`/api/projects/${projectId}`), {
       headers: { Authorization: `Bearer ${token}` },
     });
 
