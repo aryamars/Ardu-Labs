@@ -531,12 +531,13 @@ html.has-arduino-cursor * {
   z-index: 4;
   opacity: 0;
   transition: opacity 0.3s ease;
+  mix-blend-mode: screen;
   background: radial-gradient(
-    260px circle at var(--sx, 50%) var(--sy, 50%),
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.03) 34%,
-    rgba(3, 7, 18, 0.32) 62%,
-    rgba(3, 7, 18, 0.52) 100%
+    280px circle at var(--sx, 50%) var(--sy, 50%),
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(56, 189, 248, 0.09) 28%,
+    rgba(167, 139, 250, 0.04) 50%,
+    transparent 72%
   );
   will-change: background, opacity;
 }
