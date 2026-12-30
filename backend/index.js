@@ -1784,6 +1784,49 @@ async function isGuruAssignedToClass(guruId, classId) {
   return rows.length > 0;
 }
 
+function parsePositiveInt(val) {
+  const n = Number(val);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+function buildGuruMapelFilter({ alias, mapelExpr, guruId, mapel, params }) {
+  const parts = [];
+  if (Number.isInteger(guruId) && guruId > 0) {
+    params.push(guruId);
+    parts.push(`${alias}.guru_id = $${params.length}`);
+  }
+  if (mapel) {
+    params.push(mapel);
+    parts.push(
+      `LOWER(TRIM(COALESCE(${mapelExpr}, ''))) = LOWER(TRIM($${params.length}))`,
+    );
+  }
+  return parts.length ? `AND ${parts.join(" AND ")}` : "";
+}
+
+async function getCompletedPertemuanSet(userId, guruId = null, mapel = "") {
+  const hasQuizGuru = await hasColumn("formative_quiz_results", "guru_id");
+  const hasQuizMapel = await hasColumn("formative_quiz_results", "mapel");
+  const params = [userId];
+  const parts = [];
+  if (hasQuizGuru && Number.isInteger(guruId) && guruId > 0) {
+    params.push(guruId);
+    parts.push(`guru_id = $${params.length}`);
+  }
+  if (hasQuizMapel && mapel) {
+    params.push(mapel);
+    parts.push(
+      `LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($${params.length}))`,
+    );
+  }
+  const extraSql = parts.length ? ` AND ${parts.join(" AND ")}` : "";
+  const [quizRows] = await db.execute(
+    `SELECT pertemuan FROM formative_quiz_results WHERE user_id = $1${extraSql}`,
+    params,
+  );
+  return new Set(quizRows.map((r) => Number(r.pertemuan)));
+}
+
 app.get("/api/materials", authenticateToken, async (req, res) => {
   try {
     await ensureMapelColumns();
@@ -1793,17 +1836,23 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
       ? "COALESCE(NULLIF(TRIM(m.mapel), ''), NULLIF(TRIM(u.mapel), ''))"
       : "NULLIF(TRIM(u.mapel), '')";
     const filterMapel = String(req.query.mapel || "").trim();
-    const filterGuruId = req.query.guru_id ? Number(req.query.guru_id) : null;
+    const filterGuruId = parsePositiveInt(req.query.guru_id ?? req.query.guruId);
+    const filterClassId = parsePositiveInt(req.query.class_id ?? req.query.classId);
 
     if (role === "admin") {
       const whereParts = [];
       const params = [];
+      if (filterGuruId) {
+        params.push(filterGuruId);
+        whereParts.push(`m.guru_id = $${params.length}`);
+      }
       if (filterMapel) {
         params.push(filterMapel);
         whereParts.push(`LOWER(TRIM(COALESCE(${matMapelExpr}, ''))) = LOWER(TRIM($${params.length}))`);
-      } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-        params.push(filterGuruId);
-        whereParts.push(`m.guru_id = $${params.length}`);
+      }
+      if (filterClassId) {
+        params.push(filterClassId);
+        whereParts.push(`(m.class_id = $${params.length} OR m.class_id IS NULL)`);
       }
       const whereClause = whereParts.length ? `WHERE ${whereParts.join(" AND ")}` : "";
 
@@ -1882,38 +1931,30 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
         });
       }
 
-      // Resolve mapel yang dipilih siswa (prioritas query ?mapel=, lalu dari ?guru_id=)
+      // Resolve konteks (class_id + mapel + guru_id)
       let activeMapel = filterMapel;
-      if (!activeMapel && Number.isInteger(filterGuruId) && filterGuruId > 0) {
+      if (!activeMapel && filterGuruId) {
         activeMapel = (await resolveGuruMapel(filterGuruId)) || "";
       }
 
-      const hasQuizMapel = await hasColumn("formative_quiz_results", "mapel");
-      const [quizRows] = hasQuizMapel && activeMapel
-        ? await db.execute(
-            `SELECT pertemuan FROM formative_quiz_results
-             WHERE user_id = $1 AND LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($2))`,
-            [req.user.id, activeMapel],
-          )
-        : await db.execute(
-            `SELECT pertemuan FROM formative_quiz_results WHERE user_id = $1`,
-            [req.user.id],
-          );
-      const completedSet = new Set(quizRows.map((r) => Number(r.pertemuan)));
+      const completedSet = await getCompletedPertemuanSet(
+        req.user.id,
+        filterGuruId,
+        activeMapel,
+      );
       let maxUnlocked = 1;
       while (completedSet.has(maxUnlocked)) {
         maxUnlocked++;
       }
 
       const params = [studentClass.class_id];
-      let mapelFilterSql = "";
-      if (activeMapel) {
-        params.push(activeMapel);
-        mapelFilterSql = `AND LOWER(TRIM(COALESCE(${matMapelExpr}, ''))) = LOWER(TRIM($${params.length}))`;
-      } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-        params.push(filterGuruId);
-        mapelFilterSql = `AND m.guru_id = $${params.length}`;
-      }
+      const strictFilterSql = buildGuruMapelFilter({
+        alias: "m",
+        mapelExpr: matMapelExpr,
+        guruId: filterGuruId,
+        mapel: activeMapel,
+        params,
+      });
 
       const [materials] = await db.execute(
         `
@@ -1925,7 +1966,7 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
         LEFT JOIN users u ON m.guru_id = u.id
         LEFT JOIN classes c ON m.class_id = c.id
         WHERE (m.class_id = $1 OR m.class_id IS NULL)
-          ${mapelFilterSql}
+          ${strictFilterSql}
         ORDER BY m.pertemuan ASC, m.id ASC
       `,
         params,
@@ -1942,6 +1983,8 @@ app.get("/api/materials", authenticateToken, async (req, res) => {
         total: materialsWithLock.length,
         max_unlocked_pertemuan: maxUnlocked,
         active_mapel: activeMapel || null,
+        active_guru_id: filterGuruId || null,
+        active_class_id: studentClass.class_id,
         data: materialsWithLock,
         kelas: studentClass,
       });
@@ -2036,18 +2079,23 @@ app.get("/api/materials/:id", authenticateToken, async (req, res) => {
         });
       }
 
-      const hasQuizMapel = await hasColumn("formative_quiz_results", "mapel");
-      const [quizRows] = hasQuizMapel && material.mapel
-        ? await db.execute(
-            `SELECT pertemuan FROM formative_quiz_results
-             WHERE user_id = $1 AND LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($2))`,
-            [req.user.id, material.mapel],
-          )
-        : await db.execute(
-            `SELECT pertemuan FROM formative_quiz_results WHERE user_id = $1`,
-            [req.user.id],
-          );
-      const completedSet = new Set(quizRows.map((r) => Number(r.pertemuan)));
+      const reqGuruId = parsePositiveInt(req.query.guru_id ?? req.query.guruId);
+      if (
+        reqGuruId &&
+        material.guru_id &&
+        Number(material.guru_id) !== reqGuruId
+      ) {
+        return res.status(403).json({
+          success: false,
+          message: "Materi ini bukan milik guru pengampu yang sedang Anda buka.",
+        });
+      }
+
+      const completedSet = await getCompletedPertemuanSet(
+        req.user.id,
+        material.guru_id ? Number(material.guru_id) : reqGuruId,
+        material.mapel || "",
+      );
       let maxUnlocked = 1;
       while (completedSet.has(maxUnlocked)) {
         maxUnlocked++;
@@ -2548,17 +2596,23 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
       ? "COALESCE(NULLIF(TRIM(p.mapel), ''), NULLIF(TRIM(u.mapel), ''))"
       : "NULLIF(TRIM(u.mapel), '')";
     const filterMapel = String(req.query.mapel || "").trim();
-    const filterGuruId = req.query.guru_id ? Number(req.query.guru_id) : null;
+    const filterGuruId = parsePositiveInt(req.query.guru_id ?? req.query.guruId);
+    const filterClassId = parsePositiveInt(req.query.class_id ?? req.query.classId);
 
     if (role === "admin") {
       const whereParts = [];
       const params = [];
+      if (filterGuruId) {
+        params.push(filterGuruId);
+        whereParts.push(`p.guru_id = $${params.length}`);
+      }
       if (filterMapel) {
         params.push(filterMapel);
         whereParts.push(`LOWER(TRIM(COALESCE(${projMapelExpr}, ''))) = LOWER(TRIM($${params.length}))`);
-      } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-        params.push(filterGuruId);
-        whereParts.push(`p.guru_id = $${params.length}`);
+      }
+      if (filterClassId) {
+        params.push(filterClassId);
+        whereParts.push(`(p.class_id = $${params.length} OR p.class_id IS NULL)`);
       }
       const whereClause = whereParts.length ? `WHERE ${whereParts.join(" AND ")}` : "";
 
@@ -2633,19 +2687,18 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
       const studentClass = classInfo[0];
 
       let activeMapel = filterMapel;
-      if (!activeMapel && Number.isInteger(filterGuruId) && filterGuruId > 0) {
+      if (!activeMapel && filterGuruId) {
         activeMapel = (await resolveGuruMapel(filterGuruId)) || "";
       }
 
       const params = [req.user.id, studentClass.class_id];
-      let mapelFilterSql = "";
-      if (activeMapel) {
-        params.push(activeMapel);
-        mapelFilterSql = `AND LOWER(TRIM(COALESCE(${projMapelExpr}, ''))) = LOWER(TRIM($${params.length}))`;
-      } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-        params.push(filterGuruId);
-        mapelFilterSql = `AND p.guru_id = $${params.length}`;
-      }
+      const strictFilterSql = buildGuruMapelFilter({
+        alias: "p",
+        mapelExpr: projMapelExpr,
+        guruId: filterGuruId,
+        mapel: activeMapel,
+        params,
+      });
 
       const [projects] = await db.execute(
         `
@@ -2662,7 +2715,7 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
         LEFT JOIN submission s ON s.proyek_id = p.id AND s.user_id = $1
         LEFT JOIN grades g ON g.submission_id = s.id
         WHERE (p.class_id = $2 OR p.class_id IS NULL) AND p.status = 'aktif'
-          ${mapelFilterSql}
+          ${strictFilterSql}
         ORDER BY p.batas ASC, p.id DESC
       `,
         params,
@@ -2672,6 +2725,8 @@ app.get("/api/projects", authenticateToken, async (req, res) => {
         success: true,
         total: projects.length,
         active_mapel: activeMapel || null,
+        active_guru_id: filterGuruId || null,
+        active_class_id: studentClass.class_id,
         data: projects,
         kelas: studentClass,
       });
@@ -3209,9 +3264,9 @@ app.get(
     try {
       const siswaId = req.user.id;
       const filterMapel = String(req.query.mapel || "").trim();
-      const filterGuruId = req.query.guru_id ? Number(req.query.guru_id) : null;
+      const filterGuruId = parsePositiveInt(req.query.guru_id ?? req.query.guruId);
       let activeMapel = filterMapel;
-      if (!activeMapel && Number.isInteger(filterGuruId) && filterGuruId > 0) {
+      if (!activeMapel && filterGuruId) {
         activeMapel = (await resolveGuruMapel(filterGuruId)) || "";
       }
 
@@ -3239,6 +3294,7 @@ app.get(
       const hasMatMapel = await hasColumn("materials", "mapel");
       const hasProjMapel = await hasColumn("projects", "mapel");
       const hasQuizMapel = await hasColumn("formative_quiz_results", "mapel");
+      const hasQuizGuru = await hasColumn("formative_quiz_results", "guru_id");
       const matMapelExpr = hasMatMapel
         ? "COALESCE(NULLIF(TRIM(m.mapel), ''), NULLIF(TRIM(u.mapel), ''))"
         : "NULLIF(TRIM(u.mapel), '')";
@@ -3255,20 +3311,19 @@ app.get(
       let proyekAktif = null;
       if (activity.last_project_id) {
         const pParams = [activity.last_project_id, class_id];
-        let pMapelSql = "";
-        if (activeMapel) {
-          pParams.push(activeMapel);
-          pMapelSql = `AND LOWER(TRIM(COALESCE(${projMapelExpr}, ''))) = LOWER(TRIM($${pParams.length}))`;
-        } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-          pParams.push(filterGuruId);
-          pMapelSql = `AND p.guru_id = $${pParams.length}`;
-        }
+        const pFilterSql = buildGuruMapelFilter({
+          alias: "p",
+          mapelExpr: projMapelExpr,
+          guruId: filterGuruId,
+          mapel: activeMapel,
+          params: pParams,
+        });
         const [lastProj] = await db.execute(
-          `SELECT p.id, p.judul, TO_CHAR(p.batas, 'DD Mon YYYY') AS batas, ${projMapelExpr} AS mapel, 1 AS is_last_opened
+          `SELECT p.id, p.judul, TO_CHAR(p.batas, 'DD Mon YYYY') AS batas, ${projMapelExpr} AS mapel, p.guru_id, 1 AS is_last_opened
            FROM projects p
            LEFT JOIN users u ON p.guru_id = u.id
            WHERE p.id = $1 AND (p.class_id = $2 OR p.class_id IS NULL) AND p.status = 'aktif'
-             ${pMapelSql}
+             ${pFilterSql}
            LIMIT 1`,
           pParams,
         );
@@ -3276,20 +3331,19 @@ app.get(
       }
       if (!proyekAktif) {
         const pParams = [class_id];
-        let pMapelSql = "";
-        if (activeMapel) {
-          pParams.push(activeMapel);
-          pMapelSql = `AND LOWER(TRIM(COALESCE(${projMapelExpr}, ''))) = LOWER(TRIM($${pParams.length}))`;
-        } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-          pParams.push(filterGuruId);
-          pMapelSql = `AND p.guru_id = $${pParams.length}`;
-        }
+        const pFilterSql = buildGuruMapelFilter({
+          alias: "p",
+          mapelExpr: projMapelExpr,
+          guruId: filterGuruId,
+          mapel: activeMapel,
+          params: pParams,
+        });
         const [proyekRows] = await db.execute(
-          `SELECT p.id, p.judul, TO_CHAR(p.batas, 'DD Mon YYYY') AS batas, ${projMapelExpr} AS mapel, 0 AS is_last_opened
+          `SELECT p.id, p.judul, TO_CHAR(p.batas, 'DD Mon YYYY') AS batas, ${projMapelExpr} AS mapel, p.guru_id, 0 AS is_last_opened
            FROM projects p
            LEFT JOIN users u ON p.guru_id = u.id
            WHERE (p.class_id = $1 OR p.class_id IS NULL) AND p.status = 'aktif'
-             ${pMapelSql}
+             ${pFilterSql}
            ORDER BY p.batas ASC LIMIT 1`,
           pParams,
         );
@@ -3299,56 +3353,48 @@ app.get(
       let materiTerakhir = null;
       if (activity.last_material_id) {
         const mParams = [activity.last_material_id, class_id];
-        let mMapelSql = "";
-        if (activeMapel) {
-          mParams.push(activeMapel);
-          mMapelSql = `AND LOWER(TRIM(COALESCE(${matMapelExpr}, ''))) = LOWER(TRIM($${mParams.length}))`;
-        } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-          mParams.push(filterGuruId);
-          mMapelSql = `AND m.guru_id = $${mParams.length}`;
-        }
+        const mFilterSql = buildGuruMapelFilter({
+          alias: "m",
+          mapelExpr: matMapelExpr,
+          guruId: filterGuruId,
+          mapel: activeMapel,
+          params: mParams,
+        });
         const [lastMat] = await db.execute(
-          `SELECT m.id, m.judul, m.pertemuan, ${matMapelExpr} AS mapel, 1 AS is_last_opened
+          `SELECT m.id, m.judul, m.pertemuan, ${matMapelExpr} AS mapel, m.guru_id, 1 AS is_last_opened
            FROM materials m
            LEFT JOIN users u ON m.guru_id = u.id
            WHERE m.id = $1 AND (m.class_id = $2 OR m.class_id IS NULL)
-             ${mMapelSql}
+             ${mFilterSql}
            LIMIT 1`,
           mParams,
         );
         if (lastMat.length > 0) materiTerakhir = lastMat[0];
       }
       if (!materiTerakhir) {
-        const [quizRows] = hasQuizMapel && activeMapel
-          ? await db.execute(
-              `SELECT pertemuan FROM formative_quiz_results
-               WHERE user_id = $1 AND LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($2))`,
-              [siswaId, activeMapel],
-            )
-          : await db.execute(
-              `SELECT pertemuan FROM formative_quiz_results WHERE user_id = $1`,
-              [siswaId],
-            );
-        const completedSet = new Set(quizRows.map((r) => Number(r.pertemuan)));
+        const completedSet = await getCompletedPertemuanSet(
+          siswaId,
+          filterGuruId,
+          activeMapel,
+        );
         let maxUnlocked = 1;
         while (completedSet.has(maxUnlocked)) {
           maxUnlocked++;
         }
         const mParams = [class_id, maxUnlocked];
-        let mMapelSql = "";
-        if (activeMapel) {
-          mParams.push(activeMapel);
-          mMapelSql = `AND LOWER(TRIM(COALESCE(${matMapelExpr}, ''))) = LOWER(TRIM($${mParams.length}))`;
-        } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-          mParams.push(filterGuruId);
-          mMapelSql = `AND m.guru_id = $${mParams.length}`;
-        }
+        const mFilterSql = buildGuruMapelFilter({
+          alias: "m",
+          mapelExpr: matMapelExpr,
+          guruId: filterGuruId,
+          mapel: activeMapel,
+          params: mParams,
+        });
         const [materiRows] = await db.execute(
-          `SELECT m.id, m.judul, m.pertemuan, ${matMapelExpr} AS mapel, 0 AS is_last_opened
+          `SELECT m.id, m.judul, m.pertemuan, ${matMapelExpr} AS mapel, m.guru_id, 0 AS is_last_opened
            FROM materials m
            LEFT JOIN users u ON m.guru_id = u.id
            WHERE (m.class_id = $1 OR m.class_id IS NULL) AND m.pertemuan <= $2
-             ${mMapelSql}
+             ${mFilterSql}
            ORDER BY m.pertemuan DESC LIMIT 1`,
           mParams,
         );
@@ -3356,21 +3402,20 @@ app.get(
       }
 
       const nParams = [siswaId];
-      let nMapelSql = "";
-      if (activeMapel) {
-        nParams.push(activeMapel);
-        nMapelSql = `AND LOWER(TRIM(COALESCE(${projMapelExpr}, ''))) = LOWER(TRIM($${nParams.length}))`;
-      } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-        nParams.push(filterGuruId);
-        nMapelSql = `AND p.guru_id = $${nParams.length}`;
-      }
+      const nFilterSql = buildGuruMapelFilter({
+        alias: "p",
+        mapelExpr: projMapelExpr,
+        guruId: filterGuruId,
+        mapel: activeMapel,
+        params: nParams,
+      });
       const [nilaiRows] = await db.execute(
         `SELECT g.nilai, p.judul AS nama_proyek
          FROM grades g
          JOIN submission s ON g.submission_id = s.id
          JOIN projects p ON s.proyek_id = p.id
          LEFT JOIN users u ON p.guru_id = u.id
-         WHERE s.user_id = $1 ${nMapelSql}
+         WHERE s.user_id = $1 ${nFilterSql}
          ORDER BY g.graded_at DESC LIMIT 1`,
         nParams,
       );
@@ -3393,18 +3438,24 @@ app.get(
         }
       }
       if (!nilaiTerbaru) {
-        const [quizRows] = hasQuizMapel && activeMapel
-          ? await db.execute(
-              `SELECT COALESCE(SUM(correct_count), 0) AS total_benar, COUNT(*)::int AS pertemuan_selesai
-               FROM formative_quiz_results
-               WHERE user_id = $1 AND LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($2))`,
-              [siswaId, activeMapel],
-            )
-          : await db.execute(
-              `SELECT COALESCE(SUM(correct_count), 0) AS total_benar, COUNT(*)::int AS pertemuan_selesai
-               FROM formative_quiz_results WHERE user_id = $1`,
-              [siswaId],
-            );
+        const qParams = [siswaId];
+        const qParts = [];
+        if (hasQuizGuru && filterGuruId) {
+          qParams.push(filterGuruId);
+          qParts.push(`guru_id = $${qParams.length}`);
+        }
+        if (hasQuizMapel && activeMapel) {
+          qParams.push(activeMapel);
+          qParts.push(
+            `LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($${qParams.length}))`,
+          );
+        }
+        const qExtra = qParts.length ? ` AND ${qParts.join(" AND ")}` : "";
+        const [quizRows] = await db.execute(
+          `SELECT COALESCE(SUM(correct_count), 0) AS total_benar, COUNT(*)::int AS pertemuan_selesai
+           FROM formative_quiz_results WHERE user_id = $1${qExtra}`,
+          qParams,
+        );
         if (quizRows.length > 0 && Number(quizRows[0].pertemuan_selesai) > 0) {
           const totalBenar = Number(quizRows[0].total_benar);
           nilaiTerbaru = {
@@ -3435,24 +3486,43 @@ app.get(
 //
 // 11. API KUIS FORMATIF (AKUMULASI 8 PERTEMUAN / 20 SOAL) & NILAI SISWA
 //
-async function getFormativeQuizSummary(userId, mapel = "") {
+async function getFormativeQuizSummary(userId, mapel = "", guruId = null) {
   const hasQuizMapel = await hasColumn("formative_quiz_results", "mapel");
+  const hasQuizGuru = await hasColumn("formative_quiz_results", "guru_id");
   const cleanMapel = String(mapel || "").trim();
-  const [rows] = hasQuizMapel && cleanMapel
-    ? await db.execute(
-        `SELECT pertemuan, correct_count, total_questions, score, answers_json, submitted_at, mapel
-         FROM formative_quiz_results
-         WHERE user_id = $1 AND LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($2))
-         ORDER BY pertemuan ASC`,
-        [userId, cleanMapel],
-      )
-    : await db.execute(
-        `SELECT pertemuan, correct_count, total_questions, score, answers_json, submitted_at
-         FROM formative_quiz_results
-         WHERE user_id = $1
-         ORDER BY pertemuan ASC`,
-        [userId],
-      );
+  const cleanGuruId = parsePositiveInt(guruId);
+
+  const selectCols = [
+    "pertemuan",
+    "correct_count",
+    "total_questions",
+    "score",
+    "answers_json",
+    "submitted_at",
+    ...(hasQuizMapel ? ["mapel"] : []),
+    ...(hasQuizGuru ? ["guru_id"] : []),
+  ].join(", ");
+
+  const params = [userId];
+  const whereParts = [];
+  if (hasQuizGuru && cleanGuruId) {
+    params.push(cleanGuruId);
+    whereParts.push(`guru_id = $${params.length}`);
+  }
+  if (hasQuizMapel && cleanMapel) {
+    params.push(cleanMapel);
+    whereParts.push(
+      `LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($${params.length}))`,
+    );
+  }
+  const extraSql = whereParts.length ? ` AND ${whereParts.join(" AND ")}` : "";
+  const [rows] = await db.execute(
+    `SELECT ${selectCols}
+     FROM formative_quiz_results
+     WHERE user_id = $1${extraSql}
+     ORDER BY pertemuan ASC`,
+    params,
+  );
 
   const TOTAL_SOAL_AKUMULASI = 20;
   const TOTAL_PERTEMUAN = 8;
@@ -3487,6 +3557,7 @@ app.post(
       const correct_count = Number(req.body.correct_count);
       const total_questions = Number(req.body.total_questions);
       const mapel = String(req.body.mapel || "").trim() || null;
+      const guru_id = parsePositiveInt(req.body.guru_id ?? req.body.guruId);
       const answers_json = req.body.answers
         ? JSON.stringify(req.body.answers)
         : null;
@@ -3512,17 +3583,26 @@ app.post(
       }
 
       const hasQuizMapel = await hasColumn("formative_quiz_results", "mapel");
-      const [existingAttempt] = hasQuizMapel && mapel
-        ? await db.execute(
-            `SELECT id FROM formative_quiz_results
-             WHERE user_id = $1 AND pertemuan = $2 AND LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($3))
-             LIMIT 1`,
-            [req.user.id, pertemuan, mapel],
-          )
-        : await db.execute(
-            `SELECT id FROM formative_quiz_results WHERE user_id = $1 AND pertemuan = $2 LIMIT 1`,
-            [req.user.id, pertemuan],
-          );
+      const hasQuizGuru = await hasColumn("formative_quiz_results", "guru_id");
+      const dupParams = [req.user.id, pertemuan];
+      const dupParts = [];
+      if (hasQuizGuru && guru_id) {
+        dupParams.push(guru_id);
+        dupParts.push(`guru_id = $${dupParams.length}`);
+      }
+      if (hasQuizMapel && mapel) {
+        dupParams.push(mapel);
+        dupParts.push(
+          `LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($${dupParams.length}))`,
+        );
+      }
+      const dupExtra = dupParts.length ? ` AND ${dupParts.join(" AND ")}` : "";
+      const [existingAttempt] = await db.execute(
+        `SELECT id FROM formative_quiz_results
+         WHERE user_id = $1 AND pertemuan = $2${dupExtra}
+         LIMIT 1`,
+        dupParams,
+      );
 
       if (existingAttempt.length > 0) {
         return res.status(409).json({
@@ -3535,36 +3615,41 @@ app.post(
 
       const score = Math.round((correct_count / total_questions) * 100);
 
+      const insCols = [
+        "user_id",
+        "pertemuan",
+        "correct_count",
+        "total_questions",
+        "score",
+        "answers_json",
+      ];
+      const insVals = [
+        req.user.id,
+        pertemuan,
+        correct_count,
+        total_questions,
+        score,
+        answers_json,
+      ];
       if (hasQuizMapel) {
-        await db.execute(
-          `INSERT INTO formative_quiz_results (user_id, pertemuan, correct_count, total_questions, score, answers_json, mapel)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            req.user.id,
-            pertemuan,
-            correct_count,
-            total_questions,
-            score,
-            answers_json,
-            mapel,
-          ],
-        );
-      } else {
-        await db.execute(
-          `INSERT INTO formative_quiz_results (user_id, pertemuan, correct_count, total_questions, score, answers_json)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [
-            req.user.id,
-            pertemuan,
-            correct_count,
-            total_questions,
-            score,
-            answers_json,
-          ],
-        );
+        insCols.push("mapel");
+        insVals.push(mapel);
       }
+      if (hasQuizGuru) {
+        insCols.push("guru_id");
+        insVals.push(guru_id);
+      }
+      const placeholders = insVals.map((_, i) => `$${i + 1}`).join(", ");
+      await db.execute(
+        `INSERT INTO formative_quiz_results (${insCols.join(", ")}) VALUES (${placeholders})`,
+        insVals,
+      );
 
-      const summary = await getFormativeQuizSummary(req.user.id, mapel);
+      const summary = await getFormativeQuizSummary(
+        req.user.id,
+        mapel,
+        guru_id,
+      );
 
       return res.json({
         success: true,
@@ -3594,7 +3679,8 @@ app.get(
   async (req, res) => {
     try {
       const mapel = String(req.query.mapel || "").trim();
-      const summary = await getFormativeQuizSummary(req.user.id, mapel);
+      const guruId = parsePositiveInt(req.query.guru_id ?? req.query.guruId);
+      const summary = await getFormativeQuizSummary(req.user.id, mapel, guruId);
       return res.json({
         success: true,
         data: summary,
@@ -3617,44 +3703,49 @@ app.get(
     try {
       await ensureMapelColumns();
       const filterMapel = String(req.query.mapel || "").trim();
-      const filterGuruId = req.query.guru_id ? Number(req.query.guru_id) : null;
+      const filterGuruId = parsePositiveInt(req.query.guru_id ?? req.query.guruId);
       let activeMapel = filterMapel;
-      if (!activeMapel && Number.isInteger(filterGuruId) && filterGuruId > 0) {
+      if (!activeMapel && filterGuruId) {
         activeMapel = (await resolveGuruMapel(filterGuruId)) || "";
       }
 
-      const formativeSummary = await getFormativeQuizSummary(req.user.id, activeMapel);
+      const formativeSummary = await getFormativeQuizSummary(
+        req.user.id,
+        activeMapel,
+        filterGuruId,
+      );
       const hasProjMapel = await hasColumn("projects", "mapel");
       const projMapelExpr = hasProjMapel
         ? "COALESCE(NULLIF(TRIM(p.mapel), ''), NULLIF(TRIM(po.mapel), ''))"
         : "NULLIF(TRIM(po.mapel), '')";
 
       const pParams = [req.user.id, req.user.id, req.user.id];
-      let pMapelSql = "";
-      if (activeMapel) {
-        pParams.push(activeMapel);
-        pMapelSql = `AND LOWER(TRIM(COALESCE(${projMapelExpr}, ''))) = LOWER(TRIM($${pParams.length}))`;
-      } else if (Number.isInteger(filterGuruId) && filterGuruId > 0) {
-        pParams.push(filterGuruId);
-        pMapelSql = `AND p.guru_id = $${pParams.length}`;
-      }
+      const pFilterSql = buildGuruMapelFilter({
+        alias: "p",
+        mapelExpr: projMapelExpr,
+        guruId: filterGuruId,
+        mapel: activeMapel,
+        params: pParams,
+      });
 
       const [projectGrades] = await db.execute(
         `SELECT DISTINCT p.id AS proyek_id, p.judul AS nama_proyek, s.nama_kelompok, s.status AS submission_status,
                 s.submitted_at,
+                p.guru_id,
+                po.nama AS nama_guru_pengampu,
                 ${projMapelExpr} AS mapel,
                 sm.role_kelompok,
                 COALESCE(sm.nilai, g.nilai) AS nilai,
                 COALESCE(sm.feedback, g.feedback) AS feedback,
                 COALESCE(sm.graded_at, g.graded_at) AS graded_at,
-                u.nama AS nama_guru
+                COALESCE(u.nama, po.nama) AS nama_guru
          FROM submission s
          JOIN projects p ON s.proyek_id = p.id
          LEFT JOIN users po ON po.id = p.guru_id
          LEFT JOIN submission_members sm ON sm.submission_id = s.id AND sm.user_id = $1
          LEFT JOIN grades g ON g.submission_id = s.id
          LEFT JOIN users u ON COALESCE(sm.guru_id, g.guru_id) = u.id
-         WHERE (s.user_id = $2 OR sm.user_id = $3) ${pMapelSql}
+         WHERE (s.user_id = $2 OR sm.user_id = $3) ${pFilterSql}
          ORDER BY s.submitted_at DESC`,
         pParams,
       );
@@ -4756,6 +4847,14 @@ app.get(
   async (req, res) => {
     try {
       await ensureResearchTables();
+      const targetGuruId =
+        req.user.role === "guru"
+          ? Number(req.user.id)
+          : parsePositiveInt(req.query.guru_id ?? req.query.guruId);
+      const prParams = [];
+      const prWhere = targetGuruId
+        ? (prParams.push(targetGuruId), `WHERE p.guru_id = $${prParams.length}`)
+        : "";
       const [students] = await db.execute(
         `SELECT u.id, u.nama, u.nis, c.nama AS nama_kelas, COALESCE(c.kelompok, 'Eksperimen') AS kelompok,
               pre.score AS pretest_score, post.score AS posttest_score,
@@ -4772,11 +4871,15 @@ app.get(
        ) qz ON qz.user_id = u.id
        LEFT JOIN (
          SELECT s.user_id, ROUND(AVG(g.nilai)) AS avg_proyek, COUNT(*) AS proyek_count
-         FROM submission s JOIN grades g ON g.submission_id = s.id
+         FROM submission s
+         JOIN projects p ON p.id = s.proyek_id
+         JOIN grades g ON g.submission_id = s.id
+         ${prWhere}
          GROUP BY s.user_id
        ) pr ON pr.user_id = u.id
        WHERE u.role = 'siswa'
        ORDER BY c.kelompok ASC, c.nama ASC, u.nama ASC`,
+        prParams,
       );
       return res.json({ success: true, data: students });
     } catch (error) {
@@ -4902,16 +5005,8 @@ app.get(
 
 async function canGuruAccessRecord(reqUser, recordGuruId) {
   if (!reqUser || reqUser.role !== "guru") return true;
-  if (Number(recordGuruId) === Number(reqUser.id)) return true;
-  const [rows] = await db.execute(
-    `SELECT LOWER(TRIM(COALESCE(u1.mapel, ''))) AS m1,
-            LOWER(TRIM(COALESCE(u2.mapel, ''))) AS m2
-     FROM users u1, users u2
-     WHERE u1.id = $1 AND u2.id = $2 LIMIT 1`,
-    [reqUser.id, recordGuruId],
-  );
-  if (rows.length > 0 && rows[0].m1 && rows[0].m1 === rows[0].m2) return true;
-  return false;
+  if (!recordGuruId) return false;
+  return Number(recordGuruId) === Number(reqUser.id);
 }
 
 async function ensureClassTeachersTable() {

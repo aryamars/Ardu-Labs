@@ -3638,20 +3638,59 @@ async function initMateriAdminPage() {
 //
 // 3. INTEGRASI HALAMAN DAFTAR MATERI SISWA
 //
+function getSelectedCourseContext() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlClassId = (urlParams.get("classId") || urlParams.get("class_id") || "").trim();
+  const urlMapel = (urlParams.get("mapel") || "").trim();
+  const urlGuruId = (urlParams.get("guruId") || urlParams.get("guru_id") || "").trim();
+
+  if (urlClassId && urlClassId !== "undefined" && urlClassId !== "null") {
+    sessionStorage.setItem("selectedClassId", urlClassId);
+  }
+  if (urlMapel) {
+    sessionStorage.setItem("selectedMapel", urlMapel);
+  }
+  if (urlGuruId && urlGuruId !== "undefined" && urlGuruId !== "null") {
+    sessionStorage.setItem("selectedGuruId", urlGuruId);
+    sessionStorage.setItem("selectedSubject", urlGuruId);
+  }
+
+  const rawClassId = urlClassId || sessionStorage.getItem("selectedClassId") || "";
+  const rawGuruId = urlGuruId || sessionStorage.getItem("selectedGuruId") || "";
+  const classId = rawClassId && rawClassId !== "undefined" && rawClassId !== "null" ? rawClassId : "";
+  const guruId = rawGuruId && rawGuruId !== "undefined" && rawGuruId !== "null" ? rawGuruId : "";
+  const mapel = (urlMapel || sessionStorage.getItem("selectedMapel") || "").trim();
+  const guruNama = (sessionStorage.getItem("selectedGuruNama") || "").trim();
+
+  const apiQs = new URLSearchParams();
+  if (classId) apiQs.set("class_id", classId);
+  if (mapel) apiQs.set("mapel", mapel);
+  if (guruId) apiQs.set("guru_id", guruId);
+
+  const linkQs = new URLSearchParams();
+  if (classId) linkQs.set("classId", classId);
+  if (mapel) linkQs.set("mapel", mapel);
+  if (guruId) linkQs.set("guruId", guruId);
+
+  return {
+    classId,
+    mapel,
+    guruId,
+    guruNama,
+    apiQueryString: apiQs.toString() ? `?${apiQs.toString()}` : "",
+    linkQueryString: linkQs.toString() ? `?${linkQs.toString()}` : "",
+    linkSuffix: linkQs.toString() ? `&${linkQs.toString()}` : "",
+  };
+}
+
 async function initMateriSiswaPage() {
   const container = document.getElementById("materi-container");
   if (!container) return;
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const urlMapel = (urlParams.get("mapel") || "").trim();
-  if (urlMapel) sessionStorage.setItem("selectedMapel", urlMapel);
-  const selectedMapel = (urlMapel || sessionStorage.getItem("selectedMapel") || "").trim();
-  const rawGuruId = sessionStorage.getItem("selectedGuruId");
-  const selectedGuruId = rawGuruId && rawGuruId !== "undefined" && rawGuruId !== "null" ? rawGuruId : "";
-  const qs = new URLSearchParams();
-  if (selectedMapel) qs.set("mapel", selectedMapel);
-  if (selectedGuruId) qs.set("guru_id", selectedGuruId);
-  const API = apiUrl(qs.toString() ? `/api/materials?${qs.toString()}` : "/api/materials");
+  const ctx = getSelectedCourseContext();
+  const selectedMapel = ctx.mapel;
+  const selectedGuruId = ctx.guruId;
+  const API = apiUrl(`/api/materials${ctx.apiQueryString}`);
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -3748,14 +3787,15 @@ async function initMateriSiswaPage() {
     const list = result.data || [];
     const studentClass = result.kelas || {};
     const activeMapelLabel = result.active_mapel || selectedMapel || "";
+    const activeGuruLabel = (list[0] && list[0].nama_guru) || ctx.guruNama || "";
 
     if (!list.length) {
       container.innerHTML = `
         <div class="bg-white rounded-2xl p-8 border text-center max-w-2xl">
           <div class="text-4xl mb-3">📖</div>
           <h3 class="font-bold text-gray-800 text-lg">Belum Ada Materi Pembelajaran</h3>
-          <p class="text-sm text-gray-500 mt-1">Guru pengampu${activeMapelLabel ? ` mata pelajaran <b>${escapeHTML(activeMapelLabel)}</b>` : ""} belum mengunggah materi pembelajaran untuk kelas Anda.</p>
-          <a href="dashboard.html" class="inline-block mt-4 text-xs font-semibold text-blue-600 hover:underline">← Kembali ke Dashboard</a>
+          <p class="text-sm text-gray-500 mt-1">Guru pengampu${activeGuruLabel ? ` <b>${escapeHTML(activeGuruLabel)}</b>` : ""}${activeMapelLabel ? ` (${escapeHTML(activeMapelLabel)})` : ""} belum mengunggah materi pembelajaran untuk kelas Anda.</p>
+          <a href="dashboard.html" class="inline-block mt-4 text-xs font-semibold text-blue-600 hover:underline">← Ganti Mapel / Guru</a>
         </div>
       `;
       return;
@@ -3763,17 +3803,21 @@ async function initMateriSiswaPage() {
 
     container.innerHTML = `
       <div class="mb-6">
-        <div class="flex items-center gap-2 mb-1 flex-wrap">
-          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-            ${escapeHTML(studentClass.nama_kelas ? `Kelas ${studentClass.nama_kelas}` : studentClass.nama ? `Kelas ${studentClass.nama}` : "Kelas Eksperimen")}
-          </span>
-          ${activeMapelLabel ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">${escapeHTML(activeMapelLabel)}</span>` : ""}
-          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
-            Project-Based Learning
-          </span>
+        <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+              ${escapeHTML(studentClass.nama_kelas ? `Kelas ${studentClass.nama_kelas}` : studentClass.nama ? `Kelas ${studentClass.nama}` : "Kelas Eksperimen")}
+            </span>
+            ${activeMapelLabel ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">${escapeHTML(activeMapelLabel)}</span>` : ""}
+            ${activeGuruLabel ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Guru: ${escapeHTML(activeGuruLabel)}</span>` : ""}
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
+              Project-Based Learning
+            </span>
+          </div>
+          <a href="dashboard.html" class="text-xs font-semibold text-blue-600 hover:underline">← Ganti Mapel / Guru</a>
         </div>
         <h1 class="text-3xl font-bold text-gray-800">Materi Pembelajaran${activeMapelLabel ? ` — ${escapeHTML(activeMapelLabel)}` : ""}</h1>
-        <p class="text-gray-500 text-sm mt-1">Materi tersusun sistematis berdasarkan urutan pertemuan untuk mata pelajaran yang dipilih.</p>
+        <p class="text-gray-500 text-sm mt-1">Materi tersusun sistematis khusus untuk mata pelajaran dan guru pengampu yang dipilih.</p>
       </div>
 
       <div class="space-y-4 max-w-3xl">
@@ -3812,7 +3856,7 @@ async function initMateriSiswaPage() {
             }
 
             return `
-            <a href="modul.html?id=${m.id}${activeMapelLabel ? `&mapel=${encodeURIComponent(activeMapelLabel)}` : ""}"
+            <a href="modul.html?id=${m.id}${ctx.linkSuffix}"
                class="flex items-start gap-4 bg-white rounded-2xl shadow-sm border ${isCompleted ? "border-emerald-200" : "border-gray-100"} p-5 hover:shadow-md hover:border-blue-200 transition group">
               <div class="w-12 h-12 rounded-xl ${isCompleted ? "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600" : "bg-blue-50 text-blue-600 group-hover:bg-blue-600"} group-hover:text-white font-bold flex items-center justify-center text-lg flex-shrink-0 transition">
                 ${m.pertemuan}
@@ -3864,16 +3908,10 @@ async function initModulSiswaPage() {
   const container = document.getElementById("modul-content");
   if (!container) return;
 
-  const urlParamsInit = new URLSearchParams(window.location.search);
-  const urlMapelInit = (urlParamsInit.get("mapel") || "").trim();
-  if (urlMapelInit) sessionStorage.setItem("selectedMapel", urlMapelInit);
-  const selectedMapel = (urlMapelInit || sessionStorage.getItem("selectedMapel") || "").trim();
-  const rawGuruId = sessionStorage.getItem("selectedGuruId");
-  const selectedGuruId = rawGuruId && rawGuruId !== "undefined" && rawGuruId !== "null" ? rawGuruId : "";
-  const qs = new URLSearchParams();
-  if (selectedMapel) qs.set("mapel", selectedMapel);
-  if (selectedGuruId) qs.set("guru_id", selectedGuruId);
-  const API = apiUrl(qs.toString() ? `/api/materials?${qs.toString()}` : "/api/materials");
+  const ctx = getSelectedCourseContext();
+  const selectedMapel = ctx.mapel;
+  const selectedGuruId = ctx.guruId;
+  const API = apiUrl(`/api/materials${ctx.apiQueryString}`);
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -3937,7 +3975,8 @@ async function initModulSiswaPage() {
       }
     }
 
-    const res = await fetch(apiUrl(`/api/materials/${materialId}`), {
+    const detailQs = selectedGuruId ? `?guru_id=${encodeURIComponent(selectedGuruId)}` : "";
+    const res = await fetch(apiUrl(`/api/materials/${materialId}${detailQs}`), {
       headers: { Authorization: `Bearer ${token}` },
     });
 
@@ -4167,8 +4206,12 @@ async function initModulSiswaPage() {
     };
     try {
       const qMapel = m.mapel || selectedMapel || "";
-      const qSummaryUrl = qMapel
-        ? `/api/quiz/summary?mapel=${encodeURIComponent(qMapel)}`
+      const qGuruId = m.guru_id || selectedGuruId || "";
+      const qParams = new URLSearchParams();
+      if (qMapel) qParams.set("mapel", qMapel);
+      if (qGuruId) qParams.set("guru_id", String(qGuruId));
+      const qSummaryUrl = qParams.toString()
+        ? `/api/quiz/summary?${qParams.toString()}`
         : "/api/quiz/summary";
       const qRes = await fetch(apiUrl(qSummaryUrl), {
         headers: { Authorization: `Bearer ${token}` },
@@ -4258,7 +4301,7 @@ async function initModulSiswaPage() {
 
     container.innerHTML = `
       <div class="max-w-4xl mx-auto">
-        <a href="materi.html" class="text-blue-600 hover:text-blue-800 text-sm font-semibold flex items-center gap-1 mb-4">
+        <a href="materi.html${ctx.linkQueryString}" class="text-blue-600 hover:text-blue-800 text-sm font-semibold flex items-center gap-1 mb-4">
           ← Kembali ke daftar materi
         </a>
 
@@ -4410,6 +4453,7 @@ async function initModulSiswaPage() {
               correct_count: correctCount,
               total_questions: quizQuestions.length,
               mapel: m.mapel || selectedMapel || null,
+              guru_id: m.guru_id || selectedGuruId || null,
               answers,
             }),
           });
@@ -5402,16 +5446,9 @@ async function initProyekSiswaPage() {
   const container = document.getElementById("proyek-container");
   if (!container) return;
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const urlMapel = (urlParams.get("mapel") || "").trim();
-  if (urlMapel) sessionStorage.setItem("selectedMapel", urlMapel);
-  const selectedMapel = (urlMapel || sessionStorage.getItem("selectedMapel") || "").trim();
-  const rawGuruId = sessionStorage.getItem("selectedGuruId");
-  const selectedGuruId = rawGuruId && rawGuruId !== "undefined" && rawGuruId !== "null" ? rawGuruId : "";
-  const qs = new URLSearchParams();
-  if (selectedMapel) qs.set("mapel", selectedMapel);
-  if (selectedGuruId) qs.set("guru_id", selectedGuruId);
-  const API = apiUrl(qs.toString() ? `/api/projects?${qs.toString()}` : "/api/projects");
+  const ctx = getSelectedCourseContext();
+  const selectedMapel = ctx.mapel;
+  const API = apiUrl(`/api/projects${ctx.apiQueryString}`);
   const token = sessionStorage.getItem("token");
 
   if (!token) {
@@ -5481,18 +5518,22 @@ async function initProyekSiswaPage() {
     const list = result.data || [];
     const studentClass = result.kelas || {};
     const activeMapelLabel = result.active_mapel || selectedMapel || "";
+    const activeGuruLabel = (list[0] && list[0].nama_guru) || ctx.guruNama || "";
 
     if (!list.length) {
       container.innerHTML = `
-        <div class="mb-6">
-          <h1 class="text-3xl font-bold text-gray-800">Proyek Pembelajaran${activeMapelLabel ? ` — ${escapeHTML(activeMapelLabel)}` : ""}</h1>
-          <p class="text-gray-500 mb-6">Kerjakan proyek pembelajaran dan kumpulkan hasilnya sebelum batas waktu.</p>
+        <div class="mb-6 flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h1 class="text-3xl font-bold text-gray-800">Proyek Pembelajaran${activeMapelLabel ? ` — ${escapeHTML(activeMapelLabel)}` : ""}</h1>
+            <p class="text-gray-500 mt-1">Kerjakan proyek pembelajaran dan kumpulkan hasilnya sebelum batas waktu.</p>
+          </div>
+          <a href="dashboard.html" class="text-xs font-semibold text-blue-600 hover:underline mt-2">← Ganti Mapel / Guru</a>
         </div>
         <div class="bg-white rounded-2xl p-8 border text-center max-w-2xl shadow-sm">
           <div class="text-4xl mb-3">📋</div>
           <h3 class="font-bold text-gray-800 text-lg">Belum Ada Proyek Ditugaskan</h3>
           <p class="text-sm text-gray-500 mt-1">
-            Guru pengampu${activeMapelLabel ? ` mata pelajaran <b>${escapeHTML(activeMapelLabel)}</b>` : ""} belum menugaskan proyek pembelajaran untuk kelas ${escapeHTML(studentClass.nama_kelas || studentClass.nama || "Anda")}.
+            Guru pengampu${activeGuruLabel ? ` <b>${escapeHTML(activeGuruLabel)}</b>` : ""}${activeMapelLabel ? ` (${escapeHTML(activeMapelLabel)})` : ""} belum menugaskan proyek pembelajaran untuk kelas ${escapeHTML(studentClass.nama_kelas || studentClass.nama || "Anda")}.
           </p>
         </div>
       `;
@@ -5501,14 +5542,18 @@ async function initProyekSiswaPage() {
 
     container.innerHTML = `
       <div class="mb-6">
-        <div class="flex items-center gap-2 mb-2 flex-wrap">
-          <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
-            Kelas ${escapeHTML(studentClass.nama_kelas || studentClass.nama || "Siswa")} (${escapeHTML(studentClass.kelompok || "PjBL")})
-          </span>
-          ${activeMapelLabel ? `<span class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800">${escapeHTML(activeMapelLabel)}</span>` : ""}
-          <span class="text-xs font-bold px-3 py-1 rounded-full bg-blue-100 text-blue-800">
-            Project-Based Learning
-          </span>
+        <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+              Kelas ${escapeHTML(studentClass.nama_kelas || studentClass.nama || "Siswa")} (${escapeHTML(studentClass.kelompok || "PjBL")})
+            </span>
+            ${activeMapelLabel ? `<span class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-800">${escapeHTML(activeMapelLabel)}</span>` : ""}
+            ${activeGuruLabel ? `<span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Guru: ${escapeHTML(activeGuruLabel)}</span>` : ""}
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-blue-100 text-blue-800">
+              Project-Based Learning
+            </span>
+          </div>
+          <a href="dashboard.html" class="text-xs font-semibold text-blue-600 hover:underline">← Ganti Mapel / Guru</a>
         </div>
         <h1 class="text-3xl font-bold text-gray-800">Proyek Pembelajaran${activeMapelLabel ? ` — ${escapeHTML(activeMapelLabel)}` : ""}</h1>
         <p class="text-gray-500 mt-1">Kerjakan proyek pembelajaran dan kumpulkan hasilnya sebelum batas waktu pengumpulan.</p>
@@ -5536,7 +5581,7 @@ async function initProyekSiswaPage() {
             }
 
             return `
-            <a href="detail-proyek.html?id=${p.id}"
+            <a href="detail-proyek.html?id=${p.id}${ctx.linkSuffix}"
                class="bg-white rounded-2xl shadow-sm hover:shadow-xl transition-all border border-gray-100 overflow-hidden flex flex-col justify-between group">
               <div>
                 <div class="h-2.5 ${topBarColor}"></div>
@@ -5590,17 +5635,9 @@ async function initDetailProyekSiswaPage() {
   const container = document.getElementById("detail-proyek-container");
   if (!container) return;
 
-  const urlParamsInit = new URLSearchParams(window.location.search);
-  const urlMapelInit = (urlParamsInit.get("mapel") || "").trim();
-  if (urlMapelInit) sessionStorage.setItem("selectedMapel", urlMapelInit);
-  const selectedMapel = (urlMapelInit || sessionStorage.getItem("selectedMapel") || "").trim();
-  const rawGuruId = sessionStorage.getItem("selectedGuruId");
-  const selectedGuruId = rawGuruId && rawGuruId !== "undefined" && rawGuruId !== "null" ? rawGuruId : "";
-  const qs = new URLSearchParams();
-  if (selectedMapel) qs.set("mapel", selectedMapel);
-  if (selectedGuruId) qs.set("guru_id", selectedGuruId);
+  const ctx = getSelectedCourseContext();
   const API = apiUrl("/api/projects");
-  const LIST_API = apiUrl(qs.toString() ? `/api/projects?${qs.toString()}` : "/api/projects");
+  const LIST_API = apiUrl(`/api/projects${ctx.apiQueryString}`);
   const token = sessionStorage.getItem("token");
 
   if (!token) {

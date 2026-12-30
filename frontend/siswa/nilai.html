@@ -115,13 +115,47 @@
         const rincianList = document.getElementById("rincianKuisList");
 
         const urlParams = new URLSearchParams(window.location.search);
-        const activeMapel = (urlParams.get("mapel") || sessionStorage.getItem("selectedMapel") || "").trim();
-        if (urlParams.get("mapel")) {
-          sessionStorage.setItem("selectedMapel", activeMapel);
-        }
-        const gradesUrl = activeMapel
-          ? `/api/student/grades?mapel=${encodeURIComponent(activeMapel)}`
+        const showAll = urlParams.get("all") === "1";
+        const urlMapel = (urlParams.get("mapel") || "").trim();
+        const urlGuruId = (urlParams.get("guruId") || urlParams.get("guru_id") || "").trim();
+        const urlClassId = (urlParams.get("classId") || urlParams.get("class_id") || "").trim();
+        if (urlMapel) sessionStorage.setItem("selectedMapel", urlMapel);
+        if (urlGuruId) sessionStorage.setItem("selectedGuruId", urlGuruId);
+        if (urlClassId) sessionStorage.setItem("selectedClassId", urlClassId);
+
+        const activeMapel = showAll ? "" : (urlMapel || sessionStorage.getItem("selectedMapel") || "").trim();
+        const rawGuruId = showAll ? "" : (urlGuruId || sessionStorage.getItem("selectedGuruId") || "").trim();
+        const activeGuruId = rawGuruId && rawGuruId !== "undefined" && rawGuruId !== "null" ? rawGuruId : "";
+        const rawClassId = showAll ? "" : (urlClassId || sessionStorage.getItem("selectedClassId") || "").trim();
+        const activeClassId = rawClassId && rawClassId !== "undefined" && rawClassId !== "null" ? rawClassId : "";
+        const activeGuruNama = showAll ? "" : (sessionStorage.getItem("selectedGuruNama") || "").trim();
+
+        const gQs = new URLSearchParams();
+        if (activeClassId) gQs.set("class_id", activeClassId);
+        if (activeMapel) gQs.set("mapel", activeMapel);
+        if (activeGuruId) gQs.set("guru_id", activeGuruId);
+        const gradesUrl = gQs.toString()
+          ? `/api/student/grades?${gQs.toString()}`
           : "/api/student/grades";
+
+        const nilaiContentEl = document.getElementById("nilaiContent");
+        if (nilaiContentEl && !document.getElementById("nilaiContextBar")) {
+          const bar = document.createElement("div");
+          bar.id = "nilaiContextBar";
+          bar.className = "flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl border border-gray-200 px-4 py-2.5 text-xs";
+          bar.innerHTML = activeMapel || activeGuruId
+            ? `<div class="flex flex-wrap items-center gap-2">
+                 <span class="font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">${escapeHTMLGlobal(activeMapel || "Mata Pelajaran")}</span>
+                 ${activeGuruNama ? `<span class="text-gray-600">Guru: <b>${escapeHTMLGlobal(activeGuruNama)}</b></span>` : ""}
+               </div>
+               <div class="flex items-center gap-3">
+                 <a href="nilai.html?all=1" class="text-blue-600 hover:underline font-medium">Lihat Semua Mapel</a>
+                 <a href="dashboard.html" class="text-gray-600 hover:text-gray-900 font-medium">Ganti Mapel / Guru</a>
+               </div>`
+            : `<span class="text-gray-600 font-medium">Menampilkan nilai dari semua mata pelajaran &amp; guru</span>
+               <a href="dashboard.html" class="text-blue-600 hover:underline font-medium">Pilih Mapel / Guru →</a>`;
+          nilaiContentEl.prepend(bar);
+        }
 
         try {
           const res = await fetch(gradesUrl, {
@@ -154,7 +188,7 @@
                   : `<span class="text-gray-400">Menunggu penilaian</span>`;
                 rows.push(`
                   <tr>
-                    <td class="p-3">${escapeHTMLGlobal(p.nama_proyek)}</td>
+                    <td class="p-3">${escapeHTMLGlobal(p.nama_proyek)}${p.mapel || p.nama_guru_pengampu ? `<div class="text-[11px] text-gray-400 mt-0.5">${escapeHTMLGlobal(p.mapel || "")}${p.mapel && p.nama_guru_pengampu ? " · " : ""}${escapeHTMLGlobal(p.nama_guru_pengampu || "")}</div>` : ""}</td>
                     <td class="p-3">Proyek</td>
                     <td class="p-3">${nText}</td>
                   </tr>
