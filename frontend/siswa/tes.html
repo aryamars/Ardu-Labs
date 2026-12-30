@@ -98,7 +98,7 @@
             <a
               href="nilai.html"
               class="text-xs font-semibold text-blue-600 hover:underline"
-              >Lihat Rekap Nilai â†’</a
+              >Lihat Rekap Nilai &rarr;</a
             >
           </div>
         </form>
@@ -151,7 +151,7 @@
           if (summary.pretest) {
             bPre.className =
               "bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
-            bPre.textContent = "âœ“ Selesai";
+            bPre.textContent = "✓ Selesai";
             dPre.textContent = `Nilai: ${summary.pretest.score} (${summary.pretest.correct_count}/20 benar)`;
           } else {
             bPre.className =
@@ -163,7 +163,7 @@
           if (summary.posttest) {
             bPost.className =
               "bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
-            bPost.textContent = "âœ“ Selesai";
+            bPost.textContent = "✓ Selesai";
             dPost.textContent = `Nilai: ${summary.posttest.score} (${summary.posttest.correct_count}/20 benar)`;
           } else if (summary.pretest) {
             bPost.className =
@@ -212,7 +212,7 @@
 
           const locked = Boolean(attempt);
           statusEl.textContent = locked
-            ? `âœ“ Selesai Â· Skor ${attempt.score}`
+            ? `✓ Selesai · Skor ${attempt.score}`
             : "Belum Dikerjakan";
 
           qsEl.innerHTML = QUESTIONS_20.map(

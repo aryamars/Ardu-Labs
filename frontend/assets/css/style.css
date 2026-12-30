@@ -512,3 +512,114 @@ a.bg-blue-600:active {
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* =====================================================================
+   Cursor Ambient Spotlight & Liquid Glass Specular Glare
+   ===================================================================== */
+.cursor-glass-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 440px;
+  height: 440px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 1;
+  transform: translate3d(-9999px, -9999px, 0);
+  background:
+    radial-gradient(
+      circle,
+      rgba(56, 189, 248, 0.22) 0%,
+      rgba(167, 139, 250, 0.14) 32%,
+      rgba(52, 211, 153, 0.06) 56%,
+      transparent 72%
+    );
+  filter: blur(26px);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  will-change: transform, opacity;
+}
+
+.cursor-glass-glow.is-active {
+  opacity: 1;
+}
+
+.cursor-glass-lens {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 110px;
+  height: 110px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 2;
+  transform: translate3d(-9999px, -9999px, 0);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(56, 189, 248, 0.09) 42%,
+    transparent 72%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.32),
+    0 0 28px rgba(56, 189, 248, 0.18);
+  backdrop-filter: blur(2px) brightness(1.06);
+  -webkit-backdrop-filter: blur(2px) brightness(1.06);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  will-change: transform, opacity;
+}
+
+.cursor-glass-lens.is-active {
+  opacity: 0.72;
+}
+
+/* Specular reflection highlight on Liquid Glass cards under cursor */
+.glass-spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(56, 189, 248, 0.1) 36%,
+    transparent 70%
+  );
+}
+
+.glass-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.glass-spotlight-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Pastikan konten berada di atas ambient glow cursor */
+body > .flex {
+  position: relative;
+  z-index: 3;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .cursor-glass-glow,
+  .cursor-glass-lens {
+    display: none !important;
+  }
+  .glass-spotlight-card::before {
+    display: none !important;
+  }
+}
