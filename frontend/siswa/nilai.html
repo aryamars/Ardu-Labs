@@ -46,55 +46,10 @@
             </table>
           </div>
           <div id="rincianKuisCard" class="hidden bg-white rounded-xl shadow p-5">
-            <h2 class="font-bold text-gray-800 mb-3 text-base">Rincian Akumulasi Kuis Formatif (8 Pertemuan · 20 Soal)</h2>
+            <h2 id="rincianKuisTitle" class="font-bold text-gray-800 mb-3 text-base">Rincian Akumulasi Kuis Formatif</h2>
             <div id="rincianKuisList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
           </div>
           <div id="feedbackContainer" class="space-y-4"></div>
-
-        <div class="bg-white rounded-xl shadow overflow-hidden max-w-3xl">
-          <table class="w-full text-sm">
-            <thead class="bg-gray-50 text-left text-gray-500">
-              <tr>
-                <th class="p-3">Komponen</th>
-                <th class="p-3">Jenis</th>
-                <th class="p-3">Nilai</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y">
-              <tr>
-                <td class="p-3">Pretest</td>
-                <td class="p-3">Kuis</td>
-                <td class="p-3">60</td>
-              </tr>
-              <tr>
-                <td class="p-3">Kuis Pertemuan 4</td>
-                <td class="p-3">Kuis formatif</td>
-                <td class="p-3">85</td>
-              </tr>
-              <tr>
-                <td class="p-3">Lampu LED Berkedip</td>
-                <td class="p-3">Proyek</td>
-                <td class="p-3">90</td>
-              </tr>
-              <tr>
-                <td class="p-3">Posttest</td>
-                <td class="p-3">Kuis</td>
-                <td class="p-3 text-gray-400">Belum tersedia</td>
-              </tr>
-              <tr class="bg-blue-50 font-semibold">
-                <td class="p-3" colspan="2">Nilai akhir</td>
-                <td class="p-3 text-gray-400">Belum tersedia</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="bg-white rounded-xl shadow p-5 mt-6 max-w-3xl">
-          <h2 class="font-bold mb-2">Umpan balik: Lampu LED Berkedip</h2>
-          <p class="text-sm text-gray-600">
-            Rangkaian sudah benar. Tambahkan resistor agar LED lebih awet.
-          </p>
-          <p class="text-xs text-gray-400 mt-2">Guru: Bapak Wahyu</p>
-
         </div>
       </main>
     </div>
@@ -166,21 +121,43 @@
             throw new Error(result.message || "Gagal memuat data nilai.");
           }
 
-          const { formative, projects } = result.data;
+          const { formative, projects, prepost_tests, control_tests } = result.data;
           const rows = [];
 
           if (!isKontrol) {
-            const fLabel = formative.pertemuan_selesai > 0
-              ? `${formative.nilai_akumulasi} <span class="text-xs text-gray-500 font-normal">(${formative.total_benar}/20 soal benar · ${formative.pertemuan_selesai}/8 pert.)</span>`
-              : `<span class="text-gray-400">Belum dikerjakan (0/20 soal)</span>`;
+            const pp = prepost_tests || {};
+            const totalPert = Number(formative.total_pertemuan || 0);
+            const selesaiPert = Number(formative.pertemuan_selesai || 0);
+            const totalSoal = Number(formative.total_soal_keseluruhan || formative.total_soal_dikerjakan || 0);
+            const totalBenar = Number(formative.total_benar || 0);
+            const totalDikerjakan = Number(formative.total_soal_dikerjakan || 0);
+
+            // 1. Pretest
+            const preHtml = pp.pretest
+              ? `<span class="font-semibold text-blue-600">${pp.pretest.score}</span> <span class="text-xs text-gray-500 font-normal">(${pp.pretest.correct_count}/${pp.pretest.total_questions} benar)</span>`
+              : `<span class="text-gray-400">Belum dikerjakan</span>`;
             rows.push(`
               <tr>
-                <td class="p-3 font-medium">Akumulasi Kuis Formatif (8 Pertemuan)</td>
+                <td class="p-3 font-medium">Pretest</td>
+                <td class="p-3">Tes Awal</td>
+                <td class="p-3">${preHtml}</td>
+              </tr>
+            `);
+
+            // 2. Kuis Formatif (dinamis sesuai jumlah pertemuan materi yang diunggah guru)
+            const kuisTitleSuffix = totalPert > 0 ? ` (${totalPert} Pertemuan)` : "";
+            const fLabel = selesaiPert > 0 && formative.nilai_akumulasi !== null
+              ? `${formative.nilai_akumulasi} <span class="text-xs text-gray-500 font-normal">(${totalBenar}/${totalDikerjakan || totalSoal} soal benar · ${selesaiPert}/${Math.max(totalPert, selesaiPert)} pert.)</span>`
+              : `<span class="text-gray-400">Belum dikerjakan${totalPert > 0 ? ` (0/${totalPert} pert.` + (totalSoal > 0 ? ` · 0/${totalSoal} soal` : "") + `)` : ""}</span>`;
+            rows.push(`
+              <tr>
+                <td class="p-3 font-medium">Akumulasi Kuis Formatif${kuisTitleSuffix}</td>
                 <td class="p-3">Kuis formatif</td>
                 <td class="p-3 font-semibold text-blue-600">${fLabel}</td>
               </tr>
             `);
 
+            // 3. Proyek PjBL
             if (projects && projects.length > 0) {
               projects.forEach((p) => {
                 const nText = p.nilai !== null && p.nilai !== undefined
@@ -189,7 +166,7 @@
                 rows.push(`
                   <tr>
                     <td class="p-3">${escapeHTMLGlobal(p.nama_proyek)}${p.mapel || p.nama_guru_pengampu ? `<div class="text-[11px] text-gray-400 mt-0.5">${escapeHTMLGlobal(p.mapel || "")}${p.mapel && p.nama_guru_pengampu ? " · " : ""}${escapeHTMLGlobal(p.nama_guru_pengampu || "")}</div>` : ""}</td>
-                    <td class="p-3">Proyek</td>
+                    <td class="p-3">Proyek PjBL</td>
                     <td class="p-3">${nText}</td>
                   </tr>
                 `);
@@ -198,33 +175,66 @@
               rows.push(`
                 <tr>
                   <td class="p-3 text-gray-500">Proyek PjBL</td>
-                  <td class="p-3">Proyek</td>
+                  <td class="p-3">Proyek PjBL</td>
                   <td class="p-3 text-gray-400">Belum ada pengumpulan</td>
                 </tr>
               `);
             }
 
-            // Hitung rata-rata jika ada nilai proyek yang sudah dinilai + kuis
+            // 4. Posttest
+            const postHtml = pp.posttest
+              ? `<span class="font-semibold text-blue-600">${pp.posttest.score}</span> <span class="text-xs text-gray-500 font-normal">(${pp.posttest.correct_count}/${pp.posttest.total_questions} benar)</span>`
+              : `<span class="text-gray-400">Belum dikerjakan</span>`;
+            rows.push(`
+              <tr>
+                <td class="p-3 font-medium">Posttest</td>
+                <td class="p-3">Tes Akhir</td>
+                <td class="p-3">${postHtml}</td>
+              </tr>
+            `);
+
+            // Hitung Nilai Akhir hanya dari komponen yang benar-benar memiliki nilai
             const gradedProjects = (projects || []).filter((p) => p.nilai !== null && p.nilai !== undefined);
             const avgProject = gradedProjects.length
               ? gradedProjects.reduce((a, b) => a + Number(b.nilai), 0) / gradedProjects.length
               : null;
+
+            const availableComponents = [];
+            if (pp.pretest && pp.pretest.score !== null && pp.pretest.score !== undefined) {
+              availableComponents.push(Number(pp.pretest.score));
+            }
+            if (selesaiPert > 0 && formative.nilai_akumulasi !== null && formative.nilai_akumulasi !== undefined) {
+              availableComponents.push(Number(formative.nilai_akumulasi));
+            }
+            if (avgProject !== null) {
+              availableComponents.push(avgProject);
+            }
+            if (pp.posttest && pp.posttest.score !== null && pp.posttest.score !== undefined) {
+              availableComponents.push(Number(pp.posttest.score));
+            }
+
             let finalScoreHtml = `<span class="text-gray-400">Belum tersedia</span>`;
-            if (avgProject !== null && formative.pertemuan_selesai > 0) {
-              const combined = Math.round((formative.nilai_akumulasi + avgProject) / 2);
+            if (availableComponents.length === 4) {
+              const combined = Math.round(availableComponents.reduce((a, b) => a + b, 0) / 4);
               finalScoreHtml = `<span class="text-blue-700">${combined}</span>`;
-            } else if (formative.pertemuan_selesai > 0) {
-              finalScoreHtml = `<span class="text-blue-700">${formative.nilai_akumulasi} <span class="text-xs font-normal text-gray-500">(sementara dari kuis)</span></span>`;
+            } else if (availableComponents.length > 0) {
+              const partial = Math.round(availableComponents.reduce((a, b) => a + b, 0) / availableComponents.length);
+              finalScoreHtml = `<span class="text-blue-700">${partial} <span class="text-xs font-normal text-gray-500">(sementara dari ${availableComponents.length}/4 komponen)</span></span>`;
             }
 
             rows.push(`
               <tr class="bg-blue-50 font-semibold">
-                <td class="p-3" colspan="2">Nilai akhir sementara</td>
+                <td class="p-3" colspan="2">Nilai akhir</td>
                 <td class="p-3">${finalScoreHtml}</td>
               </tr>
             `);
 
+            // Rincian kuis per pertemuan (hanya tampil jika ada record asli)
             if (formative.per_pertemuan && formative.per_pertemuan.length > 0) {
+              const titleEl = document.getElementById("rincianKuisTitle");
+              if (titleEl) {
+                titleEl.textContent = `Rincian Akumulasi Kuis Formatif (${Math.max(totalPert, selesaiPert)} Pertemuan · ${totalDikerjakan} Soal Dikerjakan)`;
+              }
               rincianCard.classList.remove("hidden");
               rincianList.innerHTML = formative.per_pertemuan.map((item) => `
                 <div class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 border border-gray-100">
@@ -232,25 +242,49 @@
                   <span class="font-semibold text-blue-600">${item.correct_count}/${item.total_questions} benar (Skor ${item.score})</span>
                 </div>
               `).join("");
+            } else {
+              rincianCard.classList.add("hidden");
+              rincianList.innerHTML = "";
             }
 
-            const withFeedback = (projects || []).filter((p) => p.feedback);
-            if (withFeedback.length > 0) {
-              feedbackBox.innerHTML = withFeedback.map((p) => `
+            // Umpan balik guru asli (hanya tampil jika ada record feedback asli dari database)
+            const feedbackItems = [];
+            (projects || []).forEach((p) => {
+              if (p.feedback && String(p.feedback).trim()) {
+                feedbackItems.push({
+                  title: p.nama_proyek,
+                  text: p.feedback,
+                  guru: p.nama_guru || p.nama_guru_pengampu || "Guru Pengampu",
+                });
+              }
+            });
+            ["pretest", "posttest"].forEach((t) => {
+              if (pp[t]?.feedback && String(pp[t].feedback).trim()) {
+                feedbackItems.push({
+                  title: t === "pretest" ? "Pretest" : "Posttest",
+                  text: pp[t].feedback,
+                  guru: pp[t].guru_nama || "Guru Pengampu",
+                });
+              }
+            });
+            if (feedbackItems.length > 0) {
+              feedbackBox.innerHTML = feedbackItems.map((fb) => `
                 <div class="bg-white rounded-xl shadow p-5">
-                  <h2 class="font-bold mb-2">Umpan balik: ${escapeHTMLGlobal(p.nama_proyek)}</h2>
-                  <p class="text-sm text-gray-600">${escapeHTMLGlobal(p.feedback)}</p>
-                  <p class="text-xs text-gray-400 mt-2">Guru: ${escapeHTMLGlobal(p.nama_guru || "Guru Pengampu")}</p>
+                  <h2 class="font-bold mb-2">Umpan balik: ${escapeHTMLGlobal(fb.title)}</h2>
+                  <p class="text-sm text-gray-600">${escapeHTMLGlobal(fb.text)}</p>
+                  <p class="text-xs text-gray-400 mt-2">Guru: ${escapeHTMLGlobal(fb.guru)}</p>
                 </div>
               `).join("");
+            } else {
+              feedbackBox.innerHTML = "";
             }
           } else {
-            const ct = result.data.control_tests || {};
+            const ct = control_tests || {};
             const preHtml = ct.pretest
-              ? `<span class="font-semibold text-blue-600">${ct.pretest.score}</span> <span class="text-xs text-gray-500">(${ct.pretest.correct_count}/20 benar)</span>`
+              ? `<span class="font-semibold text-blue-600">${ct.pretest.score}</span> <span class="text-xs text-gray-500">(${ct.pretest.correct_count}/${ct.pretest.total_questions} benar)</span>`
               : `<span class="text-gray-400">Belum dikerjakan</span>`;
             const postHtml = ct.posttest
-              ? `<span class="font-semibold text-blue-600">${ct.posttest.score}</span> <span class="text-xs text-gray-500">(${ct.posttest.correct_count}/20 benar)</span>`
+              ? `<span class="font-semibold text-blue-600">${ct.posttest.score}</span> <span class="text-xs text-gray-500">(${ct.posttest.correct_count}/${ct.posttest.total_questions} benar)</span>`
               : `<span class="text-gray-400">Belum dikerjakan</span>`;
 
             let finalCtrlHtml = `<span class="text-gray-400">Belum tersedia</span>`;
@@ -259,16 +293,18 @@
               finalCtrlHtml = `<span class="text-blue-700">${avg}</span>`;
             } else if (ct.pretest) {
               finalCtrlHtml = `<span class="text-blue-700">${ct.pretest.score} <span class="text-xs font-normal text-gray-500">(sementara dari Pretest)</span></span>`;
+            } else if (ct.posttest) {
+              finalCtrlHtml = `<span class="text-blue-700">${ct.posttest.score} <span class="text-xs font-normal text-gray-500">(sementara dari Posttest)</span></span>`;
             }
 
             rows.push(`
               <tr>
-                <td class="p-3 font-medium">Pretest (20 Soal)</td>
+                <td class="p-3 font-medium">Pretest</td>
                 <td class="p-3">Tes Penelitian</td>
                 <td class="p-3">${preHtml}</td>
               </tr>
               <tr>
-                <td class="p-3 font-medium">Posttest (20 Soal)</td>
+                <td class="p-3 font-medium">Posttest</td>
                 <td class="p-3">Tes Penelitian</td>
                 <td class="p-3">${postHtml}</td>
               </tr>
@@ -277,6 +313,8 @@
                 <td class="p-3">${finalCtrlHtml}</td>
               </tr>
             `);
+            rincianCard.classList.add("hidden");
+            feedbackBox.innerHTML = "";
           }
 
           tbody.innerHTML = rows.join("");

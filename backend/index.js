@@ -3438,29 +3438,16 @@ app.get(
         }
       }
       if (!nilaiTerbaru) {
-        const qParams = [siswaId];
-        const qParts = [];
-        if (hasQuizGuru && filterGuruId) {
-          qParams.push(filterGuruId);
-          qParts.push(`guru_id = $${qParams.length}`);
-        }
-        if (hasQuizMapel && activeMapel) {
-          qParams.push(activeMapel);
-          qParts.push(
-            `LOWER(TRIM(COALESCE(mapel, ''))) = LOWER(TRIM($${qParams.length}))`,
-          );
-        }
-        const qExtra = qParts.length ? ` AND ${qParts.join(" AND ")}` : "";
-        const [quizRows] = await db.execute(
-          `SELECT COALESCE(SUM(correct_count), 0) AS total_benar, COUNT(*)::int AS pertemuan_selesai
-           FROM formative_quiz_results WHERE user_id = $1${qExtra}`,
-          qParams,
+        const dynSummary = await getFormativeQuizSummary(
+          siswaId,
+          activeMapel,
+          filterGuruId,
+          class_id,
         );
-        if (quizRows.length > 0 && Number(quizRows[0].pertemuan_selesai) > 0) {
-          const totalBenar = Number(quizRows[0].total_benar);
+        if (dynSummary.pertemuan_selesai > 0 && dynSummary.nilai_akumulasi !== null) {
           nilaiTerbaru = {
-            nilai: Math.round((totalBenar / 20) * 100),
-            nama_proyek: `Kuis Formatif (${totalBenar}/20 soal, ${quizRows[0].pertemuan_selesai}/8 pertemuan)`,
+            nilai: dynSummary.nilai_akumulasi,
+            nama_proyek: `Kuis Formatif (${dynSummary.pertemuan_selesai}/${dynSummary.total_pertemuan || dynSummary.pertemuan_selesai} pertemuan)`,
           };
         }
       }
@@ -3486,11 +3473,14 @@ app.get(
 //
 // 11. API KUIS FORMATIF (AKUMULASI 8 PERTEMUAN / 20 SOAL) & NILAI SISWA
 //
-async function getFormativeQuizSummary(userId, mapel = "", guruId = null) {
+async function getFormativeQuizSummary(userId, mapel = "", guruId = null, classId = null) {
+  await ensureMapelColumns();
   const hasQuizMapel = await hasColumn("formative_quiz_results", "mapel");
   const hasQuizGuru = await hasColumn("formative_quiz_results", "guru_id");
+  const hasMatMapel = await hasColumn("materials", "mapel");
   const cleanMapel = String(mapel || "").trim();
   const cleanGuruId = parsePositiveInt(guruId);
+  const cleanClassId = parsePositiveInt(classId);
 
   const selectCols = [
     "pertemuan",
@@ -3524,8 +3514,63 @@ async function getFormativeQuizSummary(userId, mapel = "", guruId = null) {
     params,
   );
 
-  const TOTAL_SOAL_AKUMULASI = 20;
-  const TOTAL_PERTEMUAN = 8;
+  // Hitung jumlah materi/pertemuan aktual yang diunggah guru sesuai konteks (class_id + mapel + guru_id)
+  let studentClassId = cleanClassId;
+  if (!studentClassId) {
+    try {
+      const [cmRows] = await db.execute(
+        `SELECT class_id FROM class_members WHERE siswa_id = $1 LIMIT 1`,
+        [userId],
+      );
+      studentClassId = cmRows[0]?.class_id || null;
+    } catch (_) {}
+  }
+
+  const matMapelExpr = hasMatMapel
+    ? "COALESCE(NULLIF(TRIM(m.mapel), ''), NULLIF(TRIM(u.mapel), ''))"
+    : "NULLIF(TRIM(u.mapel), '')";
+  const mParams = [];
+  const mWhere = [];
+  if (studentClassId) {
+    mParams.push(studentClassId);
+    mWhere.push(`(m.class_id = $${mParams.length} OR m.class_id IS NULL)`);
+  }
+  if (cleanGuruId) {
+    mParams.push(cleanGuruId);
+    mWhere.push(`m.guru_id = $${mParams.length}`);
+  }
+  if (cleanMapel) {
+    mParams.push(cleanMapel);
+    mWhere.push(
+      `LOWER(TRIM(COALESCE(${matMapelExpr}, ''))) = LOWER(TRIM($${mParams.length}))`,
+    );
+  }
+  const mWhereSql = mWhere.length ? `WHERE ${mWhere.join(" AND ")}` : "";
+
+  let totalPertemuan = 0;
+  let totalSoalTersedia = 0;
+  try {
+    const [matCountRows] = await db.execute(
+      `SELECT COUNT(DISTINCT m.pertemuan)::int AS total_pertemuan,
+              COUNT(DISTINCT m.id)::int AS total_materi
+       FROM materials m
+       LEFT JOIN users u ON m.guru_id = u.id
+       ${mWhereSql}`,
+      mParams,
+    );
+    totalPertemuan = Number(matCountRows[0]?.total_pertemuan || 0);
+
+    const [qCountRows] = await db.execute(
+      `SELECT COUNT(qf.id)::int AS total_soal
+       FROM quiz_formative qf
+       JOIN materials m ON m.id = qf.material_id
+       LEFT JOIN users u ON m.guru_id = u.id
+       ${mWhereSql}`,
+      mParams,
+    );
+    totalSoalTersedia = Number(qCountRows[0]?.total_soal || 0);
+  } catch (_) {}
+
   const totalBenar = rows.reduce(
     (acc, r) => acc + Number(r.correct_count || 0),
     0,
@@ -3534,15 +3579,28 @@ async function getFormativeQuizSummary(userId, mapel = "", guruId = null) {
     (acc, r) => acc + Number(r.total_questions || 0),
     0,
   );
-  const nilaiAkumulasi = Math.round((totalBenar / TOTAL_SOAL_AKUMULASI) * 100);
+  const sumScores = rows.reduce((acc, r) => acc + Number(r.score || 0), 0);
+  const effectivePertemuan = Math.max(totalPertemuan, rows.length);
+  const nilaiAkumulasi =
+    rows.length > 0
+      ? effectivePertemuan > 0
+        ? Math.round(sumScores / effectivePertemuan)
+        : totalDikerjakan > 0
+          ? Math.round((totalBenar / totalDikerjakan) * 100)
+          : 0
+      : null;
 
   return {
     total_benar: totalBenar,
     total_soal_dikerjakan: totalDikerjakan,
-    total_soal_keseluruhan: TOTAL_SOAL_AKUMULASI,
-    total_pertemuan: TOTAL_PERTEMUAN,
+    total_soal_keseluruhan: Math.max(totalSoalTersedia, totalDikerjakan),
+    total_pertemuan: totalPertemuan,
     pertemuan_selesai: rows.length,
     nilai_akumulasi: nilaiAkumulasi,
+    nilai_rata_rata:
+      totalDikerjakan > 0
+        ? Math.round((totalBenar / totalDikerjakan) * 100)
+        : null,
     per_pertemuan: rows,
   };
 }
@@ -3709,10 +3767,12 @@ app.get(
         activeMapel = (await resolveGuruMapel(filterGuruId)) || "";
       }
 
+      const filterClassId = parsePositiveInt(req.query.class_id ?? req.query.classId);
       const formativeSummary = await getFormativeQuizSummary(
         req.user.id,
         activeMapel,
         filterGuruId,
+        filterClassId,
       );
       const hasProjMapel = await hasColumn("projects", "mapel");
       const projMapelExpr = hasProjMapel
@@ -3761,11 +3821,29 @@ app.get(
         posttest: controlRows.find((r) => r.test_type === "posttest") || null,
       };
 
+      let prepostTests = { pretest: null, posttest: null };
+      try {
+        await ensureResearchTables();
+        const [ppRows] = await db.execute(
+          `SELECT r.test_type, r.correct_count, r.total_questions, r.score, r.submitted_at,
+                  r.feedback, r.feedback_at, g.nama AS guru_nama
+           FROM prepost_results r
+           LEFT JOIN users g ON g.id = r.guru_id
+           WHERE r.user_id = $1`,
+          [req.user.id],
+        );
+        prepostTests = {
+          pretest: ppRows.find((r) => r.test_type === "pretest") || null,
+          posttest: ppRows.find((r) => r.test_type === "posttest") || null,
+        };
+      } catch (_) {}
+
       return res.json({
         success: true,
         data: {
           formative: formativeSummary,
           projects: projectGrades,
+          prepost_tests: prepostTests,
           control_tests: controlTests,
         },
       });
@@ -4124,22 +4202,41 @@ app.get(
       const guruId = req.user.id;
       const isGuru = req.user.role === "guru";
 
+      await ensureClassTeachersTable();
       const [students] = await db.execute(
-        `SELECT u.id, u.nama, u.nis, c.id AS class_id, c.nama AS nama_kelas, c.kelompok
+        `SELECT DISTINCT u.id, u.nama, u.nis, c.id AS class_id, c.nama AS nama_kelas, c.kelompok
          FROM users u
          JOIN class_members cm ON cm.siswa_id = u.id
          JOIN classes c ON cm.class_id = c.id
          WHERE u.role = 'siswa'
-           ${isGuru ? "AND (c.guru_id = $1 OR c.guru_id IS NULL)" : ""}
+           ${isGuru ? "AND (c.guru_id = $1 OR c.guru_id IS NULL OR EXISTS (SELECT 1 FROM class_teachers ct WHERE ct.class_id = c.id AND ct.guru_id = $1))" : ""}
          ORDER BY c.nama ASC, u.nama ASC`,
         isGuru ? [guruId] : [],
       );
 
-      const [allQuizRows] = await db.execute(
-        `SELECT user_id, pertemuan, correct_count, total_questions, score, submitted_at
-         FROM formative_quiz_results
-         ORDER BY pertemuan ASC`,
+      // Hitung jumlah pertemuan materi aktual milik guru ini (bukan hardcoded 8)
+      const [matCountRows] = await db.execute(
+        `SELECT COUNT(DISTINCT pertemuan)::int AS total_pertemuan
+         FROM materials
+         ${isGuru ? "WHERE guru_id = $1" : ""}`,
+        isGuru ? [guruId] : [],
       );
+      const totalPertemuanGuru = Number(matCountRows[0]?.total_pertemuan || 0);
+
+      const hasQuizGuru = await hasColumn("formative_quiz_results", "guru_id");
+      const [allQuizRows] = hasQuizGuru && isGuru
+        ? await db.execute(
+            `SELECT user_id, pertemuan, correct_count, total_questions, score, submitted_at
+             FROM formative_quiz_results
+             WHERE guru_id = $1
+             ORDER BY pertemuan ASC`,
+            [guruId],
+          )
+        : await db.execute(
+            `SELECT user_id, pertemuan, correct_count, total_questions, score, submitted_at
+             FROM formative_quiz_results
+             ORDER BY pertemuan ASC`,
+          );
 
       const quizByUser = {};
       for (const r of allQuizRows) {
@@ -4153,13 +4250,23 @@ app.get(
           (acc, r) => acc + Number(r.correct_count || 0),
           0,
         );
+        const totalDikerjakan = rows.reduce(
+          (acc, r) => acc + Number(r.total_questions || 0),
+          0,
+        );
+        const sumScores = rows.reduce((acc, r) => acc + Number(r.score || 0), 0);
+        const effectivePertemuan = Math.max(totalPertemuanGuru, rows.length);
+        const nilaiAkumulasi =
+          rows.length > 0 && effectivePertemuan > 0
+            ? Math.round(sumScores / effectivePertemuan)
+            : null;
         return {
           ...st,
           pertemuan_selesai: rows.length,
-          total_pertemuan: 8,
+          total_pertemuan: totalPertemuanGuru,
           total_benar: totalBenar,
-          total_soal: 20,
-          nilai_akumulasi: Math.round((totalBenar / 20) * 100),
+          total_soal: totalDikerjakan,
+          nilai_akumulasi: nilaiAkumulasi,
           per_pertemuan: rows,
         };
       });
