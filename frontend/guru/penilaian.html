@@ -11,66 +11,71 @@
     />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../assets/css/style.css" />
-
-    <!-- === ARDU-LABS Animation Libraries === -->
-    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-    <!-- === End Animation Libraries === -->
   </head>
   <body>
-    <div class="flex min-h-screen">
+    <div class="min-h-screen flex items-start">
       <div id="sidebar" data-role="guru" data-active="penilaian"></div>
-      <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+
+      <main class="min-w-0 flex-1 p-4 md:p-8">
+        <!-- HEADER -->
         <div
-          class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6"
+          class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6"
         >
-          <div>
-            <h1 class="text-3xl font-bold text-gray-800">
+          <div class="min-w-0">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800">
               Penilaian &amp; Progress Siswa
             </h1>
-            <p class="text-gray-500 mt-1">
-              Pantau pengerjaan kuis formatif dan nilai penugasan kelompok
-              berdasarkan role masing-masing.
+            <p class="text-sm text-gray-500 mt-1">
+              Ringkasan Pretest, Posttest, Kuis Formatif, dan Proyek PjBL per
+              siswa. Klik <strong>Detail &amp; Nilai</strong> untuk rincian dan
+              input feedback guru.
             </p>
           </div>
-          <button
-            type="button"
-            id="btnRefreshPenilaian"
-            class="inline-flex items-center gap-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl text-sm transition self-start"
-          >
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              id="btnExportCsv"
+              class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition border border-emerald-400/40"
+            >
+              <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+            </button>
+            <button
+              type="button"
+              id="btnRefreshPenilaian"
+              class="inline-flex items-center gap-1.5 border border-white/25 hover:bg-white/10 text-gray-800 px-4 py-2 rounded-xl text-sm font-medium transition"
+            >
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh
+            </button>
+          </div>
         </div>
+
+        <!-- PESAN ERROR GLOBAL -->
+        <div
+          id="penilaianErrorBanner"
+          class="hidden mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700"
+        ></div>
 
         <!-- RINGKASAN STATISTIK -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
-          >
-            <p class="text-xs font-bold text-gray-400 uppercase">Total Siswa</p>
-            <p
-              id="statTotalSiswa"
-              class="text-2xl font-bold text-blue-600 mt-1"
-            >
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-wide">
+              Total Siswa
+            </p>
+            <p id="statTotalSiswa" class="text-2xl font-bold text-blue-600 mt-1">
               -
             </p>
           </div>
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
-          >
-            <p class="text-xs font-bold text-gray-400 uppercase">
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-wide">
               Rata-rata Kuis Formatif
             </p>
             <p id="statAvgKuis" class="text-2xl font-bold text-indigo-600 mt-1">
               -
             </p>
           </div>
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
-          >
-            <p class="text-xs font-bold text-gray-400 uppercase">
-              Pengumpulan Kelompok
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-wide">
+              Pengumpulan Proyek
             </p>
             <p
               id="statTotalKelompok"
@@ -79,10 +84,8 @@
               -
             </p>
           </div>
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
-          >
-            <p class="text-xs font-bold text-gray-400 uppercase">
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-wide">
               Menunggu Penilaian
             </p>
             <p
@@ -94,202 +97,153 @@
           </div>
         </div>
 
-        <!-- TAB NAVIGASI 2 PEMBAGIAN -->
-        <div class="flex flex-wrap gap-2 mb-6 border-b border-gray-200 pb-3">
-          <button
-            type="button"
-            id="tabBtnKuis"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition"
-          >
-            <i data-lucide="clipboard-check" class="w-4 h-4"></i> Progress Kuis
-            Formatif
-          </button>
-          <button
-            type="button"
-            id="tabBtnKelompok"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition"
-          >
-            <i data-lucide="users" class="w-4 h-4"></i> Penugasan Kelompok &amp;
-            Nilai per Role
-          </button>
-        </div>
-
-        <!-- SECTION 1: PROGRESS KUIS FORMATIF -->
-        <section id="sectionKuis" class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <input
-              type="search"
-              id="searchKuisSiswa"
-              placeholder="Cari nama siswa, NIS, atau kelas..."
-              class="field max-w-sm bg-white text-sm"
-            />
-          </div>
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto"
-          >
-            <table class="w-full text-sm">
-              <thead class="bg-gray-50 text-left text-gray-600 border-b">
-                <tr>
-                  <th class="p-4">Siswa</th>
-                  <th class="p-4">Kelas</th>
-                  <th class="p-4">Progress Pertemuan</th>
-                  <th class="p-4">Total Benar</th>
-                  <th class="p-4">Nilai Akumulasi</th>
-                  <th class="p-4">Rincian per Pertemuan</th>
-                </tr>
-              </thead>
-              <tbody id="kuisTableBody" class="divide-y divide-gray-100">
-                <tr>
-                  <td colspan="6" class="p-6 text-center text-gray-400">
-                    Memuat progress kuis siswa...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- SECTION 2: PENUGASAN KELOMPOK & PENILAIAN PER ROLE -->
-        <section id="sectionKelompok" class="hidden space-y-6">
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto"
-          >
-            <table class="w-full text-sm">
-              <thead class="bg-gray-50 text-left text-gray-600 border-b">
-                <tr>
-                  <th class="p-4">Kelompok &amp; Anggota (Role)</th>
-                  <th class="p-4">Proyek</th>
-                  <th class="p-4">Dikumpulkan</th>
-                  <th class="p-4">Lampiran</th>
-                  <th class="p-4">Status / Rata-rata</th>
-                  <th class="p-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="kelompokTableBody" class="divide-y divide-gray-100">
-                <tr>
-                  <td colspan="6" class="p-6 text-center text-gray-400">
-                    Memuat data penugasan kelompok...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- PANEL PENILAIAN PER ROLE ANGGOTA KELOMPOK -->
-          <div
-            id="gradePanel"
-            class="hidden bg-white rounded-2xl shadow-lg border border-blue-100 p-6 max-w-3xl text-sm"
-          >
-            <div class="flex items-start justify-between pb-3 border-b mb-4">
-              <div>
-                <h2
-                  id="gradeTitle"
-                  class="font-bold text-lg text-gray-800"
-                ></h2>
-                <p id="gradeMeta" class="text-xs text-gray-500 mt-0.5"></p>
-              </div>
-              <button
-                type="button"
-                id="btnCloseGrade"
-                class="text-gray-400 hover:text-gray-600 text-2xl font-bold leading-none"
-              >
-                &times;
-              </button>
-            </div>
-
-            <div id="gradeLinks" class="flex flex-wrap gap-2 mb-4"></div>
-
-            <form id="gradeRoleForm" class="space-y-4">
-              <input type="hidden" id="gradeSubmissionId" />
-              <div id="gradeMembersContainer" class="space-y-3"></div>
-
-              <div
-                class="pt-2 border-t flex flex-wrap items-center justify-between gap-3"
-              >
-                <div>
-                  <label class="block text-xs font-bold text-gray-600 mb-1"
-                    >Status Penilaian</label
-                  >
-                  <select id="gradeStatus" class="field bg-white text-sm w-48">
-                    <option value="dinilai">Sudah Dinilai</option>
-                    <option value="revisi">Perlu Revisi</option>
-                  </select>
-                </div>
-                <div class="flex gap-2">
-                  <button
-                    type="button"
-                    id="btnCancelGrade"
-                    class="px-4 py-2 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-50"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    id="btnSaveGrade"
-                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-xl"
-                  >
-                    Simpan Penilaian Role
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </section>
-
-        <!-- Section: Rekap Penilaian Terstruktur (Pretest, Posttest, Kuis Formatif, Proyek) -->
-        <section class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 class="text-xl font-bold text-gray-800">Rekap Penilaian Penelitian (Eksperimen vs Kontrol)</h2>
-              <p class="text-xs text-gray-500">Perbandingan skor Pretest, Posttest, Kuis Formatif, dan Proyek per siswa.</p>
-            </div>
-            <select id="filterKelompokRekap" class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
-              <option value="all">Semua Kelompok</option>
-              <option value="eksperimen">Eksperimen</option>
-              <option value="kontrol">Kontrol</option>
-            </select>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs md:text-sm border-collapse">
-              <thead>
-                <tr class="border-b bg-gray-50 text-gray-600">
-                  <th class="p-2.5">Nama Siswa</th>
-                  <th class="p-2.5">Kelas</th>
-                  <th class="p-2.5">Kelompok</th>
-                  <th class="p-2.5">Pretest</th>
-                  <th class="p-2.5">Posttest</th>
-                  <th class="p-2.5">Selisih</th>
-                  <th class="p-2.5">Kuis Formatif</th>
-                  <th class="p-2.5">Proyek</th>
-                </tr>
-              </thead>
-              <tbody id="rekapTableBody">
-                <tr><td colspan="8" class="p-4 text-center text-gray-400">Memuat rekap penilaian...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- Section: Feedback Tes Kelas Kontrol -->
+        <!-- FILTER & TABEL REKAP RINGKAS PER SISWA -->
         <section
-          class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 p-6"
+          class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-6 space-y-4"
         >
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 class="text-xl font-bold text-gray-800">
-                Hasil Tes &amp; Feedback Kelas Kontrol
-              </h2>
-              <p class="text-xs text-gray-500">
-                Lihat nilai Pretest &amp; Posttest siswa kelas kontrol dan
-                berikan feedback guru.
-              </p>
+          <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+            <div class="flex-1 min-w-0">
+              <input
+                type="search"
+                id="searchSiswaInput"
+                placeholder="Cari nama siswa, NIS, atau kelas..."
+                class="field text-sm w-full"
+              />
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5 shrink-0">
+              <select
+                id="filterKelas"
+                aria-label="Filter Kelas"
+                class="field text-sm sm:w-44"
+              >
+                <option value="all">Semua Kelas</option>
+              </select>
+              <select
+                id="filterKelompok"
+                aria-label="Filter Kelompok"
+                class="field text-sm sm:w-44"
+              >
+                <option value="all">Semua Kelompok</option>
+                <option value="eksperimen">Eksperimen</option>
+                <option value="kontrol">Kontrol</option>
+              </select>
             </div>
           </div>
-          <div id="controlTestList" class="space-y-3 text-sm text-gray-600">
-            <p class="text-gray-400">Memuat data tes kelas kontrol...</p>
+
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500"
+          >
+            <span id="rekapCountInfo">Memuat data siswa...</span>
+            <span id="pertemuanInfo"></span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-white/10">
+            <table class="w-full min-w-[820px] text-sm text-left border-collapse">
+              <thead class="bg-gray-50 text-gray-600 border-b">
+                <tr>
+                  <th class="p-3.5 whitespace-nowrap">Nama</th>
+                  <th class="p-3.5 whitespace-nowrap">Kelas</th>
+                  <th class="p-3.5 whitespace-nowrap">Kelompok</th>
+                  <th class="p-3.5 whitespace-nowrap text-center">Pretest</th>
+                  <th class="p-3.5 whitespace-nowrap text-center">Posttest</th>
+                  <th class="p-3.5 whitespace-nowrap text-center">Selisih</th>
+                  <th class="p-3.5 whitespace-nowrap">Kuis Formatif</th>
+                  <th class="p-3.5 whitespace-nowrap">Proyek</th>
+                  <th class="p-3.5 whitespace-nowrap text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="rekapTableBody" class="divide-y divide-white/10">
+                <tr>
+                  <td colspan="9" class="p-8 text-center text-gray-400">
+                    Memuat rekap penilaian siswa...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </section>
       </main>
+    </div>
+
+    <!-- POP-UP MODAL DETAIL & PENILAIAN PER SISWA -->
+    <div
+      id="studentDetailModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalStudentName"
+      class="hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+    >
+      <div
+        class="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl border border-white/20 bg-slate-900/95 text-slate-100 shadow-2xl overflow-hidden"
+      >
+        <!-- Modal Header -->
+        <div
+          class="flex items-start justify-between gap-4 px-5 py-4 border-b border-white/15 shrink-0"
+        >
+          <div class="min-w-0">
+            <h2
+              id="modalStudentName"
+              class="text-lg md:text-xl font-bold text-white truncate"
+            >
+              Detail Siswa
+            </h2>
+            <p
+              id="modalStudentMeta"
+              class="text-xs text-slate-300 mt-0.5 break-words"
+            ></p>
+          </div>
+          <button
+            type="button"
+            id="btnCloseStudentModal"
+            aria-label="Tutup modal"
+            class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xl leading-none flex items-center justify-center shrink-0 transition"
+          >
+            &times;
+          </button>
+        </div>
+
+        <!-- Modal Tabs -->
+        <div
+          class="flex flex-wrap gap-2 px-5 py-3 border-b border-white/10 bg-slate-950/40 shrink-0"
+          role="tablist"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-modal-tab="prepost"
+            class="modal-tab-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition"
+          >
+            <i data-lucide="file-text" class="w-4 h-4"></i> Pretest &amp;
+            Posttest
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-modal-tab="kuis"
+            class="modal-tab-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition"
+          >
+            <i data-lucide="clipboard-check" class="w-4 h-4"></i> Kuis Formatif
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-modal-tab="proyek"
+            class="modal-tab-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition"
+          >
+            <i data-lucide="folder-kanban" class="w-4 h-4"></i> Proyek PjBL
+          </button>
+        </div>
+
+        <!-- Modal Body (Scrollable) -->
+        <div
+          id="modalBodyScroll"
+          class="p-5 overflow-y-auto flex-1 space-y-4 text-sm"
+        >
+          <div id="modalTabPrepost" class="space-y-4"></div>
+          <div id="modalTabKuis" class="hidden space-y-4"></div>
+          <div id="modalTabProyek" class="hidden space-y-4"></div>
+        </div>
+      </div>
     </div>
 
     <script src="../assets/js/script.js"></script>
@@ -302,8 +256,11 @@
           return;
         }
 
-        let quizProgress = [];
+        let students = [];
         let groupSubmissions = [];
+        let controlTestsByUser = new Map();
+        let activeStudentId = null;
+        let activeModalTab = "prepost";
 
         function esc(s) {
           return String(s ?? "").replace(
@@ -319,297 +276,966 @@
           );
         }
 
+        function hasValue(v) {
+          return v !== null && v !== undefined && v !== "";
+        }
+
+        function normalizeKelompok(k) {
+          const val = String(k ?? "").trim();
+          if (!val) return "";
+          return val.toLowerCase();
+        }
+
+        function kelompokLabel(k) {
+          const norm = normalizeKelompok(k);
+          if (norm === "eksperimen") return "Eksperimen";
+          if (norm === "kontrol") return "Kontrol";
+          return k ? String(k) : "Belum ditentukan";
+        }
+
+        function kelompokBadgeClass(k) {
+          const norm = normalizeKelompok(k);
+          if (norm === "eksperimen") return "bg-blue-100 text-blue-800";
+          if (norm === "kontrol") return "bg-indigo-100 text-indigo-800";
+          return "bg-gray-100 text-gray-600";
+        }
+
         function roleBadge(role) {
           if (role === "Ketua") return "bg-blue-100 text-blue-800";
           if (role === "Programing") return "bg-indigo-100 text-indigo-800";
           return "bg-emerald-100 text-emerald-800";
         }
 
-        async function loadPenilaian() {
-          const res = await fetch("/api/guru/penilaian", {
-            headers: { Authorization: `Bearer ${token}` },
+        function fmtDate(val, withTime = false) {
+          if (!val) return "-";
+          const d = new Date(val);
+          if (Number.isNaN(d.getTime())) return "-";
+          return withTime
+            ? d.toLocaleString("id-ID")
+            : d.toLocaleDateString("id-ID");
+        }
+
+        function showError(msg) {
+          const banner = document.getElementById("penilaianErrorBanner");
+          if (!banner) return;
+          if (!msg) {
+            banner.classList.add("hidden");
+            banner.textContent = "";
+          } else {
+            banner.textContent = msg;
+            banner.classList.remove("hidden");
+          }
+        }
+
+        function getSubmissionsForStudent(userId) {
+          const uid = Number(userId);
+          return groupSubmissions.filter((sub) => {
+            if (Number(sub.pengumpul_id) === uid) return true;
+            return (sub.members || []).some((m) => Number(m.user_id) === uid);
           });
-          if (res.status === 401 || res.status === 403) {
-            sessionStorage.clear();
-            window.location.href = "../index.html";
-            return;
+        }
+
+        function getStudentProjectSummary(userId) {
+          const subs = getSubmissionsForStudent(userId);
+          if (!subs.length) {
+            return { count: 0, score: null, status: null, label: "Belum ada" };
           }
-          const result = await res.json();
-          if (!res.ok || !result.success) {
-            throw new Error(result.message || "Gagal memuat data.");
+          const uid = Number(userId);
+          const scores = [];
+          let hasWaiting = false;
+          let hasRevisi = false;
+          for (const sub of subs) {
+            if (sub.status === "menunggu_penilaian") hasWaiting = true;
+            if (sub.status === "revisi") hasRevisi = true;
+            const member = (sub.members || []).find(
+              (m) => Number(m.user_id) === uid,
+            );
+            if (member && hasValue(member.nilai)) {
+              scores.push(Number(member.nilai));
+            } else if (hasValue(sub.nilai_umum)) {
+              scores.push(Number(sub.nilai_umum));
+            }
+          }
+          const avg = scores.length
+            ? Math.round(
+                (scores.reduce((a, b) => a + b, 0) / scores.length) * 10,
+              ) / 10
+            : null;
+          let status = "dinilai";
+          if (hasWaiting) status = "menunggu_penilaian";
+          else if (hasRevisi) status = "revisi";
+          return {
+            count: subs.length,
+            score: avg,
+            status,
+            label:
+              avg !== null
+                ? String(avg)
+                : status === "revisi"
+                  ? "Perlu Revisi"
+                  : "Menunggu",
+          };
+        }
+
+        function computeFilteredStudents() {
+          const q = (
+            document.getElementById("searchSiswaInput").value || ""
+          )
+            .toLowerCase()
+            .trim();
+          const kelasFilter = document.getElementById("filterKelas").value;
+          const kelFilter = document.getElementById("filterKelompok").value;
+
+          return students.filter((s) => {
+            if (kelasFilter !== "all" && (s.nama_kelas || "") !== kelasFilter) {
+              return false;
+            }
+            if (
+              kelFilter !== "all" &&
+              normalizeKelompok(s.kelompok) !== kelFilter
+            ) {
+              return false;
+            }
+            if (!q) return true;
+            return (
+              (s.nama || "").toLowerCase().includes(q) ||
+              (s.nis || "").toLowerCase().includes(q) ||
+              (s.nama_kelas || "").toLowerCase().includes(q)
+            );
+          });
+        }
+
+        function populateKelasOptions() {
+          const select = document.getElementById("filterKelas");
+          const prev = select.value;
+          const uniqueClasses = Array.from(
+            new Set(
+              students.map((s) => (s.nama_kelas || "").trim()).filter(Boolean),
+            ),
+          ).sort((a, b) => a.localeCompare(b, "id"));
+          select.innerHTML =
+            `<option value="all">Semua Kelas</option>` +
+            uniqueClasses
+              .map(
+                (c) => `<option value="${esc(c)}">${esc(c)}</option>`,
+              )
+              .join("");
+          if (prev && uniqueClasses.includes(prev)) {
+            select.value = prev;
+          } else {
+            select.value = "all";
+          }
+        }
+
+        function mergeData(penilaianData, rekapRows, controlRows) {
+          const map = new Map();
+          const ensure = (id) => {
+            const uid = Number(id);
+            if (!map.has(uid)) {
+              map.set(uid, {
+                id: uid,
+                nama: "",
+                nis: "",
+                nama_kelas: "",
+                kelompok: "",
+                pretest_score: null,
+                posttest_score: null,
+                pertemuan_selesai: 0,
+                total_pertemuan: 0,
+                total_benar: 0,
+                total_soal: 0,
+                nilai_akumulasi: null,
+                per_pertemuan: [],
+                kuis_avg_rekap: null,
+                kuis_count_rekap: 0,
+              });
+            }
+            return map.get(uid);
+          };
+
+          const quizProgress = Array.isArray(penilaianData?.quiz_progress)
+            ? penilaianData.quiz_progress
+            : [];
+          groupSubmissions = Array.isArray(penilaianData?.group_submissions)
+            ? penilaianData.group_submissions
+            : [];
+
+          let maxTotalPertemuan = 0;
+          for (const q of quizProgress) {
+            const rec = ensure(q.id);
+            rec.nama = q.nama || rec.nama;
+            rec.nis = q.nis || rec.nis;
+            rec.nama_kelas = q.nama_kelas || rec.nama_kelas;
+            rec.kelompok = q.kelompok || rec.kelompok;
+            rec.pertemuan_selesai = Number(q.pertemuan_selesai || 0);
+            rec.total_pertemuan = Number(q.total_pertemuan || 0);
+            rec.total_benar = Number(q.total_benar || 0);
+            rec.total_soal = Number(q.total_soal || 0);
+            rec.nilai_akumulasi = hasValue(q.nilai_akumulasi)
+              ? Number(q.nilai_akumulasi)
+              : null;
+            rec.per_pertemuan = Array.isArray(q.per_pertemuan)
+              ? q.per_pertemuan
+              : [];
+            if (rec.total_pertemuan > maxTotalPertemuan) {
+              maxTotalPertemuan = rec.total_pertemuan;
+            }
           }
 
-          quizProgress = result.data.quiz_progress || [];
-          groupSubmissions = result.data.group_submissions || [];
+          if (Array.isArray(rekapRows)) {
+            for (const r of rekapRows) {
+              const rec = ensure(r.id);
+              rec.nama = rec.nama || r.nama || "";
+              rec.nis = rec.nis || r.nis || "";
+              rec.nama_kelas = rec.nama_kelas || r.nama_kelas || "";
+              if (!rec.kelompok && r.kelompok) {
+                rec.kelompok = r.kelompok;
+              }
+              if (hasValue(r.pretest_score)) {
+                rec.pretest_score = Number(r.pretest_score);
+              }
+              if (hasValue(r.posttest_score)) {
+                rec.posttest_score = Number(r.posttest_score);
+              }
+              if (hasValue(r.kuis_avg)) {
+                rec.kuis_avg_rekap = Number(r.kuis_avg);
+              }
+              rec.kuis_count_rekap = Number(r.kuis_count || 0);
+            }
+          }
 
+          controlTestsByUser = new Map();
+          if (Array.isArray(controlRows)) {
+            for (const c of controlRows) {
+              const uid = Number(c.user_id);
+              if (!controlTestsByUser.has(uid)) {
+                controlTestsByUser.set(uid, []);
+              }
+              controlTestsByUser.get(uid).push(c);
+
+              const rec = ensure(uid);
+              rec.nama = rec.nama || c.siswa_nama || "";
+              rec.nis = rec.nis || c.nis || "";
+              rec.nama_kelas = rec.nama_kelas || c.nama_kelas || "";
+              if (!rec.kelompok) rec.kelompok = "Kontrol";
+              if (c.test_type === "pretest" && !hasValue(rec.pretest_score) && hasValue(c.score)) {
+                rec.pretest_score = Number(c.score);
+              }
+              if (c.test_type === "posttest" && !hasValue(rec.posttest_score) && hasValue(c.score)) {
+                rec.posttest_score = Number(c.score);
+              }
+            }
+          }
+
+          students = Array.from(map.values()).sort((a, b) => {
+            const kCmp = (a.nama_kelas || "").localeCompare(
+              b.nama_kelas || "",
+              "id",
+            );
+            if (kCmp !== 0) return kCmp;
+            return (a.nama || "").localeCompare(b.nama || "", "id");
+          });
+
+          // Sinkronkan info pertemuan aktual dari materi
+          const pertEl = document.getElementById("pertemuanInfo");
+          if (pertEl) {
+            pertEl.textContent =
+              maxTotalPertemuan > 0
+                ? `Materi aktif: ${maxTotalPertemuan} pertemuan`
+                : "Belum ada materi pertemuan terdaftar";
+          }
+        }
+
+        function updateStats() {
           document.getElementById("statTotalSiswa").textContent =
-            quizProgress.length;
-          const withScore = quizProgress.filter((s) => s.nilai_akumulasi !== null && s.nilai_akumulasi !== undefined);
+            students.length > 0 ? String(students.length) : "0";
+          const withScore = students.filter((s) => hasValue(s.nilai_akumulasi));
           const avgKuis = withScore.length
             ? Math.round(
                 withScore.reduce(
-                  (a, b) => a + Number(b.nilai_akumulasi || 0),
+                  (acc, s) => acc + Number(s.nilai_akumulasi),
                   0,
                 ) / withScore.length,
               )
             : "-";
-          document.getElementById("statAvgKuis").textContent = avgKuis;
-          document.getElementById("statTotalKelompok").textContent =
-            groupSubmissions.length;
-          document.getElementById("statMenungguNilai").textContent =
-            groupSubmissions.filter(
-              (s) => s.status === "menunggu_penilaian",
-            ).length;
-
-          renderKuisTable(document.getElementById("searchKuisSiswa").value);
-          renderKelompokTable();
+          document.getElementById("statAvgKuis").textContent = String(avgKuis);
+          document.getElementById("statTotalKelompok").textContent = String(
+            groupSubmissions.length,
+          );
+          document.getElementById("statMenungguNilai").textContent = String(
+            groupSubmissions.filter((s) => s.status === "menunggu_penilaian")
+              .length,
+          );
         }
 
-        function renderKuisTable(keyword = "") {
-          const tbody = document.getElementById("kuisTableBody");
-          const q = (keyword || "").toLowerCase().trim();
-          const filtered = quizProgress.filter(
-            (s) =>
-              (s.nama || "").toLowerCase().includes(q) ||
-              (s.nis || "").toLowerCase().includes(q) ||
-              (s.nama_kelas || "").toLowerCase().includes(q),
-          );
+        function renderRekapTable() {
+          const tbody = document.getElementById("rekapTableBody");
+          const filtered = computeFilteredStudents();
+          document.getElementById("rekapCountInfo").textContent =
+            `Menampilkan ${filtered.length} dari ${students.length} siswa`;
 
           if (!filtered.length) {
-            tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">Belum ada data siswa.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-gray-400">${
+              students.length
+                ? "Tidak ada siswa yang sesuai dengan filter/pencarian."
+                : "Belum ada data siswa tersedia."
+            }</td></tr>`;
             return;
           }
 
           tbody.innerHTML = filtered
             .map((s) => {
-              const totalPert = Math.max(Number(s.total_pertemuan || 0), Number(s.pertemuan_selesai || 0));
-              const pct = totalPert > 0 ? Math.round(((s.pertemuan_selesai || 0) / totalPert) * 100) : 0;
-              const mapPert = {};
-              (s.per_pertemuan || []).forEach((r) => {
-                mapPert[r.pertemuan] = r;
-              });
-              const pertNumbers = [];
-              for (let n = 1; n <= totalPert; n++) pertNumbers.push(n);
-              const chips = pertNumbers.length
-                ? pertNumbers
-                    .map((n) => {
-                      const r = mapPert[n];
-                      return r
-                        ? `<span title="Pertemuan ${n}: ${r.correct_count}/${r.total_questions} benar (Skor ${r.score})" class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">P${n}:${r.score}</span>`
-                        : `<span title="Pertemuan ${n}: Belum dikerjakan" class="inline-block px-1.5 py-0.5 rounded text-[10px] bg-gray-100 text-gray-400">P${n}</span>`;
-                    })
-                    .join(" ")
-                : `<span class="text-xs text-gray-400">Belum ada materi</span>`;
+              const pre = hasValue(s.pretest_score) ? s.pretest_score : null;
+              const post = hasValue(s.posttest_score) ? s.posttest_score : null;
+              let selisihHtml = `<span class="text-gray-400">-</span>`;
+              if (pre !== null && post !== null) {
+                const diff = Math.round((post - pre) * 100) / 100;
+                const cls =
+                  diff > 0
+                    ? "text-emerald-300 font-semibold"
+                    : diff < 0
+                      ? "text-red-300 font-semibold"
+                      : "text-gray-300";
+                selisihHtml = `<span class="${cls}">${diff > 0 ? `+${diff}` : diff}</span>`;
+              }
 
-              const totalSoalText = Number(s.total_soal || 0) > 0 ? `${s.total_benar} / ${s.total_soal}` : "-";
-              const nilaiAkumText = s.nilai_akumulasi !== null && s.nilai_akumulasi !== undefined ? s.nilai_akumulasi : "-";
+              const totalPert = Math.max(
+                Number(s.total_pertemuan || 0),
+                Number(s.pertemuan_selesai || 0),
+              );
+              let kuisHtml = `<span class="text-gray-400 text-xs">Belum ada</span>`;
+              if (hasValue(s.nilai_akumulasi)) {
+                kuisHtml = `
+                  <div class="font-bold text-blue-600">${s.nilai_akumulasi}</div>
+                  <div class="text-[11px] text-gray-400">${s.pertemuan_selesai}/${totalPert} pert.</div>
+                `;
+              } else if (totalPert > 0) {
+                kuisHtml = `<span class="text-gray-400 text-xs">0/${totalPert} pert.</span>`;
+              }
 
-              return `
-                <tr class="hover:bg-gray-50">
-                  <td class="p-4">
-                    <div class="font-semibold text-gray-800">${esc(s.nama)}</div>
-                    <div class="text-xs text-gray-400">NIS: ${esc(s.nis || "-")}</div>
-                  </td>
-                  <td class="p-4 text-xs text-gray-600">${esc(s.nama_kelas)} (${esc(s.kelompok)})</td>
-                  <td class="p-4">
-                    <div class="text-xs font-semibold text-gray-700 mb-1">${s.pertemuan_selesai} / ${totalPert} Pertemuan</div>
-                    <div class="w-28 h-2 bg-gray-100 rounded-full overflow-hidden">
-                      <div class="h-full bg-blue-600" style="width:${pct}%"></div>
-                    </div>
-                  </td>
-                  <td class="p-4 font-semibold text-gray-700">${totalSoalText}</td>
-                  <td class="p-4"><span class="text-base font-bold text-blue-600">${nilaiAkumText}</span></td>
-                  <td class="p-4"><div class="flex flex-wrap gap-1">${chips}</div></td>
-                </tr>
-              `;
-            })
-            .join("");
-        }
-
-        function renderKelompokTable() {
-          const tbody = document.getElementById("kelompokTableBody");
-          if (!groupSubmissions.length) {
-            tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">Belum ada pengumpulan proyek kelompok.</td></tr>`;
-            return;
-          }
-
-          tbody.innerHTML = groupSubmissions
-            .map((s) => {
-              const memHtml = (s.members || [])
-                .map(
-                  (m) => `
-                <div class="text-xs flex items-center gap-1.5 mt-0.5">
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${roleBadge(m.role_kelompok)}">${esc(m.role_kelompok)}</span>
-                  <span class="text-gray-700 font-medium">${esc(m.nama)}</span>
-                  ${m.nilai !== null && m.nilai !== undefined ? `<span class="text-emerald-700 font-bold">(${m.nilai})</span>` : ""}
-                </div>
-              `,
-                )
-                .join("");
-
-              const stBadge =
-                s.status === "dinilai"
-                  ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">Dinilai · Rata-rata ${s.nilai_umum ?? "-"}</span>`
-                  : s.status === "revisi"
-                    ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">Perlu Revisi</span>`
-                    : `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-yellow-100 text-yellow-800">Menunggu Penilaian</span>`;
+              const proj = getStudentProjectSummary(s.id);
+              let projHtml = `<span class="text-gray-400 text-xs">Belum ada</span>`;
+              if (proj.count > 0) {
+                const badgeCls =
+                  proj.status === "dinilai"
+                    ? "bg-emerald-100 text-emerald-800"
+                    : proj.status === "revisi"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-yellow-100 text-yellow-800";
+                projHtml = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${badgeCls}">${esc(proj.label)}</span>`;
+              }
 
               return `
-                <tr class="hover:bg-gray-50 align-top">
-                  <td class="p-4">
-                    <div class="font-bold text-gray-800">${esc(s.nama_kelompok || `Kelompok ${s.pengumpul_nama}`)}</div>
-                    <div class="mt-1">${memHtml}</div>
+                <tr class="hover:bg-white/5 transition align-middle">
+                  <td class="p-3.5">
+                    <div class="font-semibold text-gray-800">${esc(s.nama || "Tanpa Nama")}</div>
+                    <div class="text-[11px] text-gray-400">NIS: ${esc(s.nis || "-")}</div>
                   </td>
-                  <td class="p-4 text-xs">
-                    <div class="font-semibold text-gray-800">${esc(s.judul_proyek)}</div>
-                    <div class="text-gray-400">${esc(s.nama_kelas || "-")}</div>
+                  <td class="p-3.5 text-xs text-gray-600 whitespace-nowrap">${esc(s.nama_kelas || "-")}</td>
+                  <td class="p-3.5 whitespace-nowrap">
+                    <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${kelompokBadgeClass(s.kelompok)}">${esc(kelompokLabel(s.kelompok))}</span>
                   </td>
-                  <td class="p-4 text-xs text-gray-500 whitespace-nowrap">${new Date(s.submitted_at).toLocaleDateString("id-ID")}</td>
-                  <td class="p-4 text-xs space-y-1">
-                    ${s.file_laporan ? `<div><a href="${esc(s.file_laporan)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Laporan</a></div>` : ""}
-                    ${s.tautan_video ? `<div><a href="${esc(s.tautan_video)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-red-600 hover:underline font-semibold"><i data-lucide="video" class="w-3.5 h-3.5"></i> Video Demo</a></div>` : ""}
-                  </td>
-                  <td class="p-4">${stBadge}</td>
-                  <td class="p-4 text-right whitespace-nowrap">
-                    <button type="button" data-grade-id="${s.submission_id}" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-                      ${s.status === "dinilai" ? "Ubah Nilai Role" : "Nilai per Role"}
+                  <td class="p-3.5 text-center font-medium">${pre !== null ? pre : `<span class="text-gray-400">-</span>`}</td>
+                  <td class="p-3.5 text-center font-medium">${post !== null ? post : `<span class="text-gray-400">-</span>`}</td>
+                  <td class="p-3.5 text-center">${selisihHtml}</td>
+                  <td class="p-3.5 whitespace-nowrap">${kuisHtml}</td>
+                  <td class="p-3.5 whitespace-nowrap">${projHtml}</td>
+                  <td class="p-3.5 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      data-open-student="${s.id}"
+                      class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap"
+                    >
+                      Detail &amp; Nilai
                     </button>
                   </td>
                 </tr>
               `;
             })
             .join("");
-
-          if (
-            window.lucide &&
-            typeof window.lucide.createIcons === "function"
-          ) {
-            window.lucide.createIcons();
-          }
         }
 
-        function openGradePanel(subId) {
-          const s = groupSubmissions.find(
-            (item) => Number(item.submission_id) === Number(subId),
-          );
-          if (!s) return;
+        function setModalTab(tabName) {
+          activeModalTab = tabName;
+          const panels = {
+            prepost: document.getElementById("modalTabPrepost"),
+            kuis: document.getElementById("modalTabKuis"),
+            proyek: document.getElementById("modalTabProyek"),
+          };
+          Object.entries(panels).forEach(([key, el]) => {
+            el.classList.toggle("hidden", key !== tabName);
+          });
+          document.querySelectorAll(".modal-tab-btn").forEach((btn) => {
+            const active = btn.dataset.modalTab === tabName;
+            btn.className = active
+              ? "modal-tab-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 text-white transition"
+              : "modal-tab-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition";
+          });
+        }
 
-          document.getElementById("gradeSubmissionId").value = s.submission_id;
-          document.getElementById("gradeTitle").textContent =
-            `${s.nama_kelompok || s.pengumpul_nama} · ${s.judul_proyek}`;
-          document.getElementById("gradeMeta").textContent =
-            `Kelas: ${s.nama_kelas || "-"} · Dikumpulkan: ${new Date(s.submitted_at).toLocaleString("id-ID")}`;
-          document.getElementById("gradeStatus").value =
-            s.status === "revisi" ? "revisi" : "dinilai";
+        function renderPrepostTab(student) {
+          const el = document.getElementById("modalTabPrepost");
+          const pre = hasValue(student.pretest_score)
+            ? student.pretest_score
+            : null;
+          const post = hasValue(student.posttest_score)
+            ? student.posttest_score
+            : null;
+          const diff =
+            pre !== null && post !== null
+              ? Math.round((post - pre) * 100) / 100
+              : null;
 
-          const links = [];
-          if (s.file_laporan) {
-            links.push(
-              `<a href="${esc(s.file_laporan)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Buka File Laporan ↗</a>`,
-            );
-          }
-          if (s.tautan_video) {
-            links.push(
-              `<a href="${esc(s.tautan_video)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"><i data-lucide="video" class="w-3.5 h-3.5"></i> Tonton Video Demo ↗</a>`,
-            );
-          }
-          document.getElementById("gradeLinks").innerHTML = links.join("");
+          const controlRows = controlTestsByUser.get(Number(student.id)) || [];
 
-          document.getElementById("gradeMembersContainer").innerHTML = (
-            s.members || []
-          )
-            .map(
-              (m) => `
-            <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/60 space-y-2 grade-member-item" data-user-id="${m.user_id}" data-role="${esc(m.role_kelompok)}">
-              <div class="flex items-center justify-between">
-                <div class="font-semibold text-gray-800">${esc(m.nama)} <span class="text-xs text-gray-400">(NIS: ${esc(m.nis || "-")})</span></div>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${roleBadge(m.role_kelompok)}">Role: ${esc(m.role_kelompok)}</span>
+          const summaryHtml = `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+                <p class="text-[11px] font-semibold uppercase text-slate-400">Pretest</p>
+                <p class="text-2xl font-bold text-sky-300 mt-1">${pre !== null ? pre : "-"}</p>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Skor (0-100)</label>
-                  <input type="number" min="0" max="100" step="0.5" required value="${m.nilai ?? ""}" class="member-score field bg-white text-sm">
-                </div>
-                <div class="md:col-span-3">
-                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Umpan Balik untuk ${esc(m.role_kelompok)}</label>
-                  <input type="text" value="${esc(m.feedback || "")}" placeholder="Catatan khusus kontribusi ${esc(m.role_kelompok)}..." class="member-feedback field bg-white text-sm">
-                </div>
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+                <p class="text-[11px] font-semibold uppercase text-slate-400">Posttest</p>
+                <p class="text-2xl font-bold text-indigo-300 mt-1">${post !== null ? post : "-"}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+                <p class="text-[11px] font-semibold uppercase text-slate-400">Selisih</p>
+                <p class="text-2xl font-bold mt-1 ${
+                  diff === null
+                    ? "text-slate-400"
+                    : diff > 0
+                      ? "text-emerald-300"
+                      : diff < 0
+                        ? "text-red-300"
+                        : "text-slate-200"
+                }">${diff === null ? "-" : diff > 0 ? `+${diff}` : diff}</p>
               </div>
             </div>
-          `,
-            )
-            .join("");
+          `;
 
-          if (
-            window.lucide &&
-            typeof window.lucide.createIcons === "function"
-          ) {
-            window.lucide.createIcons();
+          if (controlRows.length > 0) {
+            const rowsHtml = controlRows
+              .map(
+                (r) => `
+                <div class="p-4 rounded-xl bg-white/5 border border-white/15 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                        r.test_type === "posttest"
+                          ? "bg-indigo-100 text-indigo-800"
+                          : "bg-blue-100 text-blue-800"
+                      }">${r.test_type === "posttest" ? "Posttest" : "Pretest"}</span>
+                      <span class="text-xs text-slate-300">${fmtDate(r.submitted_at, true)}</span>
+                    </div>
+                    <span class="text-sm font-bold text-sky-300">Nilai: ${hasValue(r.score) ? r.score : "-"} (${r.correct_count ?? 0}/${r.total_questions ?? 0} benar)</span>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="modal-fb-${r.id}" class="block text-xs font-semibold text-slate-300">Feedback Guru</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        id="modal-fb-${r.id}"
+                        value="${esc(r.feedback || "")}"
+                        placeholder="Tulis feedback untuk siswa ini..."
+                        class="field flex-1 text-sm"
+                      />
+                      <button
+                        type="button"
+                        data-save-control-fb="${r.id}"
+                        class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg whitespace-nowrap"
+                      >
+                        Simpan Feedback
+                      </button>
+                    </div>
+                    ${
+                      r.feedback_at
+                        ? `<p class="text-[11px] text-slate-400">Terakhir diperbarui: ${fmtDate(r.feedback_at, true)}</p>`
+                        : ""
+                    }
+                  </div>
+                </div>
+              `,
+              )
+              .join("");
+
+            el.innerHTML = `${summaryHtml}<div class="space-y-3"><h3 class="text-xs font-bold uppercase tracking-wide text-slate-400">Riwayat &amp; Feedback Tes Kelas Kontrol</h3>${rowsHtml}</div>`;
+            return;
           }
 
-          const panel = document.getElementById("gradePanel");
-          panel.classList.remove("hidden");
-          panel.scrollIntoView({ behavior: "smooth" });
+          const note =
+            pre !== null || post !== null
+              ? `<p class="text-xs text-slate-400">Skor diambil dari hasil Pretest/Posttest yang tercatat. Form feedback per tes tersedia untuk pengerjaan tes kelas kontrol.</p>`
+              : `<div class="p-4 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-sm">Belum ada data Pretest / Posttest untuk siswa ini.</div>`;
+
+          el.innerHTML = `${summaryHtml}${note}`;
         }
 
-        const tabKuis = document.getElementById("tabBtnKuis");
-        const tabKel = document.getElementById("tabBtnKelompok");
-        const secKuis = document.getElementById("sectionKuis");
-        const secKel = document.getElementById("sectionKelompok");
-
-        tabKuis.onclick = () => {
-          secKuis.classList.remove("hidden");
-          secKel.classList.add("hidden");
-          tabKuis.className =
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition";
-          tabKel.className =
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition";
-        };
-        tabKel.onclick = () => {
-          secKel.classList.remove("hidden");
-          secKuis.classList.add("hidden");
-          tabKel.className =
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition";
-          tabKuis.className =
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition";
-        };
-
-        document.getElementById("searchKuisSiswa").oninput = (e) =>
-          renderKuisTable(e.target.value);
-        document.getElementById("btnRefreshPenilaian").onclick = loadPenilaian;
-        document.getElementById("btnCloseGrade").onclick = () =>
-          document.getElementById("gradePanel").classList.add("hidden");
-        document.getElementById("btnCancelGrade").onclick = () =>
-          document.getElementById("gradePanel").classList.add("hidden");
-
-        document.getElementById("kelompokTableBody").onclick = (e) => {
-          const btn = e.target.closest("[data-grade-id]");
-          if (btn) openGradePanel(btn.dataset.gradeId);
-        };
-
-        document.getElementById("gradeRoleForm").onsubmit = async (e) => {
-          e.preventDefault();
-          const submission_id = Number(
-            document.getElementById("gradeSubmissionId").value,
+        function renderKuisTab(student) {
+          const el = document.getElementById("modalTabKuis");
+          const totalPert = Math.max(
+            Number(student.total_pertemuan || 0),
+            Number(student.pertemuan_selesai || 0),
           );
-          const status = document.getElementById("gradeStatus").value;
-          const member_grades = [];
-          document
-            .querySelectorAll("#gradeMembersContainer .grade-member-item")
-            .forEach((el) => {
-              member_grades.push({
-                user_id: Number(el.dataset.userId),
-                role_kelompok: el.dataset.role,
-                nilai: Number(el.querySelector(".member-score").value),
-                feedback: el.querySelector(".member-feedback").value.trim(),
-              });
-            });
+          const pct =
+            totalPert > 0
+              ? Math.round(
+                  (Number(student.pertemuan_selesai || 0) / totalPert) * 100,
+                )
+              : 0;
+          const totalSoalText =
+            Number(student.total_soal || 0) > 0
+              ? `${student.total_benar} / ${student.total_soal}`
+              : "-";
+          const nilaiAkumText = hasValue(student.nilai_akumulasi)
+            ? student.nilai_akumulasi
+            : "-";
 
-          const saveBtn = document.getElementById("btnSaveGrade");
+          const summaryHtml = `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+                <p class="text-[11px] font-semibold uppercase text-slate-400">Progress Pertemuan</p>
+                <p class="text-lg font-bold text-white mt-1">${student.pertemuan_selesai} / ${totalPert}</p>
+                <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden mt-2">
+                  <div class="h-full bg-sky-400" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+                <p class="text-[11px] font-semibold uppercase text-slate-400">Total Benar</p>
+                <p class="text-2xl font-bold text-emerald-300 mt-1">${totalSoalText}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10">
+                <p class="text-[11px] font-semibold uppercase text-slate-400">Nilai Akumulasi</p>
+                <p class="text-2xl font-bold text-sky-300 mt-1">${nilaiAkumText}</p>
+              </div>
+            </div>
+          `;
+
+          if (totalPert === 0 && !(student.per_pertemuan || []).length) {
+            el.innerHTML = `${summaryHtml}<div class="p-4 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-sm">Belum ada materi atau kuis formatif yang tersedia.</div>`;
+            return;
+          }
+
+          const mapPert = {};
+          (student.per_pertemuan || []).forEach((r) => {
+            mapPert[Number(r.pertemuan)] = r;
+          });
+
+          const rows = [];
+          for (let n = 1; n <= totalPert; n++) {
+            const r = mapPert[n];
+            rows.push(`
+              <tr class="border-b border-white/10">
+                <td class="p-3 font-semibold text-white whitespace-nowrap">Pertemuan ${n}</td>
+                <td class="p-3 whitespace-nowrap">${
+                  r
+                    ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Selesai</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[11px] bg-white/10 text-slate-300">Belum dikerjakan</span>`
+                }</td>
+                <td class="p-3 text-center">${r ? `${r.correct_count ?? 0}/${r.total_questions ?? 0}` : "-"}</td>
+                <td class="p-3 text-center font-bold ${r ? "text-sky-300" : "text-slate-400"}">${r && hasValue(r.score) ? r.score : "-"}</td>
+                <td class="p-3 text-xs text-slate-300 whitespace-nowrap">${r ? fmtDate(r.submitted_at, true) : "-"}</td>
+              </tr>
+            `);
+          }
+
+          el.innerHTML = `
+            ${summaryHtml}
+            <div class="overflow-x-auto rounded-xl border border-white/10">
+              <table class="w-full min-w-[520px] text-xs sm:text-sm text-left">
+                <thead class="bg-white/5 text-slate-300 border-b border-white/10">
+                  <tr>
+                    <th class="p-3">Pertemuan</th>
+                    <th class="p-3">Status</th>
+                    <th class="p-3 text-center">Benar / Soal</th>
+                    <th class="p-3 text-center">Skor</th>
+                    <th class="p-3">Waktu Kirim</th>
+                  </tr>
+                </thead>
+                <tbody>${rows.join("")}</tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        function renderProyekTab(student) {
+          const el = document.getElementById("modalTabProyek");
+          const subs = getSubmissionsForStudent(student.id);
+
+          if (!subs.length) {
+            el.innerHTML = `<div class="p-5 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-sm">Belum ada pengumpulan proyek PjBL untuk siswa ini.</div>`;
+            return;
+          }
+
+          el.innerHTML = subs
+            .map((s) => {
+              const statusBadge =
+                s.status === "dinilai"
+                  ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Dinilai · Rata-rata ${hasValue(s.nilai_umum) ? s.nilai_umum : "-"}</span>`
+                  : s.status === "revisi"
+                    ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Perlu Revisi</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800">Menunggu Penilaian</span>`;
+
+              const links = [];
+              if (s.file_laporan) {
+                links.push(
+                  `<a href="${esc(s.file_laporan)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Buka Laporan ↗</a>`,
+                );
+              }
+              if (s.tautan_video) {
+                links.push(
+                  `<a href="${esc(s.tautan_video)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"><i data-lucide="video" class="w-3.5 h-3.5"></i> Video Demo ↗</a>`,
+                );
+              }
+
+              const membersHtml = (s.members || [])
+                .map((m) => {
+                  const isCurrent = Number(m.user_id) === Number(student.id);
+                  return `
+                    <div class="p-3.5 rounded-xl border ${
+                      isCurrent
+                        ? "border-sky-400/50 bg-sky-500/10"
+                        : "border-white/10 bg-white/5"
+                    } space-y-2 grade-member-item" data-user-id="${m.user_id}" data-role="${esc(m.role_kelompok)}">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-semibold text-white text-sm">
+                          ${esc(m.nama)}
+                          ${isCurrent ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200">Siswa ini</span>` : ""}
+                          <span class="block sm:inline text-xs text-slate-400 font-normal sm:ml-1">NIS: ${esc(m.nis || "-")}</span>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${roleBadge(m.role_kelompok)}">Role: ${esc(m.role_kelompok)}</span>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                        <div>
+                          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Skor (0-100)</label>
+                          <input type="number" min="0" max="100" step="0.5" required value="${hasValue(m.nilai) ? m.nilai : ""}" class="member-score field text-sm">
+                        </div>
+                        <div class="sm:col-span-3">
+                          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Feedback untuk ${esc(m.role_kelompok)}</label>
+                          <input type="text" value="${esc(m.feedback || "")}" placeholder="Catatan kontribusi ${esc(m.role_kelompok)}..." class="member-feedback field text-sm">
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("");
+
+              return `
+                <form class="modal-grade-form p-4 rounded-2xl border border-white/15 bg-white/5 space-y-4" data-submission-id="${s.submission_id}">
+                  <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-white/10">
+                    <div>
+                      <h3 class="text-base font-bold text-white">${esc(s.judul_proyek)}</h3>
+                      <p class="text-xs text-slate-300 mt-0.5">
+                        ${esc(s.nama_kelompok || `Kelompok ${s.pengumpul_nama}`)} · Kelas ${esc(s.nama_kelas || "-")} · Dikumpulkan: ${fmtDate(s.submitted_at, true)}
+                      </p>
+                    </div>
+                    ${statusBadge}
+                  </div>
+                  ${links.length ? `<div class="flex flex-wrap gap-2">${links.join("")}</div>` : `<p class="text-xs text-slate-400">Tidak ada lampiran laporan/video.</p>`}
+                  <div class="space-y-2.5">${membersHtml}</div>
+                  <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-300 mb-1">Status Penilaian</label>
+                      <select class="grade-status-select field text-sm sm:w-48">
+                        <option value="dinilai" ${s.status === "revisi" ? "" : "selected"}>Sudah Dinilai</option>
+                        <option value="revisi" ${s.status === "revisi" ? "selected" : ""}>Perlu Revisi</option>
+                      </select>
+                    </div>
+                    <button
+                      type="submit"
+                      class="btn-save-modal-grade bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2 rounded-xl transition"
+                    >
+                      Simpan Penilaian Proyek
+                    </button>
+                  </div>
+                </form>
+              `;
+            })
+            .join("");
+        }
+
+        function openStudentModal(userId, preferredTab = null) {
+          const student = students.find((s) => Number(s.id) === Number(userId));
+          if (!student) return;
+          activeStudentId = student.id;
+
+          document.getElementById("modalStudentName").textContent =
+            student.nama || "Detail Siswa";
+          document.getElementById("modalStudentMeta").textContent =
+            `NIS: ${student.nis || "-"} · Kelas: ${student.nama_kelas || "-"} · Kelompok: ${kelompokLabel(student.kelompok)}`;
+
+          renderPrepostTab(student);
+          renderKuisTab(student);
+          renderProyekTab(student);
+
+          setModalTab(preferredTab || activeModalTab || "prepost");
+          document
+            .getElementById("studentDetailModal")
+            .classList.remove("hidden");
+          document.body.style.overflow = "hidden";
+          if (typeof refreshLucideIcons === "function") refreshLucideIcons();
+        }
+
+        function closeStudentModal() {
+          document.getElementById("studentDetailModal").classList.add("hidden");
+          document.body.style.overflow = "";
+        }
+
+        async function loadAll() {
+          showError("");
+          const btnRefresh = document.getElementById("btnRefreshPenilaian");
+          if (btnRefresh) btnRefresh.disabled = true;
+
+          try {
+            const headers = { Authorization: `Bearer ${token}` };
+            const [resPenilaian, resRekap, resControl] =
+              await Promise.allSettled([
+                fetch(apiUrl("/api/guru/penilaian"), { headers }),
+                fetch(apiUrl("/api/guru/penilaian-rekap"), { headers }),
+                fetch(apiUrl("/api/guru/control-tests"), { headers }),
+              ]);
+
+            const parseResult = async (settled, label) => {
+              if (settled.status !== "fulfilled") {
+                throw new Error(`Gagal memuat ${label}.`);
+              }
+              const res = settled.value;
+              if (res.status === 401 || res.status === 403) {
+                sessionStorage.clear();
+                window.location.href = "../index.html";
+                return null;
+              }
+              const json = await res.json().catch(() => ({}));
+              if (!res.ok || !json.success) {
+                throw new Error(json.message || `Gagal memuat ${label}.`);
+              }
+              return json.data;
+            };
+
+            const warnings = [];
+            let penilaianData = null;
+            let rekapRows = [];
+            let controlRows = [];
+
+            try {
+              penilaianData = await parseResult(
+                resPenilaian,
+                "data penilaian & progress kuis",
+              );
+              if (penilaianData === null) return;
+            } catch (e) {
+              warnings.push(e.message);
+            }
+
+            try {
+              const r = await parseResult(
+                resRekap,
+                "rekap pretest/posttest",
+              );
+              if (r === null) return;
+              rekapRows = r;
+            } catch (e) {
+              warnings.push(e.message);
+            }
+
+            try {
+              const c = await parseResult(
+                resControl,
+                "hasil tes kelas kontrol",
+              );
+              if (c === null) return;
+              controlRows = c;
+            } catch (e) {
+              warnings.push(e.message);
+            }
+
+            if (warnings.length) {
+              showError(warnings.join(" "));
+            }
+
+            mergeData(penilaianData, rekapRows, controlRows);
+            populateKelasOptions();
+            updateStats();
+            renderRekapTable();
+
+            // Jika modal sedang terbuka, segarkan isinya dengan data terbaru
+            if (
+              activeStudentId !== null &&
+              !document
+                .getElementById("studentDetailModal")
+                .classList.contains("hidden")
+            ) {
+              openStudentModal(activeStudentId, activeModalTab);
+            }
+
+            if (typeof refreshLucideIcons === "function") refreshLucideIcons();
+          } finally {
+            if (btnRefresh) btnRefresh.disabled = false;
+          }
+        }
+
+        function exportCsv() {
+          const rows = computeFilteredStudents();
+          if (!rows.length) {
+            alert("Tidak ada data siswa untuk diekspor.");
+            return;
+          }
+
+          const csvCell = (val) => {
+            const str = String(val ?? "");
+            if (/[",\n\r]/.test(str)) {
+              return `"${str.replace(/"/g, '""')}"`;
+            }
+            return str;
+          };
+
+          const header = [
+            "Nama Siswa",
+            "NIS",
+            "Kelas",
+            "Kelompok",
+            "Pretest",
+            "Posttest",
+            "Selisih",
+            "Kuis Formatif",
+            "Pertemuan Selesai",
+            "Total Pertemuan",
+            "Proyek Nilai",
+            "Proyek Status",
+          ];
+
+          const lines = [header.map(csvCell).join(",")];
+          for (const s of rows) {
+            const pre = hasValue(s.pretest_score) ? s.pretest_score : "";
+            const post = hasValue(s.posttest_score) ? s.posttest_score : "";
+            const selisih =
+              pre !== "" && post !== ""
+                ? Math.round((post - pre) * 100) / 100
+                : "";
+            const totalPert = Math.max(
+              Number(s.total_pertemuan || 0),
+              Number(s.pertemuan_selesai || 0),
+            );
+            const proj = getStudentProjectSummary(s.id);
+            lines.push(
+              [
+                s.nama || "",
+                s.nis || "",
+                s.nama_kelas || "",
+                kelompokLabel(s.kelompok),
+                pre,
+                post,
+                selisih,
+                hasValue(s.nilai_akumulasi) ? s.nilai_akumulasi : "",
+                s.pertemuan_selesai ?? 0,
+                totalPert,
+                proj.score !== null ? proj.score : "",
+                proj.count > 0 ? proj.status || "" : "belum_ada",
+              ]
+                .map(csvCell)
+                .join(","),
+            );
+          }
+
+          const blob = new Blob(["\uFEFF" + lines.join("\r\n")], {
+            type: "text/csv;charset=utf-8;",
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          const today = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `rekap-penilaian-ardulabs-${today}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+
+        // Event bindings
+        document.getElementById("searchSiswaInput").oninput = renderRekapTable;
+        document.getElementById("filterKelas").onchange = renderRekapTable;
+        document.getElementById("filterKelompok").onchange = renderRekapTable;
+        document.getElementById("btnRefreshPenilaian").onclick = loadAll;
+        document.getElementById("btnExportCsv").onclick = exportCsv;
+
+        document.getElementById("rekapTableBody").onclick = (e) => {
+          const btn = e.target.closest("[data-open-student]");
+          if (btn) openStudentModal(btn.dataset.openStudent, "prepost");
+        };
+
+        document.getElementById("btnCloseStudentModal").onclick =
+          closeStudentModal;
+        document.getElementById("studentDetailModal").onclick = (e) => {
+          if (e.target.id === "studentDetailModal") closeStudentModal();
+        };
+        document.addEventListener("keydown", (e) => {
+          if (
+            e.key === "Escape" &&
+            !document
+              .getElementById("studentDetailModal")
+              .classList.contains("hidden")
+          ) {
+            closeStudentModal();
+          }
+        });
+
+        document.querySelectorAll(".modal-tab-btn").forEach((btn) => {
+          btn.onclick = () => setModalTab(btn.dataset.modalTab);
+        });
+
+        // Save control test feedback inside modal
+        document.getElementById("modalTabPrepost").onclick = async (e) => {
+          const btn = e.target.closest("[data-save-control-fb]");
+          if (!btn) return;
+          const id = Number(btn.dataset.saveControlFb);
+          const input = document.getElementById(`modal-fb-${id}`);
+          if (!input) return;
+          btn.disabled = true;
+          btn.textContent = "Menyimpan...";
+          try {
+            const res = await fetch(apiUrl("/api/guru/control-test/feedback"), {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ id, feedback: input.value.trim() }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+              throw new Error(data.message || "Gagal menyimpan feedback.");
+            }
+            alert("Feedback berhasil disimpan!");
+            await loadAll();
+          } catch (err) {
+            alert(err.message);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = "Simpan Feedback";
+          }
+        };
+
+        // Save project role grades inside modal
+        document.getElementById("modalTabProyek").onsubmit = async (e) => {
+          const form = e.target.closest(".modal-grade-form");
+          if (!form) return;
+          e.preventDefault();
+          const submission_id = Number(form.dataset.submissionId);
+          const status = form.querySelector(".grade-status-select").value;
+          const member_grades = [];
+          form.querySelectorAll(".grade-member-item").forEach((el) => {
+            member_grades.push({
+              user_id: Number(el.dataset.userId),
+              role_kelompok: el.dataset.role,
+              nilai: Number(el.querySelector(".member-score").value),
+              feedback: el.querySelector(".member-feedback").value.trim(),
+            });
+          });
+
+          const saveBtn = form.querySelector(".btn-save-modal-grade");
           saveBtn.disabled = true;
           saveBtn.textContent = "Menyimpan...";
           try {
-            const res = await fetch("/api/guru/penilaian/grade", {
+            const res = await fetch(apiUrl("/api/guru/penilaian/grade"), {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -621,833 +1247,17 @@
             if (!res.ok || !data.success) {
               throw new Error(data.message || "Gagal menyimpan penilaian.");
             }
-            alert(data.message);
-            document.getElementById("gradePanel").classList.add("hidden");
-            await loadPenilaian();
+            alert(data.message || "Penilaian proyek berhasil disimpan.");
+            await loadAll();
           } catch (err) {
             alert(err.message);
           } finally {
             saveBtn.disabled = false;
-            saveBtn.textContent = "Simpan Penilaian Role";
+            saveBtn.textContent = "Simpan Penilaian Proyek";
           }
         };
 
-        loadPenilaian().catch((err) => alert(err.message));
-      })();
-    </script>
-
-    <script>
-      (async function initControlTestFeedback() {
-        const container = document.getElementById("controlTestList");
-        const token = sessionStorage.getItem("token");
-        if (!container || !token) return;
-
-        async function loadControlTests() {
-          try {
-            const res = await fetch("/api/guru/control-tests", {
-              headers: { Authorization: `Bearer ${token}` },
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) {
-              throw new Error(data.message || "Gagal memuat data.");
-            }
-
-            const rows = data.data || [];
-            if (rows.length === 0) {
-              container.innerHTML = `<p class="text-gray-400">Belum ada siswa kelas kontrol yang mengerjakan Pretest/Posttest.</p>`;
-              return;
-            }
-
-            container.innerHTML = rows
-              .map(
-                (r) => `
-              <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div>
-                    <span class="font-semibold text-gray-800">${r.siswa_nama || "Siswa"}</span>
-                    <span class="text-xs text-gray-500 ml-2">NIS: ${r.nis || "-"} · ${r.nama_kelas || "-"}</span>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.test_type === "posttest" ? "bg-indigo-100 text-indigo-700" : "bg-blue-100 text-blue-700"}">
-                      ${r.test_type === "posttest" ? "Posttest" : "Pretest"}
-                    </span>
-                    <span class="font-bold text-blue-600">Nilai: ${r.score} (${r.correct_count}/${r.total_questions})</span>
-                  </div>
-                </div>
-                <div class="flex flex-col sm:flex-row gap-2 mt-2">
-                  <input
-                    type="text"
-                    id="fb-input-${r.id}"
-                    value="${(r.feedback || "").replace(/"/g, "&quot;")}"
-                    placeholder="Tulis feedback untuk siswa ini..."
-                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
-                  />
-                  <button
-                    type="button"
-                    onclick="saveControlFeedback(${r.id})"
-                    class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"
-                  >
-                    Simpan Feedback
-                  </button>
-                </div>
-              </div>`,
-              )
-              .join("");
-          } catch (err) {
-            container.innerHTML = `<p class="text-red-500">${err.message}</p>`;
-          }
-        }
-
-        window.saveControlFeedback = async function (id) {
-          const input = document.getElementById(`fb-input-${id}`);
-          if (!input) return;
-          try {
-            const res = await fetch("/api/guru/control-test/feedback", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({ id, feedback: input.value }),
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) {
-              throw new Error(data.message || "Gagal menyimpan feedback.");
-            }
-            alert("Feedback berhasil disimpan!");
-          } catch (err) {
-            alert(err.message);
-          }
-        };
-
-        await loadControlTests();
-      })();
-    </script>
-  </body>
-</html>
-<!doctype html>
-<html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="data:," />
-    <title>Penilaian - ARDU-LABS</title>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="../assets/css/style.css" />
-
-    <!-- === ARDU-LABS Animation Libraries === -->
-    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-    <!-- === End Animation Libraries === -->
-  </head>
-  <body>
-    <div class="flex min-h-screen">
-      <div id="sidebar" data-role="guru" data-active="penilaian"></div>
-      <main class="flex-1 p-4 md:p-8 overflow-y-auto">
-        <div
-          class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6"
-        >
-          <div>
-            <h1 class="text-3xl font-bold text-gray-800">
-              Penilaian &amp; Progress Siswa
-            </h1>
-            <p class="text-gray-500 mt-1">
-              Pantau pengerjaan kuis formatif dan nilai penugasan kelompok
-              berdasarkan role masing-masing.
-            </p>
-          </div>
-          <button
-            type="button"
-            id="btnRefreshPenilaian"
-            class="inline-flex items-center gap-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl text-sm transition self-start"
-          >
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh
-          </button>
-        </div>
-
-        <!-- RINGKASAN STATISTIK -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
-          >
-            <p class="text-xs font-bold text-gray-400 uppercase">Total Siswa</p>
-            <p
-              id="statTotalSiswa"
-              class="text-2xl font-bold text-blue-600 mt-1"
-            >
-              -
-            </p>
-          </div>
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
-          >
-            <p class="text-xs font-bold text-gray-400 uppercase">
-              Rata-rata Kuis Formatif
-            </p>
-            <p id="statAvgKuis" class="text-2xl font-bold text-indigo-600 mt-1">
-              -
-            </p>
-          </div>
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
-          >
-            <p class="text-xs font-bold text-gray-400 uppercase">
-              Pengumpulan Kelompok
-            </p>
-            <p
-              id="statTotalKelompok"
-              class="text-2xl font-bold text-emerald-600 mt-1"
-            >
-              -
-            </p>
-          </div>
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5"
-          >
-            <p class="text-xs font-bold text-gray-400 uppercase">
-              Menunggu Penilaian
-            </p>
-            <p
-              id="statMenungguNilai"
-              class="text-2xl font-bold text-amber-600 mt-1"
-            >
-              -
-            </p>
-          </div>
-        </div>
-
-        <!-- TAB NAVIGASI 2 PEMBAGIAN -->
-        <div class="flex flex-wrap gap-2 mb-6 border-b border-gray-200 pb-3">
-          <button
-            type="button"
-            id="tabBtnKuis"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition"
-          >
-            <i data-lucide="clipboard-check" class="w-4 h-4"></i> Progress Kuis
-            Formatif
-          </button>
-          <button
-            type="button"
-            id="tabBtnKelompok"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition"
-          >
-            <i data-lucide="users" class="w-4 h-4"></i> Penugasan Kelompok &amp;
-            Nilai per Role
-          </button>
-        </div>
-
-        <!-- SECTION 1: PROGRESS KUIS FORMATIF -->
-        <section id="sectionKuis" class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <input
-              type="search"
-              id="searchKuisSiswa"
-              placeholder="Cari nama siswa, NIS, atau kelas..."
-              class="field max-w-sm bg-white text-sm"
-            />
-          </div>
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto"
-          >
-            <table class="w-full text-sm">
-              <thead class="bg-gray-50 text-left text-gray-600 border-b">
-                <tr>
-                  <th class="p-4">Siswa</th>
-                  <th class="p-4">Kelas</th>
-                  <th class="p-4">Progress Pertemuan</th>
-                  <th class="p-4">Total Benar</th>
-                  <th class="p-4">Nilai Akumulasi</th>
-                  <th class="p-4">Rincian per Pertemuan</th>
-                </tr>
-              </thead>
-              <tbody id="kuisTableBody" class="divide-y divide-gray-100">
-                <tr>
-                  <td colspan="6" class="p-6 text-center text-gray-400">
-                    Memuat progress kuis siswa...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- SECTION 2: PENUGASAN KELOMPOK & PENILAIAN PER ROLE -->
-        <section id="sectionKelompok" class="hidden space-y-6">
-          <div
-            class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto"
-          >
-            <table class="w-full text-sm">
-              <thead class="bg-gray-50 text-left text-gray-600 border-b">
-                <tr>
-                  <th class="p-4">Kelompok &amp; Anggota (Role)</th>
-                  <th class="p-4">Proyek</th>
-                  <th class="p-4">Dikumpulkan</th>
-                  <th class="p-4">Lampiran</th>
-                  <th class="p-4">Status / Rata-rata</th>
-                  <th class="p-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="kelompokTableBody" class="divide-y divide-gray-100">
-                <tr>
-                  <td colspan="6" class="p-6 text-center text-gray-400">
-                    Memuat data penugasan kelompok...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- PANEL PENILAIAN PER ROLE ANGGOTA KELOMPOK -->
-          <div
-            id="gradePanel"
-            class="hidden bg-white rounded-2xl shadow-lg border border-blue-100 p-6 max-w-3xl text-sm"
-          >
-            <div class="flex items-start justify-between pb-3 border-b mb-4">
-              <div>
-                <h2
-                  id="gradeTitle"
-                  class="font-bold text-lg text-gray-800"
-                ></h2>
-                <p id="gradeMeta" class="text-xs text-gray-500 mt-0.5"></p>
-              </div>
-              <button
-                type="button"
-                id="btnCloseGrade"
-                class="text-gray-400 hover:text-gray-600 text-2xl font-bold leading-none"
-              >
-                &times;
-              </button>
-            </div>
-
-            <div id="gradeLinks" class="flex flex-wrap gap-2 mb-4"></div>
-
-            <form id="gradeRoleForm" class="space-y-4">
-              <input type="hidden" id="gradeSubmissionId" />
-              <div id="gradeMembersContainer" class="space-y-3"></div>
-
-              <div
-                class="pt-2 border-t flex flex-wrap items-center justify-between gap-3"
-              >
-                <div>
-                  <label class="block text-xs font-bold text-gray-600 mb-1"
-                    >Status Penilaian</label
-                  >
-                  <select id="gradeStatus" class="field bg-white text-sm w-48">
-                    <option value="dinilai">Sudah Dinilai</option>
-                    <option value="revisi">Perlu Revisi</option>
-                  </select>
-                </div>
-                <div class="flex gap-2">
-                  <button
-                    type="button"
-                    id="btnCancelGrade"
-                    class="px-4 py-2 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-50"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    id="btnSaveGrade"
-                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-xl"
-                  >
-                    Simpan Penilaian Role
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </section>
-
-        <!-- Section: Rekap Penilaian Terstruktur (Pretest, Posttest, Kuis Formatif, Proyek) -->
-        <section class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 class="text-xl font-bold text-gray-800">Rekap Penilaian Penelitian (Eksperimen vs Kontrol)</h2>
-              <p class="text-xs text-gray-500">Perbandingan skor Pretest, Posttest, Kuis Formatif, dan Proyek per siswa.</p>
-            </div>
-            <select id="filterKelompokRekap" class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
-              <option value="all">Semua Kelompok</option>
-              <option value="eksperimen">Eksperimen</option>
-              <option value="kontrol">Kontrol</option>
-            </select>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs md:text-sm border-collapse">
-              <thead>
-                <tr class="border-b bg-gray-50 text-gray-600">
-                  <th class="p-2.5">Nama Siswa</th>
-                  <th class="p-2.5">Kelas</th>
-                  <th class="p-2.5">Kelompok</th>
-                  <th class="p-2.5">Pretest</th>
-                  <th class="p-2.5">Posttest</th>
-                  <th class="p-2.5">Selisih</th>
-                  <th class="p-2.5">Kuis Formatif</th>
-                  <th class="p-2.5">Proyek</th>
-                </tr>
-              </thead>
-              <tbody id="rekapTableBody">
-                <tr><td colspan="8" class="p-4 text-center text-gray-400">Memuat rekap penilaian...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- Section: Feedback Tes Kelas Kontrol -->
-        <section
-          class="mt-10 bg-white rounded-2xl shadow-sm border border-gray-100 p-6"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 class="text-xl font-bold text-gray-800">
-                Hasil Tes &amp; Feedback Kelas Kontrol
-              </h2>
-              <p class="text-xs text-gray-500">
-                Lihat nilai Pretest &amp; Posttest siswa kelas kontrol dan
-                berikan feedback guru.
-              </p>
-            </div>
-          </div>
-          <div id="controlTestList" class="space-y-3 text-sm text-gray-600">
-            <p class="text-gray-400">Memuat data tes kelas kontrol...</p>
-          </div>
-        </section>
-      </main>
-    </div>
-
-    <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/animate.js"></script>
-    <script>
-      (async function initPenilaianGuru() {
-        const token = sessionStorage.getItem("token");
-        if (!token) {
-          window.location.href = "../index.html";
-          return;
-        }
-
-        let quizProgress = [];
-        let groupSubmissions = [];
-
-        function esc(s) {
-          return String(s ?? "").replace(
-            /[&<>"']/g,
-            (c) =>
-              ({
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;",
-              })[c],
-          );
-        }
-
-        function roleBadge(role) {
-          if (role === "Ketua") return "bg-blue-100 text-blue-800";
-          if (role === "Programing") return "bg-indigo-100 text-indigo-800";
-          return "bg-emerald-100 text-emerald-800";
-        }
-
-        async function loadPenilaian() {
-          const res = await fetch("/api/guru/penilaian", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.status === 401 || res.status === 403) {
-            sessionStorage.clear();
-            window.location.href = "../index.html";
-            return;
-          }
-          const result = await res.json();
-          if (!res.ok || !result.success) {
-            throw new Error(result.message || "Gagal memuat data.");
-          }
-
-          quizProgress = result.data.quiz_progress || [];
-          groupSubmissions = result.data.group_submissions || [];
-
-          document.getElementById("statTotalSiswa").textContent =
-            quizProgress.length;
-          const withScore = quizProgress.filter((s) => s.nilai_akumulasi !== null && s.nilai_akumulasi !== undefined);
-          const avgKuis = withScore.length
-            ? Math.round(
-                withScore.reduce(
-                  (a, b) => a + Number(b.nilai_akumulasi || 0),
-                  0,
-                ) / withScore.length,
-              )
-            : "-";
-          document.getElementById("statAvgKuis").textContent = avgKuis;
-          document.getElementById("statTotalKelompok").textContent =
-            groupSubmissions.length;
-          document.getElementById("statMenungguNilai").textContent =
-            groupSubmissions.filter(
-              (s) => s.status === "menunggu_penilaian",
-            ).length;
-
-          renderKuisTable(document.getElementById("searchKuisSiswa").value);
-          renderKelompokTable();
-        }
-
-        function renderKuisTable(keyword = "") {
-          const tbody = document.getElementById("kuisTableBody");
-          const q = (keyword || "").toLowerCase().trim();
-          const filtered = quizProgress.filter(
-            (s) =>
-              (s.nama || "").toLowerCase().includes(q) ||
-              (s.nis || "").toLowerCase().includes(q) ||
-              (s.nama_kelas || "").toLowerCase().includes(q),
-          );
-
-          if (!filtered.length) {
-            tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">Belum ada data siswa.</td></tr>`;
-            return;
-          }
-
-          tbody.innerHTML = filtered
-            .map((s) => {
-              const totalPert = Math.max(Number(s.total_pertemuan || 0), Number(s.pertemuan_selesai || 0));
-              const pct = totalPert > 0 ? Math.round(((s.pertemuan_selesai || 0) / totalPert) * 100) : 0;
-              const mapPert = {};
-              (s.per_pertemuan || []).forEach((r) => {
-                mapPert[r.pertemuan] = r;
-              });
-              const pertNumbers = [];
-              for (let n = 1; n <= totalPert; n++) pertNumbers.push(n);
-              const chips = pertNumbers.length
-                ? pertNumbers
-                    .map((n) => {
-                      const r = mapPert[n];
-                      return r
-                        ? `<span title="Pertemuan ${n}: ${r.correct_count}/${r.total_questions} benar (Skor ${r.score})" class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">P${n}:${r.score}</span>`
-                        : `<span title="Pertemuan ${n}: Belum dikerjakan" class="inline-block px-1.5 py-0.5 rounded text-[10px] bg-gray-100 text-gray-400">P${n}</span>`;
-                    })
-                    .join(" ")
-                : `<span class="text-xs text-gray-400">Belum ada materi</span>`;
-
-              const totalSoalText = Number(s.total_soal || 0) > 0 ? `${s.total_benar} / ${s.total_soal}` : "-";
-              const nilaiAkumText = s.nilai_akumulasi !== null && s.nilai_akumulasi !== undefined ? s.nilai_akumulasi : "-";
-
-              return `
-                <tr class="hover:bg-gray-50">
-                  <td class="p-4">
-                    <div class="font-semibold text-gray-800">${esc(s.nama)}</div>
-                    <div class="text-xs text-gray-400">NIS: ${esc(s.nis || "-")}</div>
-                  </td>
-                  <td class="p-4 text-xs text-gray-600">${esc(s.nama_kelas)} (${esc(s.kelompok)})</td>
-                  <td class="p-4">
-                    <div class="text-xs font-semibold text-gray-700 mb-1">${s.pertemuan_selesai} / ${totalPert} Pertemuan</div>
-                    <div class="w-28 h-2 bg-gray-100 rounded-full overflow-hidden">
-                      <div class="h-full bg-blue-600" style="width:${pct}%"></div>
-                    </div>
-                  </td>
-                  <td class="p-4 font-semibold text-gray-700">${totalSoalText}</td>
-                  <td class="p-4"><span class="text-base font-bold text-blue-600">${nilaiAkumText}</span></td>
-                  <td class="p-4"><div class="flex flex-wrap gap-1">${chips}</div></td>
-                </tr>
-              `;
-            })
-            .join("");
-        }
-
-        function renderKelompokTable() {
-          const tbody = document.getElementById("kelompokTableBody");
-          if (!groupSubmissions.length) {
-            tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">Belum ada pengumpulan proyek kelompok.</td></tr>`;
-            return;
-          }
-
-          tbody.innerHTML = groupSubmissions
-            .map((s) => {
-              const memHtml = (s.members || [])
-                .map(
-                  (m) => `
-                <div class="text-xs flex items-center gap-1.5 mt-0.5">
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${roleBadge(m.role_kelompok)}">${esc(m.role_kelompok)}</span>
-                  <span class="text-gray-700 font-medium">${esc(m.nama)}</span>
-                  ${m.nilai !== null && m.nilai !== undefined ? `<span class="text-emerald-700 font-bold">(${m.nilai})</span>` : ""}
-                </div>
-              `,
-                )
-                .join("");
-
-              const stBadge =
-                s.status === "dinilai"
-                  ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">Dinilai · Rata-rata ${s.nilai_umum ?? "-"}</span>`
-                  : s.status === "revisi"
-                    ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">Perlu Revisi</span>`
-                    : `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-yellow-100 text-yellow-800">Menunggu Penilaian</span>`;
-
-              return `
-                <tr class="hover:bg-gray-50 align-top">
-                  <td class="p-4">
-                    <div class="font-bold text-gray-800">${esc(s.nama_kelompok || `Kelompok ${s.pengumpul_nama}`)}</div>
-                    <div class="mt-1">${memHtml}</div>
-                  </td>
-                  <td class="p-4 text-xs">
-                    <div class="font-semibold text-gray-800">${esc(s.judul_proyek)}</div>
-                    <div class="text-gray-400">${esc(s.nama_kelas || "-")}</div>
-                  </td>
-                  <td class="p-4 text-xs text-gray-500 whitespace-nowrap">${new Date(s.submitted_at).toLocaleDateString("id-ID")}</td>
-                  <td class="p-4 text-xs space-y-1">
-                    ${s.file_laporan ? `<div><a href="${esc(s.file_laporan)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Laporan</a></div>` : ""}
-                    ${s.tautan_video ? `<div><a href="${esc(s.tautan_video)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-red-600 hover:underline font-semibold"><i data-lucide="video" class="w-3.5 h-3.5"></i> Video Demo</a></div>` : ""}
-                  </td>
-                  <td class="p-4">${stBadge}</td>
-                  <td class="p-4 text-right whitespace-nowrap">
-                    <button type="button" data-grade-id="${s.submission_id}" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
-                      ${s.status === "dinilai" ? "Ubah Nilai Role" : "Nilai per Role"}
-                    </button>
-                  </td>
-                </tr>
-              `;
-            })
-            .join("");
-
-          if (
-            window.lucide &&
-            typeof window.lucide.createIcons === "function"
-          ) {
-            window.lucide.createIcons();
-          }
-        }
-
-        function openGradePanel(subId) {
-          const s = groupSubmissions.find(
-            (item) => Number(item.submission_id) === Number(subId),
-          );
-          if (!s) return;
-
-          document.getElementById("gradeSubmissionId").value = s.submission_id;
-          document.getElementById("gradeTitle").textContent =
-            `${s.nama_kelompok || s.pengumpul_nama} · ${s.judul_proyek}`;
-          document.getElementById("gradeMeta").textContent =
-            `Kelas: ${s.nama_kelas || "-"} · Dikumpulkan: ${new Date(s.submitted_at).toLocaleString("id-ID")}`;
-          document.getElementById("gradeStatus").value =
-            s.status === "revisi" ? "revisi" : "dinilai";
-
-          const links = [];
-          if (s.file_laporan) {
-            links.push(
-              `<a href="${esc(s.file_laporan)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Buka File Laporan ↗</a>`,
-            );
-          }
-          if (s.tautan_video) {
-            links.push(
-              `<a href="${esc(s.tautan_video)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100"><i data-lucide="video" class="w-3.5 h-3.5"></i> Tonton Video Demo ↗</a>`,
-            );
-          }
-          document.getElementById("gradeLinks").innerHTML = links.join("");
-
-          document.getElementById("gradeMembersContainer").innerHTML = (
-            s.members || []
-          )
-            .map(
-              (m) => `
-            <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/60 space-y-2 grade-member-item" data-user-id="${m.user_id}" data-role="${esc(m.role_kelompok)}">
-              <div class="flex items-center justify-between">
-                <div class="font-semibold text-gray-800">${esc(m.nama)} <span class="text-xs text-gray-400">(NIS: ${esc(m.nis || "-")})</span></div>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${roleBadge(m.role_kelompok)}">Role: ${esc(m.role_kelompok)}</span>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Skor (0-100)</label>
-                  <input type="number" min="0" max="100" step="0.5" required value="${m.nilai ?? ""}" class="member-score field bg-white text-sm">
-                </div>
-                <div class="md:col-span-3">
-                  <label class="block text-[11px] font-bold text-gray-600 mb-1">Umpan Balik untuk ${esc(m.role_kelompok)}</label>
-                  <input type="text" value="${esc(m.feedback || "")}" placeholder="Catatan khusus kontribusi ${esc(m.role_kelompok)}..." class="member-feedback field bg-white text-sm">
-                </div>
-              </div>
-            </div>
-          `,
-            )
-            .join("");
-
-          if (
-            window.lucide &&
-            typeof window.lucide.createIcons === "function"
-          ) {
-            window.lucide.createIcons();
-          }
-
-          const panel = document.getElementById("gradePanel");
-          panel.classList.remove("hidden");
-          panel.scrollIntoView({ behavior: "smooth" });
-        }
-
-        const tabKuis = document.getElementById("tabBtnKuis");
-        const tabKel = document.getElementById("tabBtnKelompok");
-        const secKuis = document.getElementById("sectionKuis");
-        const secKel = document.getElementById("sectionKelompok");
-
-        tabKuis.onclick = () => {
-          secKuis.classList.remove("hidden");
-          secKel.classList.add("hidden");
-          tabKuis.className =
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition";
-          tabKel.className =
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition";
-        };
-        tabKel.onclick = () => {
-          secKel.classList.remove("hidden");
-          secKuis.classList.add("hidden");
-          tabKel.className =
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition";
-          tabKuis.className =
-            "inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 transition";
-        };
-
-        document.getElementById("searchKuisSiswa").oninput = (e) =>
-          renderKuisTable(e.target.value);
-        document.getElementById("btnRefreshPenilaian").onclick = loadPenilaian;
-        document.getElementById("btnCloseGrade").onclick = () =>
-          document.getElementById("gradePanel").classList.add("hidden");
-        document.getElementById("btnCancelGrade").onclick = () =>
-          document.getElementById("gradePanel").classList.add("hidden");
-
-        document.getElementById("kelompokTableBody").onclick = (e) => {
-          const btn = e.target.closest("[data-grade-id]");
-          if (btn) openGradePanel(btn.dataset.gradeId);
-        };
-
-        document.getElementById("gradeRoleForm").onsubmit = async (e) => {
-          e.preventDefault();
-          const submission_id = Number(
-            document.getElementById("gradeSubmissionId").value,
-          );
-          const status = document.getElementById("gradeStatus").value;
-          const member_grades = [];
-          document
-            .querySelectorAll("#gradeMembersContainer .grade-member-item")
-            .forEach((el) => {
-              member_grades.push({
-                user_id: Number(el.dataset.userId),
-                role_kelompok: el.dataset.role,
-                nilai: Number(el.querySelector(".member-score").value),
-                feedback: el.querySelector(".member-feedback").value.trim(),
-              });
-            });
-
-          const saveBtn = document.getElementById("btnSaveGrade");
-          saveBtn.disabled = true;
-          saveBtn.textContent = "Menyimpan...";
-          try {
-            const res = await fetch("/api/guru/penilaian/grade", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({ submission_id, member_grades, status }),
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) {
-              throw new Error(data.message || "Gagal menyimpan penilaian.");
-            }
-            alert(data.message);
-            document.getElementById("gradePanel").classList.add("hidden");
-            await loadPenilaian();
-          } catch (err) {
-            alert(err.message);
-          } finally {
-            saveBtn.disabled = false;
-            saveBtn.textContent = "Simpan Penilaian Role";
-          }
-        };
-
-        loadPenilaian().catch((err) => alert(err.message));
-      })();
-    </script>
-
-    <script>
-      (async function initControlTestFeedback() {
-        const container = document.getElementById("controlTestList");
-        const token = sessionStorage.getItem("token");
-        if (!container || !token) return;
-
-        async function loadControlTests() {
-          try {
-            const res = await fetch("/api/guru/control-tests", {
-              headers: { Authorization: `Bearer ${token}` },
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) {
-              throw new Error(data.message || "Gagal memuat data.");
-            }
-
-            const rows = data.data || [];
-            if (rows.length === 0) {
-              container.innerHTML = `<p class="text-gray-400">Belum ada siswa kelas kontrol yang mengerjakan Pretest/Posttest.</p>`;
-              return;
-            }
-
-            container.innerHTML = rows
-              .map(
-                (r) => `
-              <div class="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div>
-                    <span class="font-semibold text-gray-800">${r.siswa_nama || "Siswa"}</span>
-                    <span class="text-xs text-gray-500 ml-2">NIS: ${r.nis || "-"} · ${r.nama_kelas || "-"}</span>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.test_type === "posttest" ? "bg-indigo-100 text-indigo-700" : "bg-blue-100 text-blue-700"}">
-                      ${r.test_type === "posttest" ? "Posttest" : "Pretest"}
-                    </span>
-                    <span class="font-bold text-blue-600">Nilai: ${r.score} (${r.correct_count}/${r.total_questions})</span>
-                  </div>
-                </div>
-                <div class="flex flex-col sm:flex-row gap-2 mt-2">
-                  <input
-                    type="text"
-                    id="fb-input-${r.id}"
-                    value="${(r.feedback || "").replace(/"/g, "&quot;")}"
-                    placeholder="Tulis feedback untuk siswa ini..."
-                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500"
-                  />
-                  <button
-                    type="button"
-                    onclick="saveControlFeedback(${r.id})"
-                    class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"
-                  >
-                    Simpan Feedback
-                  </button>
-                </div>
-              </div>`,
-              )
-              .join("");
-          } catch (err) {
-            container.innerHTML = `<p class="text-red-500">${err.message}</p>`;
-          }
-        }
-
-        window.saveControlFeedback = async function (id) {
-          const input = document.getElementById(`fb-input-${id}`);
-          if (!input) return;
-          try {
-            const res = await fetch("/api/guru/control-test/feedback", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({ id, feedback: input.value }),
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) {
-              throw new Error(data.message || "Gagal menyimpan feedback.");
-            }
-            alert("Feedback berhasil disimpan!");
-          } catch (err) {
-            alert(err.message);
-          }
-        };
-
-        await loadControlTests();
+        await loadAll();
       })();
     </script>
   </body>

@@ -274,7 +274,10 @@ tbody tr:hover {
 @media (min-width: 768px) {
   .sidebar {
     position: sticky;
+    top: 0;
+    align-self: flex-start;
     height: 100vh;
+    flex-shrink: 0;
     transform: translateX(0);
     z-index: 30;
   }
@@ -613,6 +616,7 @@ html.has-arduino-cursor * {
 body > .flex {
   position: relative;
   z-index: 3;
+  align-items: flex-start;
 }
 
 @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {

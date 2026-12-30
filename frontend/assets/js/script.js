@@ -169,7 +169,7 @@ function renderSidebar() {
   };
 
   const isCollapsed = localStorage.getItem("sidebarCollapsed") === "true";
-  el.className = "sidebar" + (isCollapsed ? " collapsed" : "");
+  el.className = "sidebar md:sticky md:top-0 md:h-screen shrink-0" + (isCollapsed ? " collapsed" : "");
   el.innerHTML =
     `<button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" title="${isCollapsed ? "Perluas Sidebar" : "Sembunyikan Sidebar"}">
       ${lucideIcon(isCollapsed ? "menu" : "panel-left-close", "w-4 h-4")}
@@ -4889,6 +4889,7 @@ async function initProyekGuruPage() {
         `;
       } else {
         subCont.innerHTML = `
+          <div class="overflow-x-auto">
           <table class="w-full text-xs text-left bg-white">
             <thead class="bg-gray-50 text-gray-600 border-b">
               <tr>
@@ -4924,6 +4925,7 @@ async function initProyekGuruPage() {
                 .join("")}
             </tbody>
           </table>
+          </div>
         `;
       }
 
@@ -5356,6 +5358,7 @@ async function initProyekAdminPage() {
             subCont.innerHTML = `<div class="p-6 text-center text-xs text-gray-400 bg-white">Belum ada submission siswa.</div>`;
           } else {
             subCont.innerHTML = `
+              <div class="overflow-x-auto">
               <table class="w-full text-xs text-left bg-white">
                 <thead class="bg-gray-50 text-gray-600 border-b">
                   <tr>
@@ -5391,6 +5394,7 @@ async function initProyekAdminPage() {
                     .join("")}
                 </tbody>
               </table>
+              </div>
             `;
           }
 
