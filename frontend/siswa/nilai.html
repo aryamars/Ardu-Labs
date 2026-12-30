@@ -114,8 +114,17 @@
         const rincianCard = document.getElementById("rincianKuisCard");
         const rincianList = document.getElementById("rincianKuisList");
 
+        const urlParams = new URLSearchParams(window.location.search);
+        const activeMapel = (urlParams.get("mapel") || sessionStorage.getItem("selectedMapel") || "").trim();
+        if (urlParams.get("mapel")) {
+          sessionStorage.setItem("selectedMapel", activeMapel);
+        }
+        const gradesUrl = activeMapel
+          ? `/api/student/grades?mapel=${encodeURIComponent(activeMapel)}`
+          : "/api/student/grades";
+
         try {
-          const res = await fetch("/api/student/grades", {
+          const res = await fetch(gradesUrl, {
             headers: { Authorization: `Bearer ${token}` }
           });
           const result = await res.json();
