@@ -4809,7 +4809,7 @@ app.get(
       await ensureResearchTables();
       const testType = String(req.query.type || "pretest").toLowerCase();
       const [clsRows] = await db.execute(
-        `SELECT c.id AS class_id, LOWER(COALESCE(c.kelompok, '')) AS kelompok
+        `SELECT c.id AS class_id, LOWER(COALESCE(c.kelompok::text, '')) AS kelompok
        FROM class_members cm
        JOIN classes c ON c.id = cm.class_id
        WHERE cm.siswa_id = $1 LIMIT 1`,
