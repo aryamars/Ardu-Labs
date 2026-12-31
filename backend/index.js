@@ -4846,7 +4846,7 @@ app.get(
     try {
       await ensureResearchTables();
       const [rows] = await db.execute(
-        `SELECT r.id, r.test_type, r.correct_count, r.total_questions, r.score, r.submitted_at,
+        `SELECT r.id, r.test_type, r.correct_count, r.total_questions, r.score, r.answers_json, r.submitted_at,
               r.feedback, r.feedback_at, g.nama AS guru_nama
        FROM prepost_results r
        LEFT JOIN users g ON g.id = r.guru_id
@@ -4901,14 +4901,15 @@ app.post(
 
       let correctCount = 0;
       let totalQuestions = questions.length;
-      if (totalQuestions > 0) {
-        for (const q of questions) {
-          const ans = String(answers[q.id] || "").toUpperCase();
-          if (ans === String(q.kunci_jawaban).toUpperCase()) correctCount++;
-        }
-      } else {
-        correctCount = Number(req.body.correct_count || 0);
-        totalQuestions = Number(req.body.total_questions || 0);
+      if (totalQuestions === 0) {
+        return res.status(400).json({
+          success: false,
+          message: `Belum ada soal ${test_type === "pretest" ? "Pretest" : "Posttest"} yang aktif.`,
+        });
+      }
+      for (const q of questions) {
+        const ans = String(answers[q.id] || "").toUpperCase();
+        if (ans === String(q.kunci_jawaban).toUpperCase()) correctCount++;
       }
 
       const score =

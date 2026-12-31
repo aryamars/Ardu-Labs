@@ -11,24 +11,25 @@
     />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../assets/css/style.css" />
-
-    <!-- === ARDU-LABS Animation Libraries === -->
-    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-    <!-- === End Animation Libraries === -->
   </head>
   <body>
     <div class="min-h-screen flex items-start">
       <div id="sidebar" data-active="tes"></div>
       <main class="min-w-0 flex-1 p-4 md:p-8">
-        <h1 class="text-3xl font-bold text-gray-800">Tes Evaluasi (20 Soal)</h1>
-        <p class="text-gray-500 mb-6">
+        <h1 class="text-2xl md:text-3xl font-bold text-gray-800">
+          Tes Evaluasi (Pretest &amp; Posttest)
+        </h1>
+        <p class="text-gray-500 mt-1 mb-6">
           Kerjakan Pretest dan Posttest secara bertahap (1 kali pengerjaan,
           jawaban terkunci setelah dikirim).
         </p>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mb-6">
+        <div
+          id="tesErrorBanner"
+          class="hidden mb-5 max-w-3xl p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700"
+        ></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mb-6">
           <button
             type="button"
             id="cardPretest"
@@ -41,7 +42,7 @@
             >
             <h3 class="font-bold text-lg mt-3 text-gray-800">Pretest</h3>
             <p id="descPretest" class="text-sm text-gray-500">
-              20 soal pilihan ganda
+              Memuat status tes...
             </p>
           </button>
           <button
@@ -56,7 +57,7 @@
             >
             <h3 class="font-bold text-lg mt-3 text-gray-800">Posttest</h3>
             <p id="descPosttest" class="text-sm text-gray-500">
-              20 soal pilihan ganda
+              Memuat status tes...
             </p>
           </button>
         </div>
@@ -67,18 +68,20 @@
           >
             <div>
               <h2 id="activeTestTitle" class="font-bold text-lg text-gray-800">
-                Pretest (20 Soal)
+                Pretest
               </h2>
               <p id="activeTestSubtitle" class="text-xs text-gray-500">
-                Jawab seluruh 20 soal berikut dengan teliti.
+                Jawab seluruh soal berikut dengan teliti.
               </p>
             </div>
             <span
               id="activeTestStatus"
               class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700"
-            ></span>
+            >Memuat...</span>
           </div>
-          <div id="qs" class="space-y-4"></div>
+          <div id="qs" class="space-y-4">
+            <p class="text-gray-400">Memuat daftar soal...</p>
+          </div>
           <div
             id="res"
             class="hidden mt-4 p-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm"
@@ -91,7 +94,7 @@
             <button
               type="submit"
               id="btnSubmitTes"
-              class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl transition"
+              class="hidden bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl transition"
             >
               Kirim Jawaban
             </button>
@@ -106,29 +109,46 @@
     </div>
     <script src="../assets/js/script.js"></script>
     <script>
-      (async function initControlTesPage() {
+      (async function initPrepostTesPage() {
         const token = sessionStorage.getItem("token");
         if (!token) {
           window.location.href = "../index.html";
           return;
         }
 
-        // 20 Soal Evaluasi (selaras dengan 8 pertemuan materi Arduino Uno)
-        let QUESTIONS_20 = [];
-        async function loadQuestionsFromDB(type) {
-          const res = await fetch(apiUrl(`/api/prepost/questions?type=${type}`), {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          const data = await res.json();
-          const rows = data.data || [];
-          QUESTIONS_20 = rows.map((q) => [q.pertanyaan, [q.opsi_a, q.opsi_b, q.opsi_c, q.opsi_d], ["A","B","C","D"].indexOf(q.kunci_jawaban), q.id]);
-        }
-
+        const LETTERS = ["A", "B", "C", "D"];
+        let questionsByType = { pretest: [], posttest: [] };
         let summary = { pretest: null, posttest: null };
         let activeType = "pretest";
 
+        function esc(s) {
+          return String(s ?? "").replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;",
+              })[c],
+          );
+        }
+
+        function showError(msg) {
+          const el = document.getElementById("tesErrorBanner");
+          if (!el) return;
+          if (!msg) {
+            el.classList.add("hidden");
+            el.textContent = "";
+          } else {
+            el.textContent = msg;
+            el.classList.remove("hidden");
+          }
+        }
+
         async function loadSummary() {
-          const res = await fetch("/api/control-test/summary", {
+          const res = await fetch(apiUrl("/api/prepost/summary"), {
             headers: { Authorization: `Bearer ${token}` },
           });
           if (res.status === 401 || res.status === 403) {
@@ -137,9 +157,36 @@
             return;
           }
           const json = await res.json();
-          if (json.success && json.data) {
-            summary = json.data;
+          if (!res.ok || !json.success) {
+            throw new Error(json.message || "Gagal memuat ringkasan tes.");
           }
+          if (json.data) {
+            summary = {
+              pretest: json.data.pretest || null,
+              posttest: json.data.posttest || null,
+            };
+          }
+        }
+
+        async function loadQuestionsFromDB(type) {
+          const res = await fetch(
+            apiUrl(`/api/prepost/questions?type=${encodeURIComponent(type)}`),
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+          if (res.status === 401 || res.status === 403) {
+            sessionStorage.clear();
+            window.location.href = "../index.html";
+            return [];
+          }
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            throw new Error(data.message || "Gagal memuat soal tes.");
+          }
+          const rows = Array.isArray(data.data) ? data.data : [];
+          questionsByType[type] = rows;
+          return rows;
         }
 
         function updateCards() {
@@ -147,29 +194,37 @@
           const dPre = document.getElementById("descPretest");
           const bPost = document.getElementById("badgePosttest");
           const dPost = document.getElementById("descPosttest");
+          const preCount = (questionsByType.pretest || []).length;
+          const postCount = (questionsByType.posttest || []).length;
 
           if (summary.pretest) {
             bPre.className =
               "bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
             bPre.textContent = "✓ Selesai";
-            dPre.textContent = `Nilai: ${summary.pretest.score} (${summary.pretest.correct_count}/20 benar)`;
+            dPre.textContent = `Nilai: ${summary.pretest.score} (${summary.pretest.correct_count}/${summary.pretest.total_questions} benar)`;
           } else {
             bPre.className =
               "bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded";
-            bPre.textContent = "Tersedia";
-            dPre.textContent = "20 soal pilihan ganda";
+            bPre.textContent = preCount > 0 ? "Tersedia" : "Belum Ada Soal";
+            dPre.textContent =
+              preCount > 0
+                ? `${preCount} soal pilihan ganda`
+                : "Menunggu soal dari guru";
           }
 
           if (summary.posttest) {
             bPost.className =
               "bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
             bPost.textContent = "✓ Selesai";
-            dPost.textContent = `Nilai: ${summary.posttest.score} (${summary.posttest.correct_count}/20 benar)`;
+            dPost.textContent = `Nilai: ${summary.posttest.score} (${summary.posttest.correct_count}/${summary.posttest.total_questions} benar)`;
           } else if (summary.pretest) {
             bPost.className =
               "bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded";
-            bPost.textContent = "Tersedia";
-            dPost.textContent = "20 soal pilihan ganda";
+            bPost.textContent = postCount > 0 ? "Tersedia" : "Belum Ada Soal";
+            dPost.textContent =
+              postCount > 0
+                ? `${postCount} soal pilihan ganda`
+                : "Menunggu soal dari guru";
           } else {
             bPost.className =
               "inline-flex items-center gap-1 bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded";
@@ -181,15 +236,40 @@
             `text-left bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition border-2 ${activeType === "pretest" ? "border-blue-500" : "border-gray-100"}`;
           document.getElementById("cardPosttest").className =
             `text-left bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition border-2 ${activeType === "posttest" ? "border-blue-500" : "border-gray-100"}`;
+          if (typeof refreshLucideIcons === "function") refreshLucideIcons();
+        }
+
+        function renderGuruFeedback() {
+          const box = document.getElementById("guruFeedbackBox");
+          if (!box) return;
+          const attempt = summary[activeType];
+          if (attempt && attempt.feedback) {
+            box.classList.remove("hidden");
+            const guruName = attempt.guru_nama
+              ? ` (${esc(attempt.guru_nama)})`
+              : "";
+            box.innerHTML = `<p class="font-semibold mb-1">Feedback Guru${guruName}:</p><p class="whitespace-pre-line">${esc(attempt.feedback)}</p>`;
+          } else {
+            box.classList.add("hidden");
+            box.innerHTML = "";
+          }
         }
 
         function renderQuestions() {
           const attempt = summary[activeType];
+          const questions = questionsByType[activeType] || [];
           const isPostLocked = activeType === "posttest" && !summary.pretest;
           const label = activeType === "pretest" ? "Pretest" : "Posttest";
 
           document.getElementById("activeTestTitle").textContent =
-            `${label} (20 Soal)`;
+            questions.length > 0
+              ? `${label} (${questions.length} Soal)`
+              : label;
+          document.getElementById("activeTestSubtitle").textContent =
+            questions.length > 0
+              ? `Jawab seluruh ${questions.length} soal berikut dengan teliti.`
+              : "Daftar soal akan tampil saat guru sudah mengaktifkan soal.";
+
           const statusEl = document.getElementById("activeTestStatus");
           const qsEl = document.getElementById("qs");
           const resEl = document.getElementById("res");
@@ -200,40 +280,74 @@
             qsEl.innerHTML = `<div class="p-6 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">Posttest masih terkunci. Silakan selesaikan <b>Pretest</b> terlebih dahulu.</div>`;
             resEl.classList.add("hidden");
             btnEl.classList.add("hidden");
+            renderGuruFeedback();
+            if (typeof refreshLucideIcons === "function") refreshLucideIcons();
             return;
           }
 
-          let savedAnswers = [];
+          let savedAnswers = {};
           if (attempt?.answers_json) {
             try {
-              savedAnswers = JSON.parse(attempt.answers_json);
-            } catch (e) {}
+              const parsed =
+                typeof attempt.answers_json === "string"
+                  ? JSON.parse(attempt.answers_json)
+                  : attempt.answers_json;
+              if (parsed && typeof parsed === "object") {
+                savedAnswers = parsed;
+              }
+            } catch (e) {
+              savedAnswers = {};
+            }
           }
 
           const locked = Boolean(attempt);
           statusEl.textContent = locked
             ? `✓ Selesai · Skor ${attempt.score}`
-            : "Belum Dikerjakan";
+            : questions.length > 0
+              ? "Belum Dikerjakan"
+              : "Belum Tersedia";
 
-          qsEl.innerHTML = QUESTIONS_20.map(
-            (q, i) => `
-            <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
-              <p class="font-medium text-gray-800 mb-2">${i + 1}. ${escapeHTMLGlobal(q[0])}</p>
-              ${q[1]
-                .map((o, j) => {
-                  const checked = savedAnswers[i] === j ? "checked" : "";
-                  const disabled = locked ? "disabled" : "";
-                  return `
-                  <label class="flex items-center p-2.5 bg-white border rounded-lg mb-1.5 ${locked ? "opacity-80 cursor-not-allowed" : "hover:bg-blue-50/40 cursor-pointer"}">
-                    <input type="radio" name="q${i}" value="${j}" ${checked} ${disabled} class="mr-2.5">
-                    <span>${String.fromCharCode(65 + j)}. ${escapeHTMLGlobal(o)}</span>
-                  </label>
-                `;
-                })
-                .join("")}
-            </div>
-          `,
-          ).join("");
+          if (!questions.length && !locked) {
+            qsEl.innerHTML = `<div class="p-6 rounded-xl bg-gray-50 border border-gray-200 text-gray-500 text-sm">Belum ada soal <b>${label}</b> yang aktif dari guru.</div>`;
+            resEl.classList.add("hidden");
+            btnEl.classList.add("hidden");
+            renderGuruFeedback();
+            return;
+          }
+
+          qsEl.innerHTML = questions
+            .map((q, i) => {
+              const opts = [q.opsi_a, q.opsi_b, q.opsi_c, q.opsi_d];
+              const savedVal = Array.isArray(savedAnswers)
+                ? LETTERS[savedAnswers[i]]
+                : savedAnswers[q.id];
+              return `
+                <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
+                  <p class="font-medium text-gray-800 mb-2">${i + 1}. ${esc(q.pertanyaan)}</p>
+                  ${opts
+                    .map((o, j) => {
+                      const letter = LETTERS[j];
+                      const checked =
+                        String(savedVal || "").toUpperCase() === letter
+                          ? "checked"
+                          : "";
+                      const disabled = locked ? "disabled" : "";
+                      return `
+                        <label class="flex items-center p-2.5 bg-white border rounded-lg mb-1.5 ${
+                          locked
+                            ? "opacity-80 cursor-not-allowed"
+                            : "hover:bg-blue-50/40 cursor-pointer"
+                        }">
+                          <input type="radio" name="q_${q.id}" value="${letter}" ${checked} ${disabled} class="mr-2.5">
+                          <span>${letter}. ${esc(o)}</span>
+                        </label>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              `;
+            })
+            .join("");
 
           if (locked) {
             resEl.classList.remove("hidden");
@@ -245,41 +359,48 @@
             btnEl.disabled = false;
             btnEl.textContent = `Kirim Jawaban ${label}`;
           }
+
+          renderGuruFeedback();
         }
 
-        document.getElementById("cardPretest").onclick = () => {
-          activeType = "pretest";
+        async function switchTab(type) {
+          activeType = type;
           updateCards();
           renderQuestions();
-        };
+        }
 
-        document.getElementById("cardPosttest").onclick = () => {
-          activeType = "posttest";
-          updateCards();
-          renderQuestions();
-        };
+        document.getElementById("cardPretest").onclick = () =>
+          switchTab("pretest");
+        document.getElementById("cardPosttest").onclick = () =>
+          switchTab("posttest");
 
         document.getElementById("tf").onsubmit = async (e) => {
           e.preventDefault();
-          const answers = [];
-          for (let i = 0; i < QUESTIONS_20.length; i++) {
-            const picked = document.querySelector(`input[name=q${i}]:checked`);
+          const questions = questionsByType[activeType] || [];
+          if (!questions.length) {
+            alert("Belum ada soal yang dapat dikirim.");
+            return;
+          }
+
+          const answers = {};
+          for (let i = 0; i < questions.length; i++) {
+            const q = questions[i];
+            const picked = document.querySelector(
+              `input[name="q_${q.id}"]:checked`,
+            );
             if (!picked) {
               alert(`Jawab semua soal dulu (nomor ${i + 1} belum dijawab).`);
               return;
             }
-            answers.push(Number(picked.value));
+            answers[q.id] = picked.value;
           }
 
-          const correctCount = QUESTIONS_20.filter(
-            (q, i) => answers[i] === q[2],
-          ).length;
           const btn = document.getElementById("btnSubmitTes");
           btn.disabled = true;
           btn.textContent = "Menyimpan...";
 
           try {
-            const res = await fetch("/api/control-test/submit", {
+            const res = await fetch(apiUrl("/api/prepost/submit"), {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -287,51 +408,40 @@
               },
               body: JSON.stringify({
                 test_type: activeType,
-                correct_count: correctCount,
-                total_questions: QUESTIONS_20.length,
                 answers,
               }),
             });
             const data = await res.json();
-            if (!res.ok || !data.success)
+            if (!res.ok || !data.success) {
               throw new Error(data.message || "Gagal menyimpan hasil tes.");
+            }
 
-            summary = data.summary;
+            await loadSummary();
             updateCards();
             renderQuestions();
           } catch (err) {
             alert(err.message);
             btn.disabled = false;
-            btn.textContent = "Kirim Jawaban";
+            btn.textContent = `Kirim Jawaban ${activeType === "pretest" ? "Pretest" : "Posttest"}`;
           }
         };
 
-        await loadSummary();
-        if (summary.pretest && !summary.posttest) {
-          activeType = "posttest";
-        }
-        function renderGuruFeedback() {
-          const box = document.getElementById("guruFeedbackBox");
-          if (!box) return;
-          const attempt = summary[activeType];
-          if (attempt && attempt.feedback) {
-            box.classList.remove("hidden");
-            const guruName = attempt.guru_nama ? ` (${attempt.guru_nama})` : "";
-            box.innerHTML = `<p class="font-semibold mb-1">Feedback Guru${guruName}:</p><p class="whitespace-pre-line">${attempt.feedback}</p>`;
-          } else {
-            box.classList.add("hidden");
-            box.innerHTML = "";
+        try {
+          await Promise.all([
+            loadSummary(),
+            loadQuestionsFromDB("pretest"),
+            loadQuestionsFromDB("posttest"),
+          ]);
+          if (summary.pretest && !summary.posttest) {
+            activeType = "posttest";
           }
+          updateCards();
+          renderQuestions();
+        } catch (err) {
+          showError(err.message || "Gagal memuat halaman tes.");
+          document.getElementById("qs").innerHTML =
+            `<div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">${esc(err.message)}</div>`;
         }
-        document
-          .getElementById("cardPretest")
-          .addEventListener("click", () => setTimeout(renderGuruFeedback, 0));
-        document
-          .getElementById("cardPosttest")
-          .addEventListener("click", () => setTimeout(renderGuruFeedback, 0));
-        updateCards();
-        renderQuestions();
-        renderGuruFeedback();
       })();
     </script>
     <script src="../assets/js/animate.js"></script>
