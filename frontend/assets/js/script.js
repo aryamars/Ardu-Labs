@@ -398,9 +398,15 @@ function openProfileModal() {
     modal = document.createElement("div");
     modal.id = "globalProfileModal";
     modal.className =
-      "hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4";
+      "hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[80] flex items-center justify-center p-4";
     document.body.appendChild(modal);
   }
+
+  // Tutup drawer sidebar mobile jika sedang terbuka
+  const sidebarEl = document.getElementById("sidebar");
+  const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+  if (sidebarEl) sidebarEl.classList.remove("mobile-open");
+  if (sidebarBackdrop) sidebarBackdrop.classList.remove("show");
 
   const fallbackEmoji =
     user.role === "admin" ? "🛠️" : user.role === "guru" ? "👨‍🏫" : "👨‍🎓";
@@ -414,13 +420,13 @@ function openProfileModal() {
         : "Peran: Administrator";
 
   modal.innerHTML = `
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b">
+    <div class="rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-white/20 bg-slate-900/95 text-slate-100">
+      <div class="flex items-center justify-between pb-3 border-b border-white/15">
         <div>
-          <h2 class="text-xl font-bold text-gray-800">Pengaturan Profil</h2>
-          <p class="text-xs text-gray-500 mt-0.5">${escapeHTMLGlobal(identityNote)}</p>
+          <h2 class="text-xl font-bold text-white">Pengaturan Profil</h2>
+          <p class="text-xs text-slate-300 mt-0.5">${escapeHTMLGlobal(identityNote)}</p>
         </div>
-        <button type="button" id="closeProfileModal" class="text-gray-400 hover:text-gray-600 text-2xl font-bold leading-none">&times;</button>
+        <button type="button" id="closeProfileModal" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xl leading-none flex items-center justify-center">&times;</button>
       </div>
 
       <form id="globalProfileForm" class="mt-4 space-y-4 text-sm">

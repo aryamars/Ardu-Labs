@@ -613,8 +613,8 @@ html.has-arduino-cursor * {
   z-index: 1;
 }
 
-/* Pastikan konten berada di bawah spotlight overlay namun tetap bisa diklik */
-body > .flex {
+/* Pastikan konten shell berada di bawah spotlight overlay namun modal fixed tetap di atas */
+body > .flex:not(.fixed) {
   position: relative;
   z-index: 3;
   align-items: flex-start;
