@@ -4989,8 +4989,9 @@ app.get(
         ? (prParams.push(targetGuruId), `WHERE p.guru_id = $${prParams.length}`)
         : "";
       const [students] = await db.execute(
-        `SELECT u.id, u.nama, u.nis, c.nama AS nama_kelas, COALESCE(c.kelompok, 'Eksperimen') AS kelompok,
-              pre.score AS pretest_score, post.score AS posttest_score,
+        `SELECT u.id, u.nama, u.nis, c.nama AS nama_kelas, c.kelompok::text AS kelompok,
+              pre.score AS pretest_score, pre.correct_count AS pretest_correct, pre.total_questions AS pretest_total,
+              post.score AS posttest_score, post.correct_count AS posttest_correct, post.total_questions AS posttest_total,
               COALESCE(qz.avg_quiz, NULL) AS kuis_avg, COALESCE(qz.quiz_count, 0) AS kuis_count,
               COALESCE(pr.avg_proyek, NULL) AS proyek_avg, COALESCE(pr.proyek_count, 0) AS proyek_count
        FROM users u
@@ -5000,7 +5001,7 @@ app.get(
        LEFT JOIN prepost_results post ON post.user_id = u.id AND post.test_type = 'posttest'
        LEFT JOIN (
          SELECT user_id, ROUND(AVG(score)) AS avg_quiz, COUNT(*) AS quiz_count
-         FROM quiz_attempts GROUP BY user_id
+         FROM formative_quiz_results GROUP BY user_id
        ) qz ON qz.user_id = u.id
        LEFT JOIN (
          SELECT s.user_id, ROUND(AVG(g.nilai)) AS avg_proyek, COUNT(*) AS proyek_count
@@ -5011,7 +5012,7 @@ app.get(
          GROUP BY s.user_id
        ) pr ON pr.user_id = u.id
        WHERE u.role = 'siswa'
-       ORDER BY c.kelompok ASC, c.nama ASC, u.nama ASC`,
+       ORDER BY c.kelompok ASC NULLS LAST, c.nama ASC NULLS LAST, u.nama ASC`,
         prParams,
       );
       return res.json({ success: true, data: students });
@@ -5020,6 +5021,114 @@ app.get(
       return res
         .status(500)
         .json({ success: false, message: "Gagal mengambil rekap penilaian." });
+    }
+  },
+);
+
+app.get(
+  "/api/guru/prepost-detail/:userId",
+  authenticateToken,
+  requireRole("guru", "admin"),
+  async (req, res) => {
+    try {
+      await ensureResearchTables();
+      const userId = parsePositiveInt(req.params.userId);
+      if (!userId) {
+        return res
+          .status(400)
+          .json({ success: false, message: "ID siswa tidak valid." });
+      }
+
+      const [results] = await db.execute(
+        `SELECT r.id, r.test_type, r.correct_count, r.total_questions, r.score,
+                r.answers_json, r.submitted_at, r.feedback, r.feedback_at, g.nama AS guru_nama
+         FROM prepost_results r
+         LEFT JOIN users g ON g.id = r.guru_id
+         WHERE r.user_id = $1`,
+        [userId],
+      );
+
+      const [allQuestions] = await db.execute(
+        `SELECT id, test_type, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, poin
+         FROM prepost_questions
+         ORDER BY id ASC`,
+      );
+
+      const qByType = { pretest: [], posttest: [] };
+      for (const q of allQuestions) {
+        const t = String(q.test_type || "").toLowerCase();
+        if (qByType[t]) qByType[t].push(q);
+      }
+
+      const LETTERS = ["A", "B", "C", "D"];
+      const buildDetail = (type) => {
+        const r = results.find(
+          (row) => String(row.test_type || "").toLowerCase() === type,
+        );
+        if (!r) return null;
+
+        let parsed = {};
+        try {
+          parsed =
+            typeof r.answers_json === "string"
+              ? JSON.parse(r.answers_json)
+              : r.answers_json || {};
+        } catch (e) {
+          parsed = {};
+        }
+
+        const questions = qByType[type] || [];
+        const items = questions
+          .map((q, idx) => {
+            const rawAns = Array.isArray(parsed)
+              ? LETTERS[parsed[idx]] || ""
+              : parsed && typeof parsed === "object"
+                ? parsed[q.id] ?? parsed[String(q.id)] ?? ""
+                : "";
+            const studentAnswer = String(rawAns || "").trim().toUpperCase();
+            const key = String(q.kunci_jawaban || "").trim().toUpperCase();
+            return {
+              id: q.id,
+              pertanyaan: q.pertanyaan,
+              opsi_a: q.opsi_a,
+              opsi_b: q.opsi_b,
+              opsi_c: q.opsi_c,
+              opsi_d: q.opsi_d,
+              poin: q.poin,
+              kunci_jawaban: key,
+              student_answer: studentAnswer,
+              is_correct: Boolean(studentAnswer) && studentAnswer === key,
+            };
+          })
+          .filter((item) => item.student_answer || true);
+
+        return {
+          id: r.id,
+          test_type: type,
+          correct_count: r.correct_count,
+          total_questions: r.total_questions,
+          score: r.score,
+          submitted_at: r.submitted_at,
+          feedback: r.feedback,
+          feedback_at: r.feedback_at,
+          guru_nama: r.guru_nama,
+          items,
+        };
+      };
+
+      return res.json({
+        success: true,
+        data: {
+          pretest: buildDetail("pretest"),
+          posttest: buildDetail("posttest"),
+        },
+      });
+    } catch (error) {
+      console.error("Get prepost detail error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Gagal mengambil rincian jawaban Pretest/Posttest.",
+      });
     }
   },
 );
