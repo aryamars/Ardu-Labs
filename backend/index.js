@@ -4800,6 +4800,26 @@ app.delete(
   },
 );
 
+function shuffleForSeed(items, seedStr) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  const rand = () => {
+    h = (h + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const arr = items.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 app.get(
   "/api/prepost/questions",
   authenticateToken,
@@ -4828,7 +4848,12 @@ app.get(
        ORDER BY id ASC`,
         [testType, kelompok, classId],
       );
-      return res.json({ success: true, data: rows });
+      // Acak urutan soal secara konsisten per siswa & jenis tes
+      const shuffled = shuffleForSeed(
+        rows,
+        `${req.user.id}:${testType}:ardulabs`,
+      );
+      return res.json({ success: true, data: shuffled });
     } catch (error) {
       console.error("Get student prepost questions error:", error);
       return res
