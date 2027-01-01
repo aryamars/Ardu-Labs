@@ -179,6 +179,8 @@
           document.getElementById("qActive").checked = !!q.is_active;
           document.getElementById("formTitle").textContent = "Edit Soal";
           formCard.classList.remove("hidden");
+          formCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          document.getElementById("qText").focus({ preventScroll: true });
         };
 
         window.deleteQ = async (id) => {
