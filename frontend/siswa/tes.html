@@ -439,8 +439,8 @@
 
           if (summary.pretest) {
             bPre.className =
-              "bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
-            bPre.textContent = "✓ Selesai";
+              "inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
+            bPre.innerHTML = `<i data-lucide="lock" class="w-3 h-3"></i> Selesai · Terkunci`;
             dPre.textContent = `Nilai: ${summary.pretest.score} (${summary.pretest.correct_count}/${summary.pretest.total_questions} benar)`;
           } else {
             bPre.className =
@@ -454,8 +454,8 @@
 
           if (summary.posttest) {
             bPost.className =
-              "bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
-            bPost.textContent = "✓ Selesai";
+              "inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded";
+            bPost.innerHTML = `<i data-lucide="lock" class="w-3 h-3"></i> Selesai · Terkunci`;
             dPost.textContent = `Nilai: ${summary.posttest.score} (${summary.posttest.correct_count}/${summary.posttest.total_questions} benar)`;
           } else if (summary.pretest) {
             bPost.className =
@@ -509,15 +509,20 @@
           const btnPanelSubmit = document.getElementById("btnSubmitFromPanel");
           const questions = questionsByType[activeType] || [];
           const attempt = summary[activeType];
+          const locked = Boolean(attempt);
           const isPostLocked = activeType === "posttest" && !summary.pretest;
 
-          if (isPostLocked || !questions.length) {
+          if (isPostLocked || locked || !questions.length) {
             grid.innerHTML = `<p class="col-span-full text-xs text-gray-400">${
               isPostLocked
                 ? "Posttest terkunci."
-                : "Belum ada soal tersedia."
+                : locked
+                  ? "Tes sudah dikumpulkan dan terkunci."
+                  : "Belum ada soal tersedia."
             }</p>`;
-            stats.textContent = "0 / 0 dijawab";
+            stats.textContent = locked
+              ? `${attempt.total_questions} / ${attempt.total_questions} dikumpulkan`
+              : "0 / 0 dijawab";
             btnPanelSubmit.classList.add("hidden");
             return;
           }
@@ -603,19 +608,35 @@
             return;
           }
 
+          if (locked) {
+            statusEl.innerHTML = `<i data-lucide="lock" class="w-3 h-3 inline-block mr-1"></i> Selesai · Terkunci (Skor ${attempt.score})`;
+            resEl.classList.remove("hidden");
+            resEl.innerHTML = `<b>${label} telah selesai dan terkunci.</b> Benar ${attempt.correct_count} dari ${attempt.total_questions} soal. Skor Anda: <b>${attempt.score}</b>.`;
+            qsEl.innerHTML = `
+              <div class="p-6 rounded-2xl bg-slate-950/45 border border-emerald-400/30 text-center space-y-2">
+                <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-emerald-500/20 text-emerald-300 mx-auto">
+                  <i data-lucide="lock" class="w-5 h-5"></i>
+                </div>
+                <p class="font-bold text-white text-base">${label} Sudah Dikumpulkan</p>
+                <p class="text-xs text-slate-300">Soal ${label} telah terkunci dan tidak dapat dikerjakan ulang. Anda dapat melihat hasil lengkap di halaman Nilai.</p>
+                <div class="pt-2">
+                  <a href="nilai.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Lihat Rekap Nilai &rarr;</a>
+                </div>
+              </div>
+            `;
+            controlsEl.classList.add("hidden");
+            progressWrap.classList.add("hidden");
+            autosaveBadge.classList.add("hidden");
+            renderGuruFeedback();
+            renderNavGrid();
+            if (typeof refreshLucideIcons === "function") refreshLucideIcons();
+            return;
+          }
+
           if (!questions.length) {
-            statusEl.textContent = locked
-              ? `✓ Selesai · Skor ${attempt.score}`
-              : "Belum Tersedia";
-            qsEl.innerHTML = locked
-              ? `<div class="p-5 rounded-xl bg-white/5 border border-white/10 text-gray-300 text-sm">Anda sudah menyelesaikan <b>${label}</b>.</div>`
-              : `<div class="p-6 rounded-xl bg-gray-50 border border-gray-200 text-gray-500 text-sm">Belum ada soal <b>${label}</b> yang aktif dari guru.</div>`;
-            if (locked) {
-              resEl.classList.remove("hidden");
-              resEl.innerHTML = `<b>${label} telah selesai.</b> Benar ${attempt.correct_count} dari ${attempt.total_questions} soal. Skor Anda: <b>${attempt.score}</b> (jawaban terkunci).`;
-            } else {
-              resEl.classList.add("hidden");
-            }
+            statusEl.textContent = "Belum Tersedia";
+            qsEl.innerHTML = `<div class="p-6 rounded-xl bg-gray-50 border border-gray-200 text-gray-500 text-sm">Belum ada soal <b>${label}</b> yang aktif dari guru.</div>`;
+            resEl.classList.add("hidden");
             controlsEl.classList.add("hidden");
             progressWrap.classList.add("hidden");
             autosaveBadge.classList.add("hidden");

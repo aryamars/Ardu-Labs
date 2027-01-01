@@ -4828,6 +4828,14 @@ app.get(
     try {
       await ensureResearchTables();
       const testType = String(req.query.type || "pretest").toLowerCase();
+
+      const [existingAttempt] = await db.execute(
+        `SELECT id FROM prepost_results WHERE user_id = $1 AND test_type = $2 LIMIT 1`,
+        [req.user.id, testType],
+      );
+      if (existingAttempt.length > 0) {
+        return res.json({ success: true, locked: true, data: [] });
+      }
       const [clsRows] = await db.execute(
         `SELECT c.id AS class_id, LOWER(COALESCE(c.kelompok::text, '')) AS kelompok
        FROM class_members cm

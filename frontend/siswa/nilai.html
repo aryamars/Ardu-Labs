@@ -279,22 +279,26 @@
               feedbackBox.innerHTML = "";
             }
           } else {
+            const pp = prepost_tests || {};
             const ct = control_tests || {};
-            const preHtml = ct.pretest
-              ? `<span class="font-semibold text-blue-600">${ct.pretest.score}</span> <span class="text-xs text-gray-500">(${ct.pretest.correct_count}/${ct.pretest.total_questions} benar)</span>`
+            const preRes = pp.pretest || ct.pretest || null;
+            const postRes = pp.posttest || ct.posttest || null;
+
+            const preHtml = preRes
+              ? `<span class="font-semibold text-blue-600">${preRes.score}</span> <span class="text-xs text-gray-500">(${preRes.correct_count}/${preRes.total_questions} benar)</span>`
               : `<span class="text-gray-400">Belum dikerjakan</span>`;
-            const postHtml = ct.posttest
-              ? `<span class="font-semibold text-blue-600">${ct.posttest.score}</span> <span class="text-xs text-gray-500">(${ct.posttest.correct_count}/${ct.posttest.total_questions} benar)</span>`
+            const postHtml = postRes
+              ? `<span class="font-semibold text-blue-600">${postRes.score}</span> <span class="text-xs text-gray-500">(${postRes.correct_count}/${postRes.total_questions} benar)</span>`
               : `<span class="text-gray-400">Belum dikerjakan</span>`;
 
             let finalCtrlHtml = `<span class="text-gray-400">Belum tersedia</span>`;
-            if (ct.pretest && ct.posttest) {
-              const avg = Math.round((Number(ct.pretest.score) + Number(ct.posttest.score)) / 2);
+            if (preRes && postRes) {
+              const avg = Math.round((Number(preRes.score) + Number(postRes.score)) / 2);
               finalCtrlHtml = `<span class="text-blue-700">${avg}</span>`;
-            } else if (ct.pretest) {
-              finalCtrlHtml = `<span class="text-blue-700">${ct.pretest.score} <span class="text-xs font-normal text-gray-500">(sementara dari Pretest)</span></span>`;
-            } else if (ct.posttest) {
-              finalCtrlHtml = `<span class="text-blue-700">${ct.posttest.score} <span class="text-xs font-normal text-gray-500">(sementara dari Posttest)</span></span>`;
+            } else if (preRes) {
+              finalCtrlHtml = `<span class="text-blue-700">${preRes.score} <span class="text-xs font-normal text-gray-500">(sementara dari Pretest)</span></span>`;
+            } else if (postRes) {
+              finalCtrlHtml = `<span class="text-blue-700">${postRes.score} <span class="text-xs font-normal text-gray-500">(sementara dari Posttest)</span></span>`;
             }
 
             rows.push(`
@@ -314,7 +318,33 @@
               </tr>
             `);
             rincianCard.classList.add("hidden");
-            feedbackBox.innerHTML = "";
+
+            const ctrlFeedbacks = [];
+            [
+              { key: "pretest", label: "Pretest", item: preRes },
+              { key: "posttest", label: "Posttest", item: postRes },
+            ].forEach(({ label, item }) => {
+              if (item?.feedback && String(item.feedback).trim()) {
+                ctrlFeedbacks.push({
+                  title: label,
+                  text: item.feedback,
+                  guru: item.guru_nama || "Guru Pengampu",
+                });
+              }
+            });
+            feedbackBox.innerHTML = ctrlFeedbacks.length
+              ? ctrlFeedbacks
+                  .map(
+                    (fb) => `
+                  <div class="bg-white rounded-xl shadow p-5">
+                    <h2 class="font-bold mb-2">Umpan balik: ${escapeHTMLGlobal(fb.title)}</h2>
+                    <p class="text-sm text-gray-600">${escapeHTMLGlobal(fb.text)}</p>
+                    <p class="text-xs text-gray-400 mt-2">Guru: ${escapeHTMLGlobal(fb.guru)}</p>
+                  </div>
+                `,
+                  )
+                  .join("")
+              : "";
           }
 
           tbody.innerHTML = rows.join("");
