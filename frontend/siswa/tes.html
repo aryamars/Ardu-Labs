@@ -16,24 +16,40 @@
     <div class="min-h-screen flex items-start">
       <div id="sidebar" data-active="tes"></div>
       <main class="min-w-0 flex-1 p-4 md:p-8">
-        <h1 class="text-2xl md:text-3xl font-bold text-gray-800">
-          Tes Evaluasi (Pretest &amp; Posttest)
-        </h1>
-        <p class="text-gray-500 mt-1 mb-6">
-          Kerjakan Pretest dan Posttest secara bertahap (1 kali pengerjaan,
-          jawaban terkunci setelah dikirim).
-        </p>
+        <!-- HEADER -->
+        <div
+          class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6"
+        >
+          <div class="min-w-0">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800">
+              Tes Evaluasi (Pretest &amp; Posttest)
+            </h1>
+            <p class="text-sm text-gray-500 mt-1">
+              Kerjakan satu soal per tampilan. Jawaban otomatis tersimpan dan
+              masih bisa diganti sebelum Anda mengumpulkan semua jawaban.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="btnToggleNavPanel"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border border-white/20 bg-white/10 hover:bg-white/15 text-white transition shrink-0 self-start sm:self-auto"
+          >
+            <i data-lucide="panel-right-close" class="w-4 h-4"></i>
+            <span id="toggleNavLabel">Sembunyikan Daftar Soal</span>
+          </button>
+        </div>
 
         <div
           id="tesErrorBanner"
-          class="hidden mb-5 max-w-3xl p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700"
+          class="hidden mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700"
         ></div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mb-6">
+        <!-- PEMILIH PRETEST / POSTTEST -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <button
             type="button"
             id="cardPretest"
-            class="text-left bg-white rounded-xl shadow-sm border border-blue-200 p-5 hover:shadow-md transition"
+            class="text-left bg-white rounded-2xl shadow-sm border border-blue-200 p-5 hover:shadow-md transition"
           >
             <span
               id="badgePretest"
@@ -48,7 +64,7 @@
           <button
             type="button"
             id="cardPosttest"
-            class="text-left bg-white rounded-xl shadow-sm border border-gray-200 p-5 hover:shadow-md transition"
+            class="text-left bg-white rounded-2xl shadow-sm border border-gray-200 p-5 hover:shadow-md transition"
           >
             <span
               id="badgePosttest"
@@ -62,51 +78,185 @@
           </button>
         </div>
 
-        <form id="tf" class="bg-white rounded-xl shadow p-6 max-w-3xl text-sm">
-          <div
-            class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b"
+        <!-- AREA UTAMA: KARTU SOAL FOKUS + BAR NAVIGASI KANAN -->
+        <div class="flex flex-col xl:flex-row items-start gap-5">
+          <!-- KOLOM SOAL (1 SOAL PER TAMPILAN) -->
+          <section class="min-w-0 flex-1 w-full">
+            <form
+              id="tf"
+              class="bg-white rounded-2xl shadow-sm border border-white/15 p-5 md:p-7 space-y-5"
+            >
+              <!-- Bar Atas Kartu Soal -->
+              <div
+                class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/15"
+              >
+                <div class="min-w-0">
+                  <h2
+                    id="activeTestTitle"
+                    class="font-bold text-lg md:text-xl text-gray-800"
+                  >
+                    Pretest
+                  </h2>
+                  <p id="activeTestSubtitle" class="text-xs text-gray-500 mt-0.5">
+                    Pilih satu jawaban paling tepat.
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <span
+                    id="autosaveBadge"
+                    class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"
+                    >Tersimpan otomatis</span
+                  >
+                  <span
+                    id="activeTestStatus"
+                    class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700"
+                    >Memuat...</span
+                  >
+                </div>
+              </div>
+
+              <!-- Progress Bar Tipis -->
+              <div id="progressWrap" class="hidden space-y-1.5">
+                <div
+                  class="flex items-center justify-between text-xs text-gray-400"
+                >
+                  <span id="progressText">0 dari 0 soal terjawab</span>
+                  <span id="questionCounter">Soal 1 / 1</span>
+                </div>
+                <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                  <div
+                    id="progressBar"
+                    class="h-full bg-sky-400 transition-all duration-300"
+                    style="width: 0%"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Alert Hasil Terkunci -->
+              <div
+                id="res"
+                class="hidden p-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm"
+              ></div>
+
+              <!-- Feedback Guru -->
+              <div
+                id="guruFeedbackBox"
+                class="hidden p-4 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 text-sm"
+              ></div>
+
+              <!-- Container 1 Soal Aktif -->
+              <div id="qs" class="min-h-[220px]">
+                <p class="text-gray-400 text-sm">Memuat daftar soal...</p>
+              </div>
+
+              <!-- Navigasi Soal: Sebelumnya / Selanjutnya / Kumpulkan -->
+              <div
+                id="questionControls"
+                class="hidden pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    id="btnPrevQ"
+                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold border border-white/20 bg-white/10 hover:bg-white/20 text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  >
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    Sebelumnya
+                  </button>
+                  <button
+                    type="button"
+                    id="btnNextQ"
+                    class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  >
+                    Selanjutnya
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    id="btnSubmitTes"
+                    class="hidden inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-5 rounded-xl text-sm transition border border-emerald-400/40"
+                  >
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    Kumpulkan Jawaban
+                  </button>
+                  <a
+                    href="nilai.html"
+                    class="text-xs font-semibold text-blue-600 hover:underline whitespace-nowrap"
+                    >Lihat Rekap Nilai &rarr;</a
+                  >
+                </div>
+              </div>
+            </form>
+          </section>
+
+          <!-- BAR NAVIGASI NOMOR SOAL DI SAMPING KANAN (COLLAPSIBLE) -->
+          <aside
+            id="questionNavPanel"
+            class="w-full xl:w-72 shrink-0 xl:sticky xl:top-6 bg-white rounded-2xl shadow-sm border border-white/15 p-5 space-y-4"
           >
-            <div>
-              <h2 id="activeTestTitle" class="font-bold text-lg text-gray-800">
-                Pretest
-              </h2>
-              <p id="activeTestSubtitle" class="text-xs text-gray-500">
-                Jawab seluruh soal berikut dengan teliti.
-              </p>
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/15">
+              <div>
+                <h3 class="text-sm font-bold text-white">Navigasi Soal</h3>
+                <p id="navPanelStats" class="text-[11px] text-gray-400 mt-0.5">
+                  0 / 0 dijawab
+                </p>
+              </div>
+              <button
+                type="button"
+                id="btnHideNavPanelInner"
+                title="Sembunyikan bar navigasi"
+                class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
+              >
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
             </div>
-            <span
-              id="activeTestStatus"
-              class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700"
-            >Memuat...</span>
-          </div>
-          <div id="qs" class="space-y-4">
-            <p class="text-gray-400">Memuat daftar soal...</p>
-          </div>
-          <div
-            id="res"
-            class="hidden mt-4 p-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-sm"
-          ></div>
-          <div
-            id="guruFeedbackBox"
-            class="hidden mt-4 p-4 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 text-sm"
-          ></div>
-          <div class="mt-5 flex flex-wrap items-center gap-3">
+
+            <!-- Grid Nomor Soal -->
+            <div
+              id="questionNavGrid"
+              class="grid grid-cols-5 sm:grid-cols-8 xl:grid-cols-5 gap-2"
+            ></div>
+
+            <!-- Legenda Warna -->
+            <div
+              class="pt-3 border-t border-white/10 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-gray-300"
+            >
+              <div class="flex items-center gap-1.5">
+                <span
+                  class="w-3.5 h-3.5 rounded bg-slate-500/40 border border-slate-400/50 inline-block"
+                ></span>
+                <span>Belum</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span
+                  class="w-3.5 h-3.5 rounded bg-sky-500 shadow-[0_0_8px_rgba(56,189,248,0.8)] inline-block"
+                ></span>
+                <span>Sudah dijawab</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span
+                  class="w-3.5 h-3.5 rounded bg-transparent ring-2 ring-white inline-block"
+                ></span>
+                <span>Sedang dibuka</span>
+              </div>
+            </div>
+
             <button
-              type="submit"
-              id="btnSubmitTes"
-              class="hidden bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-6 rounded-xl transition"
+              type="button"
+              id="btnSubmitFromPanel"
+              class="hidden w-full inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl text-xs transition border border-emerald-400/40"
             >
-              Kirim Jawaban
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              Kumpulkan Semua Jawaban
             </button>
-            <a
-              href="nilai.html"
-              class="text-xs font-semibold text-blue-600 hover:underline"
-              >Lihat Rekap Nilai &rarr;</a
-            >
-          </div>
-        </form>
+          </aside>
+        </div>
       </main>
     </div>
+
     <script src="../assets/js/script.js"></script>
     <script>
       (async function initPrepostTesPage() {
@@ -116,10 +266,57 @@
           return;
         }
 
+        const currentUser = getLoggedInUser();
+        const userKey = currentUser?.id ? String(currentUser.id) : "anon";
         const LETTERS = ["A", "B", "C", "D"];
+
         let questionsByType = { pretest: [], posttest: [] };
         let summary = { pretest: null, posttest: null };
+        let draftAnswers = { pretest: {}, posttest: {} };
         let activeType = "pretest";
+        let currentIndex = 0;
+        let navPanelHidden = false;
+        let autosaveTimer = null;
+
+        function storageKey(type) {
+          return `ardulabs_tes_draft_${userKey}_${type}`;
+        }
+
+        function loadDraft(type) {
+          try {
+            const raw = localStorage.getItem(storageKey(type));
+            if (!raw) return {};
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === "object" ? parsed : {};
+          } catch (e) {
+            return {};
+          }
+        }
+
+        function saveDraft(type) {
+          try {
+            localStorage.setItem(
+              storageKey(type),
+              JSON.stringify(draftAnswers[type] || {}),
+            );
+            const badge = document.getElementById("autosaveBadge");
+            if (badge) {
+              badge.classList.remove("hidden");
+              badge.textContent = "Tersimpan otomatis";
+              clearTimeout(autosaveTimer);
+              autosaveTimer = setTimeout(() => {
+                badge.textContent = "Draft tersimpan";
+              }, 1600);
+            }
+          } catch (e) {}
+        }
+
+        function clearDraft(type) {
+          try {
+            localStorage.removeItem(storageKey(type));
+          } catch (e) {}
+          draftAnswers[type] = {};
+        }
 
         function esc(s) {
           return String(s ?? "").replace(
@@ -147,6 +344,51 @@
           }
         }
 
+        function parseSavedAnswers(attempt) {
+          if (!attempt?.answers_json) return {};
+          try {
+            const parsed =
+              typeof attempt.answers_json === "string"
+                ? JSON.parse(attempt.answers_json)
+                : attempt.answers_json;
+            return parsed && typeof parsed === "object" ? parsed : {};
+          } catch (e) {
+            return {};
+          }
+        }
+
+        function getActiveAnswerMap() {
+          const attempt = summary[activeType];
+          if (attempt) return parseSavedAnswers(attempt);
+          return draftAnswers[activeType] || {};
+        }
+
+        function getAnswerForQuestion(ansMap, q, idx) {
+          if (Array.isArray(ansMap)) {
+            return LETTERS[ansMap[idx]] || "";
+          }
+          return String(ansMap[q.id] || "").toUpperCase();
+        }
+
+        function setNavPanelVisibility(hidden) {
+          navPanelHidden = hidden;
+          const panel = document.getElementById("questionNavPanel");
+          const label = document.getElementById("toggleNavLabel");
+          const btn = document.getElementById("btnToggleNavPanel");
+          panel.classList.toggle("hidden", hidden);
+          label.textContent = hidden
+            ? "Tampilkan Daftar Soal"
+            : "Sembunyikan Daftar Soal";
+          const iconEl = btn.querySelector("i");
+          if (iconEl) {
+            iconEl.setAttribute(
+              "data-lucide",
+              hidden ? "panel-right-open" : "panel-right-close",
+            );
+          }
+          if (typeof refreshLucideIcons === "function") refreshLucideIcons();
+        }
+
         async function loadSummary() {
           const res = await fetch(apiUrl("/api/prepost/summary"), {
             headers: { Authorization: `Bearer ${token}` },
@@ -171,9 +413,7 @@
         async function loadQuestionsFromDB(type) {
           const res = await fetch(
             apiUrl(`/api/prepost/questions?type=${encodeURIComponent(type)}`),
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
+            { headers: { Authorization: `Bearer ${token}` } },
           );
           if (res.status === 401 || res.status === 403) {
             sessionStorage.clear();
@@ -233,9 +473,17 @@
           }
 
           document.getElementById("cardPretest").className =
-            `text-left bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition border-2 ${activeType === "pretest" ? "border-blue-500" : "border-gray-100"}`;
+            `text-left bg-white rounded-2xl shadow-sm p-5 hover:shadow-md transition border-2 ${
+              activeType === "pretest"
+                ? "border-sky-400"
+                : "border-white/10"
+            }`;
           document.getElementById("cardPosttest").className =
-            `text-left bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition border-2 ${activeType === "posttest" ? "border-blue-500" : "border-gray-100"}`;
+            `text-left bg-white rounded-2xl shadow-sm p-5 hover:shadow-md transition border-2 ${
+              activeType === "posttest"
+                ? "border-indigo-400"
+                : "border-white/10"
+            }`;
           if (typeof refreshLucideIcons === "function") refreshLucideIcons();
         }
 
@@ -255,149 +503,258 @@
           }
         }
 
-        function renderQuestions() {
+        function renderNavGrid() {
+          const grid = document.getElementById("questionNavGrid");
+          const stats = document.getElementById("navPanelStats");
+          const btnPanelSubmit = document.getElementById("btnSubmitFromPanel");
+          const questions = questionsByType[activeType] || [];
+          const attempt = summary[activeType];
+          const isPostLocked = activeType === "posttest" && !summary.pretest;
+
+          if (isPostLocked || !questions.length) {
+            grid.innerHTML = `<p class="col-span-full text-xs text-gray-400">${
+              isPostLocked
+                ? "Posttest terkunci."
+                : "Belum ada soal tersedia."
+            }</p>`;
+            stats.textContent = "0 / 0 dijawab";
+            btnPanelSubmit.classList.add("hidden");
+            return;
+          }
+
+          const ansMap = getActiveAnswerMap();
+          let answeredCount = 0;
+
+          grid.innerHTML = questions
+            .map((q, idx) => {
+              const val = getAnswerForQuestion(ansMap, q, idx);
+              const isAnswered = Boolean(val);
+              if (isAnswered) answeredCount++;
+              const isCurrent = idx === currentIndex;
+
+              // Belum mengerjakan: abu-abu; Sudah dikerjakan: menyala biru
+              const colorClass = isAnswered
+                ? "bg-sky-500 text-white border-sky-300 shadow-[0_0_12px_rgba(56,189,248,0.75)] hover:bg-sky-400"
+                : "bg-slate-600/45 text-slate-200 border-slate-400/35 hover:bg-slate-500/60";
+              const ringClass = isCurrent ? "ring-2 ring-white ring-offset-2 ring-offset-slate-900" : "";
+
+              return `
+                <button
+                  type="button"
+                  data-jump-index="${idx}"
+                  title="Soal ${idx + 1}${isAnswered ? ` (Dijawab: ${val})` : " (Belum dijawab)"}"
+                  class="h-10 rounded-xl border text-xs font-bold transition ${colorClass} ${ringClass}"
+                >
+                  ${idx + 1}
+                </button>
+              `;
+            })
+            .join("");
+
+          stats.textContent = `${answeredCount} / ${questions.length} dijawab`;
+
+          const pct = Math.round((answeredCount / questions.length) * 100);
+          document.getElementById("progressText").textContent =
+            `${answeredCount} dari ${questions.length} soal terjawab`;
+          document.getElementById("questionCounter").textContent =
+            `Soal ${currentIndex + 1} / ${questions.length}`;
+          document.getElementById("progressBar").style.width = `${pct}%`;
+
+          btnPanelSubmit.classList.toggle("hidden", Boolean(attempt));
+        }
+
+        function renderCurrentQuestion() {
           const attempt = summary[activeType];
           const questions = questionsByType[activeType] || [];
           const isPostLocked = activeType === "posttest" && !summary.pretest;
           const label = activeType === "pretest" ? "Pretest" : "Posttest";
+          const locked = Boolean(attempt);
 
           document.getElementById("activeTestTitle").textContent =
             questions.length > 0
               ? `${label} (${questions.length} Soal)`
               : label;
-          document.getElementById("activeTestSubtitle").textContent =
-            questions.length > 0
-              ? `Jawab seluruh ${questions.length} soal berikut dengan teliti.`
+          document.getElementById("activeTestSubtitle").textContent = locked
+            ? "Jawaban sudah dikumpulkan dan terkunci."
+            : questions.length > 0
+              ? "Fokus satu soal. Jawaban tersimpan otomatis dan bisa diganti sebelum dikirim."
               : "Daftar soal akan tampil saat guru sudah mengaktifkan soal.";
 
           const statusEl = document.getElementById("activeTestStatus");
           const qsEl = document.getElementById("qs");
           const resEl = document.getElementById("res");
-          const btnEl = document.getElementById("btnSubmitTes");
+          const controlsEl = document.getElementById("questionControls");
+          const progressWrap = document.getElementById("progressWrap");
+          const autosaveBadge = document.getElementById("autosaveBadge");
+          const btnSubmit = document.getElementById("btnSubmitTes");
+          const btnPrev = document.getElementById("btnPrevQ");
+          const btnNext = document.getElementById("btnNextQ");
 
           if (isPostLocked) {
             statusEl.innerHTML = `<i data-lucide="lock" class="w-3 h-3 inline-block mr-1"></i> Terkunci`;
             qsEl.innerHTML = `<div class="p-6 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm">Posttest masih terkunci. Silakan selesaikan <b>Pretest</b> terlebih dahulu.</div>`;
             resEl.classList.add("hidden");
-            btnEl.classList.add("hidden");
+            controlsEl.classList.add("hidden");
+            progressWrap.classList.add("hidden");
+            autosaveBadge.classList.add("hidden");
             renderGuruFeedback();
+            renderNavGrid();
             if (typeof refreshLucideIcons === "function") refreshLucideIcons();
             return;
           }
 
-          let savedAnswers = {};
-          if (attempt?.answers_json) {
-            try {
-              const parsed =
-                typeof attempt.answers_json === "string"
-                  ? JSON.parse(attempt.answers_json)
-                  : attempt.answers_json;
-              if (parsed && typeof parsed === "object") {
-                savedAnswers = parsed;
-              }
-            } catch (e) {
-              savedAnswers = {};
-            }
-          }
-
-          const locked = Boolean(attempt);
-          statusEl.textContent = locked
-            ? `✓ Selesai · Skor ${attempt.score}`
-            : questions.length > 0
-              ? "Belum Dikerjakan"
+          if (!questions.length) {
+            statusEl.textContent = locked
+              ? `✓ Selesai · Skor ${attempt.score}`
               : "Belum Tersedia";
-
-          if (!questions.length && !locked) {
-            qsEl.innerHTML = `<div class="p-6 rounded-xl bg-gray-50 border border-gray-200 text-gray-500 text-sm">Belum ada soal <b>${label}</b> yang aktif dari guru.</div>`;
-            resEl.classList.add("hidden");
-            btnEl.classList.add("hidden");
+            qsEl.innerHTML = locked
+              ? `<div class="p-5 rounded-xl bg-white/5 border border-white/10 text-gray-300 text-sm">Anda sudah menyelesaikan <b>${label}</b>.</div>`
+              : `<div class="p-6 rounded-xl bg-gray-50 border border-gray-200 text-gray-500 text-sm">Belum ada soal <b>${label}</b> yang aktif dari guru.</div>`;
+            if (locked) {
+              resEl.classList.remove("hidden");
+              resEl.innerHTML = `<b>${label} telah selesai.</b> Benar ${attempt.correct_count} dari ${attempt.total_questions} soal. Skor Anda: <b>${attempt.score}</b> (jawaban terkunci).`;
+            } else {
+              resEl.classList.add("hidden");
+            }
+            controlsEl.classList.add("hidden");
+            progressWrap.classList.add("hidden");
+            autosaveBadge.classList.add("hidden");
             renderGuruFeedback();
+            renderNavGrid();
             return;
           }
 
-          qsEl.innerHTML = questions
-            .map((q, i) => {
-              const opts = [q.opsi_a, q.opsi_b, q.opsi_c, q.opsi_d];
-              const savedVal = Array.isArray(savedAnswers)
-                ? LETTERS[savedAnswers[i]]
-                : savedAnswers[q.id];
-              return `
-                <div class="p-4 rounded-xl border border-gray-100 bg-gray-50/50">
-                  <p class="font-medium text-gray-800 mb-2">${i + 1}. ${esc(q.pertanyaan)}</p>
-                  ${opts
-                    .map((o, j) => {
-                      const letter = LETTERS[j];
-                      const checked =
-                        String(savedVal || "").toUpperCase() === letter
-                          ? "checked"
-                          : "";
-                      const disabled = locked ? "disabled" : "";
-                      return `
-                        <label class="flex items-center p-2.5 bg-white border rounded-lg mb-1.5 ${
-                          locked
-                            ? "opacity-80 cursor-not-allowed"
-                            : "hover:bg-blue-50/40 cursor-pointer"
-                        }">
-                          <input type="radio" name="q_${q.id}" value="${letter}" ${checked} ${disabled} class="mr-2.5">
-                          <span>${letter}. ${esc(o)}</span>
-                        </label>
-                      `;
-                    })
-                    .join("")}
-                </div>
-              `;
-            })
-            .join("");
+          if (currentIndex < 0) currentIndex = 0;
+          if (currentIndex >= questions.length)
+            currentIndex = questions.length - 1;
+
+          const q = questions[currentIndex];
+          const ansMap = getActiveAnswerMap();
+          const selectedVal = getAnswerForQuestion(ansMap, q, currentIndex);
+          const opts = [q.opsi_a, q.opsi_b, q.opsi_c, q.opsi_d];
+
+          statusEl.textContent = locked
+            ? `✓ Selesai · Skor ${attempt.score}`
+            : "Sedang Dikerjakan";
+
+          progressWrap.classList.remove("hidden");
+          controlsEl.classList.remove("hidden");
+          autosaveBadge.classList.toggle("hidden", locked);
 
           if (locked) {
             resEl.classList.remove("hidden");
             resEl.innerHTML = `<b>${label} telah selesai.</b> Benar ${attempt.correct_count} dari ${attempt.total_questions} soal. Skor Anda: <b>${attempt.score}</b> (jawaban terkunci).`;
-            btnEl.classList.add("hidden");
           } else {
             resEl.classList.add("hidden");
-            btnEl.classList.remove("hidden");
-            btnEl.disabled = false;
-            btnEl.textContent = `Kirim Jawaban ${label}`;
           }
 
+          qsEl.innerHTML = `
+            <div class="space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                  Soal Nomor ${currentIndex + 1} dari ${questions.length}
+                </span>
+                ${
+                  q.poin
+                    ? `<span class="text-xs text-gray-400">Poin: ${esc(q.poin)}</span>`
+                    : ""
+                }
+              </div>
+
+              <div class="p-4 md:p-5 rounded-2xl bg-slate-950/45 border border-white/10">
+                <div class="text-base md:text-lg font-medium text-white whitespace-pre-line break-words leading-relaxed">${esc(q.pertanyaan)}</div>
+              </div>
+
+              <div class="space-y-2.5">
+                ${opts
+                  .map((o, j) => {
+                    const letter = LETTERS[j];
+                    const isChecked = selectedVal === letter;
+                    return `
+                      <label class="flex items-start gap-3 p-3.5 md:p-4 rounded-xl border transition ${
+                        locked
+                          ? isChecked
+                            ? "border-sky-400 bg-sky-500/15 cursor-not-allowed"
+                            : "border-white/10 bg-white/5 opacity-75 cursor-not-allowed"
+                          : isChecked
+                            ? "border-sky-400 bg-sky-500/20 shadow-[0_0_12px_rgba(56,189,248,0.28)] cursor-pointer"
+                            : "border-white/15 bg-white/5 hover:bg-white/10 cursor-pointer"
+                      }">
+                        <input
+                          type="radio"
+                          name="current_q"
+                          value="${letter}"
+                          data-qid="${q.id}"
+                          ${isChecked ? "checked" : ""}
+                          ${locked ? "disabled" : ""}
+                          class="mt-1 shrink-0 accent-sky-400"
+                        />
+                        <div class="min-w-0 flex-1">
+                          <span class="font-bold text-sky-300 mr-1.5">${letter}.</span>
+                          <span class="text-slate-100 whitespace-pre-line break-words leading-relaxed">${esc(o)}</span>
+                        </div>
+                      </label>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `;
+
+          btnPrev.disabled = currentIndex === 0;
+          btnNext.disabled = currentIndex >= questions.length - 1;
+
+          // Tampilkan tombol Kumpulkan di soal terakhir (selama belum terkunci)
+          btnSubmit.classList.toggle(
+            "hidden",
+            locked || currentIndex !== questions.length - 1,
+          );
+          btnSubmit.disabled = false;
+
           renderGuruFeedback();
+          renderNavGrid();
+          if (typeof refreshLucideIcons === "function") refreshLucideIcons();
         }
 
-        async function switchTab(type) {
-          activeType = type;
-          updateCards();
-          renderQuestions();
-        }
-
-        document.getElementById("cardPretest").onclick = () =>
-          switchTab("pretest");
-        document.getElementById("cardPosttest").onclick = () =>
-          switchTab("posttest");
-
-        document.getElementById("tf").onsubmit = async (e) => {
-          e.preventDefault();
+        async function submitActiveTest() {
+          const attempt = summary[activeType];
+          if (attempt) return;
           const questions = questionsByType[activeType] || [];
           if (!questions.length) {
             alert("Belum ada soal yang dapat dikirim.");
             return;
           }
 
-          const answers = {};
+          const answers = draftAnswers[activeType] || {};
+          const unanswered = [];
           for (let i = 0; i < questions.length; i++) {
-            const q = questions[i];
-            const picked = document.querySelector(
-              `input[name="q_${q.id}"]:checked`,
-            );
-            if (!picked) {
-              alert(`Jawab semua soal dulu (nomor ${i + 1} belum dijawab).`);
-              return;
-            }
-            answers[q.id] = picked.value;
+            if (!answers[questions[i].id]) unanswered.push(i + 1);
           }
 
-          const btn = document.getElementById("btnSubmitTes");
-          btn.disabled = true;
-          btn.textContent = "Menyimpan...";
+          if (unanswered.length > 0) {
+            currentIndex = unanswered[0] - 1;
+            renderCurrentQuestion();
+            alert(
+              `Masih ada ${unanswered.length} soal belum dijawab (contoh: nomor ${unanswered.slice(0, 5).join(", ")}). Lengkapi semua jawaban terlebih dahulu.`,
+            );
+            return;
+          }
+
+          const label = activeType === "pretest" ? "Pretest" : "Posttest";
+          if (
+            !confirm(
+              `Kumpulkan semua jawaban ${label}? Setelah dikumpulkan, jawaban akan terkunci dan tidak dapat diubah lagi.`,
+            )
+          ) {
+            return;
+          }
+
+          const btnSubmit = document.getElementById("btnSubmitTes");
+          const btnPanel = document.getElementById("btnSubmitFromPanel");
+          btnSubmit.disabled = true;
+          btnPanel.disabled = true;
+          btnSubmit.textContent = "Menyimpan...";
+          btnPanel.textContent = "Menyimpan...";
 
           try {
             const res = await fetch(apiUrl("/api/prepost/submit"), {
@@ -416,15 +773,83 @@
               throw new Error(data.message || "Gagal menyimpan hasil tes.");
             }
 
+            clearDraft(activeType);
             await loadSummary();
             updateCards();
-            renderQuestions();
+            renderCurrentQuestion();
           } catch (err) {
             alert(err.message);
-            btn.disabled = false;
-            btn.textContent = `Kirim Jawaban ${activeType === "pretest" ? "Pretest" : "Posttest"}`;
+          } finally {
+            btnSubmit.disabled = false;
+            btnPanel.disabled = false;
+            btnSubmit.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> Kumpulkan Jawaban`;
+            btnPanel.innerHTML = `<i data-lucide="send" class="w-3.5 h-3.5"></i> Kumpulkan Semua Jawaban`;
+            if (typeof refreshLucideIcons === "function") refreshLucideIcons();
+          }
+        }
+
+        function switchTab(type) {
+          activeType = type;
+          currentIndex = 0;
+          updateCards();
+          renderCurrentQuestion();
+        }
+
+        // Event bindings
+        document.getElementById("cardPretest").onclick = () =>
+          switchTab("pretest");
+        document.getElementById("cardPosttest").onclick = () =>
+          switchTab("posttest");
+
+        document.getElementById("btnToggleNavPanel").onclick = () =>
+          setNavPanelVisibility(!navPanelHidden);
+        document.getElementById("btnHideNavPanelInner").onclick = () =>
+          setNavPanelVisibility(true);
+
+        document.getElementById("btnPrevQ").onclick = () => {
+          if (currentIndex > 0) {
+            currentIndex--;
+            renderCurrentQuestion();
           }
         };
+        document.getElementById("btnNextQ").onclick = () => {
+          const questions = questionsByType[activeType] || [];
+          if (currentIndex < questions.length - 1) {
+            currentIndex++;
+            renderCurrentQuestion();
+          }
+        };
+
+        // Jump via right sidebar grid
+        document.getElementById("questionNavGrid").onclick = (e) => {
+          const btn = e.target.closest("[data-jump-index]");
+          if (!btn) return;
+          currentIndex = Number(btn.dataset.jumpIndex);
+          renderCurrentQuestion();
+        };
+
+        // Auto-save on radio change
+        document.getElementById("qs").onchange = (e) => {
+          const input = e.target.closest('input[name="current_q"]');
+          if (!input || summary[activeType]) return;
+          const qid = input.dataset.qid;
+          if (!draftAnswers[activeType]) draftAnswers[activeType] = {};
+          draftAnswers[activeType][qid] = input.value;
+          saveDraft(activeType);
+          renderCurrentQuestion();
+        };
+
+        document.getElementById("tf").onsubmit = async (e) => {
+          e.preventDefault();
+          await submitActiveTest();
+        };
+        document.getElementById("btnSubmitFromPanel").onclick = async () => {
+          await submitActiveTest();
+        };
+
+        // Load drafts + remote data
+        draftAnswers.pretest = loadDraft("pretest");
+        draftAnswers.posttest = loadDraft("posttest");
 
         try {
           await Promise.all([
@@ -435,8 +860,9 @@
           if (summary.pretest && !summary.posttest) {
             activeType = "posttest";
           }
+          currentIndex = 0;
           updateCards();
-          renderQuestions();
+          renderCurrentQuestion();
         } catch (err) {
           showError(err.message || "Gagal memuat halaman tes.");
           document.getElementById("qs").innerHTML =

@@ -11,46 +11,87 @@
     />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="../assets/css/style.css" />
-    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   </head>
   <body>
     <div class="min-h-screen flex items-start">
       <div id="sidebar" data-role="guru" data-active="kelola-tes"></div>
       <main class="min-w-0 flex-1 p-4 md:p-8">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-          <div>
+          <div class="min-w-0">
             <h1 class="text-2xl md:text-3xl font-bold text-gray-800">
               Kelola Soal Pretest &amp; Posttest
             </h1>
-            <p class="text-sm text-gray-500">
-              Buat, edit, dan atur soal evaluasi untuk kelas Eksperimen &amp; Kontrol.
+            <p class="text-sm text-gray-500 mt-1">
+              Daftar soal dipisahkan antara <strong>Pretest</strong> dan
+              <strong>Posttest</strong> agar mudah dikelola dan tidak bercampur.
             </p>
           </div>
           <button
             type="button"
             id="btnAddQuestion"
-            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition"
+            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shrink-0"
           >
             + Tambah Soal
           </button>
         </div>
 
-        <div id="questionFormCard" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-6">
-          <h2 id="formTitle" class="text-lg font-bold text-gray-800 mb-4">Tambah Soal</h2>
+        <!-- TAB PEMISAH PRETEST VS POSTTEST -->
+        <div
+          class="flex flex-wrap items-center gap-2 mb-6 border-b border-white/15 pb-3"
+          role="tablist"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tabPretest"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white transition"
+          >
+            <span>Pretest</span>
+            <span
+              id="countPretest"
+              class="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white"
+              >0</span
+            >
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tabPosttest"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/10 border border-white/15 text-gray-200 hover:bg-white/15 transition"
+          >
+            <span>Posttest</span>
+            <span
+              id="countPosttest"
+              class="px-2 py-0.5 rounded-full text-xs bg-white/10 text-gray-300"
+              >0</span
+            >
+          </button>
+        </div>
+
+        <!-- FORM TAMBAH / EDIT SOAL -->
+        <div
+          id="questionFormCard"
+          class="hidden bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-6 scroll-mt-6"
+        >
+          <h2 id="formTitle" class="text-lg font-bold text-gray-800 mb-4">
+            Tambah Soal
+          </h2>
           <form id="questionForm" class="space-y-4 text-sm">
             <input type="hidden" id="qId" />
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
-                <label class="block font-medium text-gray-700 mb-1">Jenis Tes</label>
+                <label class="block font-medium text-gray-700 mb-1"
+                  >Jenis Tes</label
+                >
                 <select id="qType" class="field">
                   <option value="pretest">Pretest</option>
                   <option value="posttest">Posttest</option>
                 </select>
               </div>
               <div>
-                <label class="block font-medium text-gray-700 mb-1">Target Kelompok</label>
+                <label class="block font-medium text-gray-700 mb-1"
+                  >Target Kelompok</label
+                >
                 <select id="qTarget" class="field">
                   <option value="all">Semua (Eksperimen &amp; Kontrol)</option>
                   <option value="eksperimen">Khusus Eksperimen</option>
@@ -58,7 +99,9 @@
                 </select>
               </div>
               <div>
-                <label class="block font-medium text-gray-700 mb-1">Kunci Jawaban</label>
+                <label class="block font-medium text-gray-700 mb-1"
+                  >Kunci Jawaban</label
+                >
                 <select id="qKey" class="field">
                   <option value="A">A</option>
                   <option value="B">B</option>
@@ -68,34 +111,91 @@
               </div>
               <div>
                 <label class="block font-medium text-gray-700 mb-1">Poin</label>
-                <input type="number" id="qPoin" value="5" min="1" class="field" />
+                <input
+                  type="number"
+                  id="qPoin"
+                  value="5"
+                  min="1"
+                  class="field"
+                />
               </div>
             </div>
             <div>
-              <label class="block font-medium text-gray-700 mb-1">Pertanyaan</label>
-              <textarea id="qText" rows="2" class="field" required placeholder="Tulis pertanyaan..."></textarea>
+              <label class="block font-medium text-gray-700 mb-1"
+                >Pertanyaan (Enter akan tetap dipertahankan saat tampil di
+                siswa)</label
+              >
+              <textarea
+                id="qText"
+                rows="4"
+                class="field"
+                required
+                placeholder="Tulis pertanyaan... (gunakan Enter untuk baris baru / potongan kode)"
+              ></textarea>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <input type="text" id="qA" class="field" required placeholder="Opsi A" />
-              <input type="text" id="qB" class="field" required placeholder="Opsi B" />
-              <input type="text" id="qC" class="field" required placeholder="Opsi C" />
-              <input type="text" id="qD" class="field" required placeholder="Opsi D" />
+              <input
+                type="text"
+                id="qA"
+                class="field"
+                required
+                placeholder="Opsi A"
+              />
+              <input
+                type="text"
+                id="qB"
+                class="field"
+                required
+                placeholder="Opsi B"
+              />
+              <input
+                type="text"
+                id="qC"
+                class="field"
+                required
+                placeholder="Opsi C"
+              />
+              <input
+                type="text"
+                id="qD"
+                class="field"
+                required
+                placeholder="Opsi D"
+              />
             </div>
             <div class="flex items-center gap-2">
               <input type="checkbox" id="qActive" checked class="w-4 h-4" />
-              <label for="qActive" class="text-gray-700">Aktif (dapat dikerjakan siswa)</label>
+              <label for="qActive" class="text-gray-700"
+                >Aktif (dapat dikerjakan siswa)</label
+              >
             </div>
-            <div class="flex gap-2">
-              <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg">
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg"
+              >
                 Simpan Soal
               </button>
-              <button type="button" id="btnCancelForm" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-5 py-2 rounded-lg">
+              <button
+                type="button"
+                id="btnCancelForm"
+                class="bg-white/10 hover:bg-white/20 text-gray-200 font-semibold px-5 py-2 rounded-lg border border-white/15"
+              >
                 Batal
               </button>
             </div>
           </form>
         </div>
 
+        <!-- HEADER SECTION TAB AKTIF -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 id="sectionHeading" class="text-lg font-bold text-gray-800">
+            Daftar Soal Pretest
+          </h2>
+          <span id="sectionSubtitle" class="text-xs text-gray-500"></span>
+        </div>
+
+        <!-- DAFTAR SOAL TAB AKTIF -->
         <div id="questionList" class="space-y-3 text-sm">
           <p class="text-gray-400">Memuat daftar soal...</p>
         </div>
@@ -110,61 +210,157 @@
           window.location.href = "../index.html";
           return;
         }
+
         const listEl = document.getElementById("questionList");
         const formCard = document.getElementById("questionFormCard");
         const form = document.getElementById("questionForm");
-        let questions = [];
+        const tabPretest = document.getElementById("tabPretest");
+        const tabPosttest = document.getElementById("tabPosttest");
+        const countPreEl = document.getElementById("countPretest");
+        const countPostEl = document.getElementById("countPosttest");
+        const sectionHeading = document.getElementById("sectionHeading");
+        const sectionSubtitle = document.getElementById("sectionSubtitle");
+        const btnAdd = document.getElementById("btnAddQuestion");
 
-        async function loadQuestions() {
-          const res = await fetch(apiUrl("/api/guru/prepost-questions"), {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await res.json();
-          questions = data.data || [];
-          if (questions.length === 0) {
-            listEl.innerHTML = `<div class="bg-white rounded-xl p-6 text-gray-500 border">Belum ada soal Pretest/Posttest. Klik "+ Tambah Soal" untuk memulai.</div>`;
+        let questions = [];
+        let activeTab = "pretest";
+
+        function updateTabs() {
+          const preCount = questions.filter(
+            (q) => (q.test_type || "").toLowerCase() === "pretest",
+          ).length;
+          const postCount = questions.filter(
+            (q) => (q.test_type || "").toLowerCase() === "posttest",
+          ).length;
+
+          countPreEl.textContent = String(preCount);
+          countPostEl.textContent = String(postCount);
+
+          const isPre = activeTab === "pretest";
+          tabPretest.className = isPre
+            ? "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white transition"
+            : "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/10 border border-white/15 text-gray-200 hover:bg-white/15 transition";
+          tabPosttest.className = !isPre
+            ? "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white transition"
+            : "inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/10 border border-white/15 text-gray-200 hover:bg-white/15 transition";
+
+          countPreEl.className = isPre
+            ? "px-2 py-0.5 rounded-full text-xs bg-white/25 text-white"
+            : "px-2 py-0.5 rounded-full text-xs bg-white/10 text-gray-300";
+          countPostEl.className = !isPre
+            ? "px-2 py-0.5 rounded-full text-xs bg-white/25 text-white"
+            : "px-2 py-0.5 rounded-full text-xs bg-white/10 text-gray-300";
+
+          sectionHeading.textContent = isPre
+            ? "Daftar Soal Pretest"
+            : "Daftar Soal Posttest";
+          btnAdd.textContent = isPre
+            ? "+ Tambah Soal Pretest"
+            : "+ Tambah Soal Posttest";
+        }
+
+        function renderList() {
+          const filtered = questions.filter(
+            (q) => (q.test_type || "").toLowerCase() === activeTab,
+          );
+          const activeCount = filtered.filter((q) => !!q.is_active).length;
+          sectionSubtitle.textContent = filtered.length
+            ? `${filtered.length} soal (${activeCount} aktif)`
+            : "Belum ada soal";
+
+          if (!filtered.length) {
+            const label = activeTab === "pretest" ? "Pretest" : "Posttest";
+            listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-gray-500 border border-white/15">Belum ada soal <strong>${label}</strong>. Klik <strong>+ Tambah Soal ${label}</strong> untuk memulai.</div>`;
             return;
           }
-          listEl.innerHTML = questions
+
+          listEl.innerHTML = filtered
             .map(
               (q, idx) => `
-            <div class="bg-white rounded-xl border border-gray-200 p-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${q.test_type === "posttest" ? "bg-indigo-100 text-indigo-700" : "bg-blue-100 text-blue-700"}">
-                    ${q.test_type === "posttest" ? "Posttest" : "Pretest"}
+            <div class="bg-white rounded-2xl border border-gray-200 p-4 md:p-5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                    q.test_type === "posttest"
+                      ? "bg-indigo-100 text-indigo-700"
+                      : "bg-blue-100 text-blue-700"
+                  }">
+                    ${q.test_type === "posttest" ? "Posttest" : "Pretest"} #${idx + 1}
                   </span>
                   <span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-700">
-                    Target: ${q.target_kelompok}
+                    Target: ${escapeHTMLGlobal(q.target_kelompok)}
                   </span>
-                  <span class="px-2 py-0.5 rounded-full text-xs ${q.is_active ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}">
+                  <span class="px-2 py-0.5 rounded-full text-xs ${
+                    q.is_active
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-red-100 text-red-700"
+                  }">
                     ${q.is_active ? "Aktif" : "Nonaktif"}
                   </span>
                 </div>
-                <div class="flex gap-2">
-                  <button type="button" onclick="editQ(${q.id})" class="text-blue-600 hover:underline text-xs font-semibold">Edit</button>
-                  <button type="button" onclick="deleteQ(${q.id})" class="text-red-600 hover:underline text-xs font-semibold">Hapus</button>
+                <div class="flex gap-3">
+                  <button type="button" onclick="editQ(${q.id})" class="text-sky-300 hover:underline text-xs font-semibold">Edit</button>
+                  <button type="button" onclick="deleteQ(${q.id})" class="text-red-300 hover:underline text-xs font-semibold">Hapus</button>
                 </div>
               </div>
-              <p class="font-semibold text-gray-800 mb-1">${idx + 1}. ${escapeHTMLGlobal(q.pertanyaan)}</p>
-              <p class="text-xs text-gray-500">A: ${escapeHTMLGlobal(q.opsi_a)} | B: ${escapeHTMLGlobal(q.opsi_b)} | C: ${escapeHTMLGlobal(q.opsi_c)} | D: ${escapeHTMLGlobal(q.opsi_d)}</p>
-              <p class="text-xs text-emerald-700 font-semibold mt-1">Kunci: ${q.kunci_jawaban} · Poin: ${q.poin}</p>
+              <p class="font-semibold text-gray-800 whitespace-pre-line break-words leading-relaxed">${escapeHTMLGlobal(q.pertanyaan)}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-gray-400">
+                <div class="whitespace-pre-line"><strong class="text-gray-200">A:</strong> ${escapeHTMLGlobal(q.opsi_a)}</div>
+                <div class="whitespace-pre-line"><strong class="text-gray-200">B:</strong> ${escapeHTMLGlobal(q.opsi_b)}</div>
+                <div class="whitespace-pre-line"><strong class="text-gray-200">C:</strong> ${escapeHTMLGlobal(q.opsi_c)}</div>
+                <div class="whitespace-pre-line"><strong class="text-gray-200">D:</strong> ${escapeHTMLGlobal(q.opsi_d)}</div>
+              </div>
+              <p class="text-xs text-emerald-300 font-semibold">Kunci: ${escapeHTMLGlobal(q.kunci_jawaban)} · Poin: ${escapeHTMLGlobal(q.poin)}</p>
             </div>`,
             )
             .join("");
         }
 
-        document.getElementById("btnAddQuestion").onclick = () => {
+        async function loadQuestions() {
+          const res = await fetch(apiUrl("/api/guru/prepost-questions"), {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.status === 401 || res.status === 403) {
+            sessionStorage.clear();
+            window.location.href = "../index.html";
+            return;
+          }
+          const data = await res.json();
+          questions = Array.isArray(data.data) ? data.data : [];
+          updateTabs();
+          renderList();
+        }
+
+        tabPretest.onclick = () => {
+          activeTab = "pretest";
+          updateTabs();
+          renderList();
+        };
+        tabPosttest.onclick = () => {
+          activeTab = "posttest";
+          updateTabs();
+          renderList();
+        };
+
+        btnAdd.onclick = () => {
           form.reset();
           document.getElementById("qId").value = "";
+          document.getElementById("qType").value = activeTab;
           document.getElementById("qActive").checked = true;
-          document.getElementById("formTitle").textContent = "Tambah Soal";
+          document.getElementById("formTitle").textContent =
+            activeTab === "pretest"
+              ? "Tambah Soal Pretest"
+              : "Tambah Soal Posttest";
           formCard.classList.remove("hidden");
+          formCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          document.getElementById("qText").focus({ preventScroll: true });
         };
-        document.getElementById("btnCancelForm").onclick = () => formCard.classList.add("hidden");
+
+        document.getElementById("btnCancelForm").onclick = () =>
+          formCard.classList.add("hidden");
 
         window.editQ = (id) => {
-          const q = questions.find((x) => x.id === id);
+          const q = questions.find((x) => Number(x.id) === Number(id));
           if (!q) return;
           document.getElementById("qId").value = q.id;
           document.getElementById("qType").value = q.test_type;
@@ -177,7 +373,10 @@
           document.getElementById("qC").value = q.opsi_c;
           document.getElementById("qD").value = q.opsi_d;
           document.getElementById("qActive").checked = !!q.is_active;
-          document.getElementById("formTitle").textContent = "Edit Soal";
+          document.getElementById("formTitle").textContent =
+            q.test_type === "posttest"
+              ? "Edit Soal Posttest"
+              : "Edit Soal Pretest";
           formCard.classList.remove("hidden");
           formCard.scrollIntoView({ behavior: "smooth", block: "start" });
           document.getElementById("qText").focus({ preventScroll: true });
@@ -207,10 +406,15 @@
             opsi_d: document.getElementById("qD").value,
             is_active: document.getElementById("qActive").checked,
           };
-          const url = id ? apiUrl(`/api/guru/prepost-questions/${id}`) : apiUrl("/api/guru/prepost-questions");
+          const url = id
+            ? apiUrl(`/api/guru/prepost-questions/${id}`)
+            : apiUrl("/api/guru/prepost-questions");
           const res = await fetch(url, {
             method: id ? "PUT" : "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
             body: JSON.stringify(payload),
           });
           const data = await res.json();
@@ -218,6 +422,8 @@
             alert(data.message || "Gagal menyimpan soal.");
             return;
           }
+          // Pindah tab otomatis ke jenis tes yang baru disimpan
+          activeTab = payload.test_type;
           formCard.classList.add("hidden");
           await loadQuestions();
         };
